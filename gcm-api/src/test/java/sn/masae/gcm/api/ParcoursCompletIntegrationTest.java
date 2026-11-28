@@ -110,9 +110,11 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(put("/api/mouvements/" + mouvementId + "/documents-verification").header("Authorization", c)
                 .contentType(MediaType.APPLICATION_JSON).content("[]")).andExpect(status().is4xxClientError());
         JsonNode membres = lire("/api/referentiels/commissions", c).get(0).path("membres");
-        String[] roles = {"PRESIDENT_COMMISSION", "SUPPLEANT_COMMISSION", "MEMBRE_COMMISSION", "MEMBRE_COMMISSION"};
+        assertThat(membres).hasSize(3);
+        assertThat(membres.get(1).path("roleCommission").asText()).isEqualTo("COMPTABLE_MATIERES");
+        String[] roles = {"PRESIDENT_COMMISSION", "MEMBRE_COMMISSION", "MEMBRE_COMMISSION"};
         JsonNode d = null;
-        for (int i = 0; i < 4; i++) d = signer(c, roles[i], membres.get(i).path("acteurId").asLong());
+        for (int i = 0; i < 3; i++) d = signer(c, roles[i], membres.get(i).path("acteurId").asLong());
         assertThat(d.path("statut").asText()).isEqualTo("SIGNE_COMMISSION");
 
         assertThat(send(post("/api/documents/" + documentId + "/transmettre"), c, null).path("statut").asText()).isEqualTo("EN_ATTENTE_VISA_EXTERNE");

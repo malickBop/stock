@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { DateFrPipe, FcfaPipe, LibellePipe } from '../core/format.pipes';
-import { FONCTIONS, ROLES } from '../core/libelles';
+import { FONCTIONS, ROLES, ROLES_COMMISSION } from '../core/libelles';
 import { Commission, Seuil, Structure, Utilisateur } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
@@ -62,13 +62,13 @@ import { ReferentielStore } from '../core/referentiel.store';
       @for (c of commissions(); track c.id) {
         <div class="carte"><div class="ligne"><h3>{{ c.structureCode }} — exercice {{ c.exercice }}</h3>
           <span class="badge {{ c.complete ? 'VALIDE' : 'CRITIQUE' }}">{{ c.complete ? 'Complète' : 'Incomplète' }}</span><small>{{ c.referenceDecision }} {{ c.dateDecision | dateFr }}</small></div>
-          @for (m of c.membres; track m.id) { <div>{{ m.roleCommission }} : {{ m.nomComplet }}</div> }</div>
+          @for (m of c.membres; track m.id) { <div>{{ m.roleCommission | lib: rolesCommission }} : {{ m.nomComplet }}</div> }</div>
       } @empty { <div class="vide">Aucune commission</div> }
-      @if (admin) { <div class="carte"><h3>Constituer la commission annuelle (président, suppléant, deux membres)</h3>
+      @if (admin) { <div class="carte"><h3>Constituer la commission annuelle (3 membres : président, comptable des matières, personne ressource)</h3>
         <div class="ligne"><label class="champ">Structure <select [(ngModel)]="c.structureId">@for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }}</option> }</select></label>
           <label class="champ">Décision <input [(ngModel)]="c.referenceDecision"></label><label class="champ">Date <input type="date" [(ngModel)]="c.dateDecision"></label></div>
         <div class="ligne">@for (m of c.membres; track $index; let i = $index) {
-          <label class="champ">{{ m.roleCommission }} <select [(ngModel)]="m.acteurId">@for (a of ref.acteurs(); track a.id) { <option [ngValue]="a.id">{{ a.nomComplet }}</option> }</select></label> }</div>
+          <label class="champ">{{ m.roleCommission | lib: rolesCommission }} <select [(ngModel)]="m.acteurId">@for (a of ref.acteurs(); track a.id) { <option [ngValue]="a.id">{{ a.nomComplet }}</option> }</select></label> }</div>
         <button (click)="enregistrerCommission()">Enregistrer</button></div> }
     }
     @case ('comptes') {
@@ -119,11 +119,12 @@ export class ReferentielsComponent {
   commissions = signal<Commission[]>([]);
   seuils = signal<Seuil[]>([]);
   utilisateurs = signal<Utilisateur[]>([]);
+  rolesCommission = ROLES_COMMISSION;
   nouvelExercice = new Date().getFullYear() + 1;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   f: any = {}; n: any = null; u: any = null;
   c = { structureId: null as number | null, referenceDecision: '', dateDecision: this.aujourdhui,
-    membres: ['PRESIDENT', 'SUPPLEANT', 'MEMBRE', 'MEMBRE'].map(r => ({ roleCommission: r, acteurId: null as number | null })) };
+    membres: ['PRESIDENT', 'COMPTABLE_MATIERES', 'PERSONNE_RESSOURCE'].map(r => ({ roleCommission: r, acteurId: null as number | null })) };
 
   constructor() { effect(() => this.charger(this.onglet())); }
 

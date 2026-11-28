@@ -151,7 +151,7 @@ public class WorkflowService {
     private List<RoleSignature> signaturesRequises(DocumentReglementaire d) {
         List<RoleSignature> l = new ArrayList<>();
         if (d.isRequiertCommission()) {
-            l.addAll(List.of(RoleSignature.PRESIDENT_COMMISSION, RoleSignature.SUPPLEANT_COMMISSION, RoleSignature.MEMBRE_COMMISSION));
+            l.addAll(List.of(RoleSignature.PRESIDENT_COMMISSION, RoleSignature.MEMBRE_COMMISSION));
         }
         l.addAll(Circuits.pour(d).signaturesInternes());
         return l;
@@ -195,7 +195,8 @@ public class WorkflowService {
             throw new BusinessException(ErrorCode.CONFLIT, "Signature « " + libelle(r.roleSignature()) + " » déjà apposée");
         }
         if (d.getSignatures().stream().anyMatch(s -> s.getActeur() != null && s.getActeur().getId().equals(signataire.getId())
-                && (Circuits.signatureCommission(s.getRoleSignature()) || Circuits.signatureCommission(r.roleSignature())))) {
+                && (Circuits.signatureCommission(s.getRoleSignature()) || Circuits.signatureCommission(r.roleSignature()))
+                && !Set.of(s.getRoleSignature(), r.roleSignature()).equals(Set.of(RoleSignature.COMPTABLE, RoleSignature.MEMBRE_COMMISSION)))) {
             throw new BusinessException(ErrorCode.INCOMPATIBILITE_FONCTIONS, signataire.getNomComplet() + " a déjà signé ce document à un autre titre");
         }
         DocumentSignature s = new DocumentSignature();
@@ -217,19 +218,16 @@ public class WorkflowService {
         RoleSignature role = r.roleSignature();
         if (Circuits.signatureCommission(role)) {
             Commission c = commissions.commissionComplete(d.getStructure(), d.getExercice());
-            RoleCommission attendu = switch (role) {
-                case PRESIDENT_COMMISSION -> RoleCommission.PRESIDENT;
-                case SUPPLEANT_COMMISSION -> RoleCommission.SUPPLEANT;
-                default -> RoleCommission.MEMBRE;
-            };
+            Set<RoleCommission> attendu = role == RoleSignature.PRESIDENT_COMMISSION ? Set.of(RoleCommission.PRESIDENT)
+                    : Set.of(RoleCommission.COMPTABLE_MATIERES, RoleCommission.PERSONNE_RESSOURCE);
             Long acteurId = r.acteurId() != null ? r.acteurId() : u.acteurId();
             if (!Objects.equals(acteurId, u.acteurId()) && !u.estComptable() && !u.a(Role.ADMIN)) {
                 throw new AccessDeniedBusinessException("Seul le comptable des matières peut enregistrer la signature d'un autre membre de la commission");
             }
-            return c.getMembres().stream().filter(m -> m.getRoleCommission() == attendu && m.getActeur().getId().equals(acteurId))
+            return c.getMembres().stream().filter(m -> attendu.contains(m.getRoleCommission()) && m.getActeur().getId().equals(acteurId))
                     .map(CommissionMembre::getActeur).findFirst()
                     .orElseThrow(() -> new BusinessException(ErrorCode.COMMISSION_INCOMPLETE,
-                            "Le signataire n'est pas " + attendu + " de la commission " + d.getStructure().getCode() + " " + d.getExercice().getAnnee()));
+                            "Le signataire n'est pas " + libelle(role).toLowerCase() + " de la commission " + d.getStructure().getCode() + " " + d.getExercice().getAnnee()));
         }
         if (role == RoleSignature.COMPTABLE && !u.estComptable() && !u.a(Role.ADMIN)) {
             throw new AccessDeniedBusinessException("Seul le comptable des matières peut signer en cette qualité");

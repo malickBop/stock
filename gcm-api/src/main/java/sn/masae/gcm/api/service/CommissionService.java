@@ -14,7 +14,8 @@ import sn.masae.gcm.domain.repository.CommissionRepository;
 import java.util.*;
 
 /**
- * Commissions annuelles par structure : un Président, un Suppléant et deux Membres (instructions, § acteurs).
+ * Commissions annuelles par structure : trois membres — le Président (ordonnateur délégué ou son représentant),
+ * le comptable des matières du service et une personne ressource.
  */
 @Service
 @Transactional
@@ -37,15 +38,18 @@ public class CommissionService {
         this.audit = audit;
     }
 
-    /** Vérifie la composition : exactement 1 Président, 1 Suppléant, 2 Membres, sans doublon. */
+    /** Vérifie la composition : exactement 1 Président, 1 comptable des matières, 1 personne ressource, sans doublon. */
     public static List<String> anomaliesComposition(Collection<RoleCommission> roles, Collection<Long> acteurIds) {
         List<String> a = new ArrayList<>();
-        long pres = roles.stream().filter(r -> r == RoleCommission.PRESIDENT).count();
-        long sup = roles.stream().filter(r -> r == RoleCommission.SUPPLEANT).count();
-        long mem = roles.stream().filter(r -> r == RoleCommission.MEMBRE).count();
-        if (pres != 1) a.add("Un Président est requis (trouvé : " + pres + ")");
-        if (sup != 1) a.add("Un Suppléant est requis (trouvé : " + sup + ")");
-        if (mem != 2) a.add("Deux Membres sont requis (trouvé : " + mem + ")");
+        Map<RoleCommission, String> attendus = new LinkedHashMap<>();
+        attendus.put(RoleCommission.PRESIDENT, "Un Président (ordonnateur délégué ou son représentant)");
+        attendus.put(RoleCommission.COMPTABLE_MATIERES, "Le comptable des matières");
+        attendus.put(RoleCommission.PERSONNE_RESSOURCE, "Une personne ressource");
+        attendus.forEach((r, lib) -> {
+            long n = roles.stream().filter(x -> x == r).count();
+            if (n != 1) a.add(lib + " est requis (trouvé : " + n + ")");
+        });
+        if (roles.size() != 3) a.add("La commission compte exactement trois membres (trouvé : " + roles.size() + ")");
         if (new HashSet<>(acteurIds).size() != acteurIds.size()) a.add("Un même acteur ne peut occuper deux positions");
         return a;
     }
@@ -87,7 +91,7 @@ public class CommissionService {
         ordonnes.sort(Comparator.comparing(MembreRequest::roleCommission));
         for (MembreRequest m : ordonnes) {
             Acteur a = acteurs.acteur(m.acteurId());
-            validator.verifierMembreCommission(a, s);
+            validator.verifierMembreCommission(a, s, m.roleCommission());
             CommissionMembre cm = new CommissionMembre();
             cm.setCommission(c);
             cm.setActeur(a);

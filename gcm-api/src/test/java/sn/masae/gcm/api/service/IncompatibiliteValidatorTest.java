@@ -56,11 +56,23 @@ class IncompatibiliteValidatorTest {
     }
 
     @Test
-    void comptableNePeutSiegerDansLaCommissionDeSaStructure() {
+    void commissionPresidentComptableEtPersonneRessource() {
         Structure s = structure(1L, "STR-001", null);
-        Acteur a = acteur(10L, "Fall");
-        when(fonctions.findByActeurIdAndActifTrue(10L)).thenReturn(List.of(fonction(a, s, COMPTABLE_PRINCIPAL)));
-        assertThatThrownBy(() -> validator.verifierMembreCommission(a, s)).isInstanceOf(IncompatibiliteException.class);
+        Acteur comptable = acteur(10L, "Fall");
+        Acteur ordonnateur = acteur(20L, "Ndiaye");
+        Acteur ressource = acteur(30L, "Sarr");
+        when(fonctions.findByActeurIdAndActifTrue(10L)).thenReturn(List.of(fonction(comptable, s, COMPTABLE_PRINCIPAL)));
+        when(fonctions.findByActeurIdAndActifTrue(20L)).thenReturn(List.of(fonction(ordonnateur, s, ORDONNATEUR_DELEGUE)));
+        when(fonctions.findByActeurIdAndActifTrue(30L)).thenReturn(List.of());
+        validator.verifierMembreCommission(ordonnateur, s, sn.masae.gcm.domain.enums.RoleCommission.PRESIDENT);
+        validator.verifierMembreCommission(comptable, s, sn.masae.gcm.domain.enums.RoleCommission.COMPTABLE_MATIERES);
+        validator.verifierMembreCommission(ressource, s, sn.masae.gcm.domain.enums.RoleCommission.PERSONNE_RESSOURCE);
+        assertThatThrownBy(() -> validator.verifierMembreCommission(comptable, s, sn.masae.gcm.domain.enums.RoleCommission.PRESIDENT))
+                .isInstanceOf(IncompatibiliteException.class);
+        assertThatThrownBy(() -> validator.verifierMembreCommission(ressource, s, sn.masae.gcm.domain.enums.RoleCommission.COMPTABLE_MATIERES))
+                .isInstanceOf(IncompatibiliteException.class);
+        assertThatThrownBy(() -> validator.verifierMembreCommission(ordonnateur, s, sn.masae.gcm.domain.enums.RoleCommission.PERSONNE_RESSOURCE))
+                .isInstanceOf(IncompatibiliteException.class);
     }
 
     static Structure structure(Long id, String code, Structure parent) {

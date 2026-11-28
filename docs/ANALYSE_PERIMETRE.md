@@ -23,7 +23,7 @@ Sources analysées : TDR MASAE (spécifications techniques), TDR DAGE v0.2 (`TDR
 ## Circuits hybrides (instructions.docx)
 | Document | Signatures internes | Visa externe (papier → scan) | Validation finale |
 |---|---|---|---|
-| PV réception (M1) | Commission (Président, Suppléant, 2 membres) | CBM ou CRF | Ordonnateur |
+| PV réception (M1) | Au-delà du seuil : commission (Président, comptable des matières, personne ressource) ; en dessous : comptable des matières | CBM (central) ou CRF (déconcentré), au-delà du seuil seulement | Ordonnateur ; ordonnateur délégué sous le seuil |
 | Bons de sortie (M3/M4) | Comptable puis Ordonnateur | Récépissé du réceptionnaire | Comptable (enregistrement du scan) |
 | PV réforme (M5) | Commission | CBM/CRF + Autorité compétente (DGB) | Ordonnateur |
 | PV recensement (M20) | Commission + Comptable + Ordonnateur | Inspecteur vérificateur | Ordonnateur |

@@ -130,7 +130,7 @@ public class GenerationService {
         valeurs.put("inspecteur", d.getVisas().stream().filter(v -> v.getTypeVisa() == TypeVisa.INSPECTEUR_VERIFICATEUR)
                 .map(v -> nz(v.getAutorite())).findFirst().orElse(""));
         valeurs.put("commission", commissions.commission(s, e).map(c -> c.getMembres().stream()
-                .map(cm -> cm.getActeur().getNomComplet() + " (" + libelle(cm.getRoleCommission().name()) + ")").collect(Collectors.joining(", "))).orElse(""));
+                .map(cm -> cm.getActeur().getNomComplet() + " (" + libelleCommission(cm.getRoleCommission()) + ")").collect(Collectors.joining(", "))).orElse(""));
         acteurs.titulaire(s, FonctionActeur.COMPTABLE_PRINCIPAL, FonctionActeur.COMPTABLE_SECONDAIRE)
                 .ifPresent(a -> valeurs.put("comptable", a.getNomComplet()));
         acteurs.titulaire(s, FonctionActeur.ORDONNATEUR_PRINCIPAL, FonctionActeur.ORDONNATEUR_DELEGUE, FonctionActeur.ORDONNATEUR_SECONDAIRE)
@@ -517,6 +517,15 @@ public class GenerationService {
 
     private static BigDecimal somme(List<EcritureDto> xs, Function<EcritureDto, BigDecimal> f) {
         return xs.stream().map(f).map(Montants::nz).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    static String libelleCommission(sn.masae.gcm.domain.enums.RoleCommission r) {
+        return switch (r) {
+            case PRESIDENT -> "Président de la commission";
+            case COMPTABLE_MATIERES -> "Membre, comptable des matières";
+            case PERSONNE_RESSOURCE -> "Membre, personne ressource";
+            default -> libelle(r.name());
+        };
     }
 
     static String libelle(String enumName) {

@@ -232,12 +232,13 @@ public class ReferentielSeeder implements ApplicationRunner {
         c.setExercice(exercice);
         c.setReferenceDecision("Décision de démonstration n°001/" + exercice.getAnnee());
         c.setDateDecision(ReferentielService.aujourdHui().withDayOfYear(1));
-        RoleCommission[] roles = {RoleCommission.PRESIDENT, RoleCommission.SUPPLEANT, RoleCommission.MEMBRE, RoleCommission.MEMBRE};
-        String[] noms = {"Président commission DÉMO", "Suppléant commission DÉMO", "Membre commission DÉMO A", "Membre commission DÉMO B"};
-        for (int i = 0; i < 4; i++) {
+        RoleCommission[] roles = {RoleCommission.PRESIDENT, RoleCommission.COMPTABLE_MATIERES, RoleCommission.PERSONNE_RESSOURCE};
+        Acteur[] membres = {acteur("Représentant de l'ordonnateur délégué DÉMO", null, null), t.get(FonctionActeur.COMPTABLE_PRINCIPAL),
+                acteur("Personne ressource DÉMO", null, null)};
+        for (int i = 0; i < 3; i++) {
             CommissionMembre m = new CommissionMembre();
             m.setCommission(c);
-            m.setActeur(acteur(noms[i], null, null));
+            m.setActeur(membres[i]);
             m.setRoleCommission(roles[i]);
             m.setRang(i + 1);
             c.getMembres().add(m);

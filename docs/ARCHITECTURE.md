@@ -12,7 +12,7 @@
 ## Modèle de données (PostgreSQL, Liquibase `db/changelog`)
 Référentiels : `structure` (code STR-xxx, parent_id, type PRINCIPALE/SECONDAIRE, type_service CENTRAL/DECONCENTRE, region),
 `acteur`, `acteur_fonction` (role, structure, dates nomination/accréditation, actif), `lien_parente`, `regle_incompatibilite`,
-`exercice` (annee, statut OUVERT/CLOTURE), `commission` (structure+exercice unique) + `commission_membre` (PRESIDENT/SUPPLEANT/MEMBRE),
+`exercice` (annee, statut OUVERT/CLOTURE), `commission` (structure+exercice unique) + `commission_membre` (PRESIDENT/COMPTABLE_MATIERES/PERSONNE_RESSOURCE),
 `compte_nomenclature`, `seuil_reglementaire`, `utilisateur` + `utilisateur_role` (role + structure périmètre), `api_client`.
 
 Patrimoine & mouvements : `bien` (article : compte, structure, désignation, groupe 1 immatriculé / groupe 2 stock, nature_unite,

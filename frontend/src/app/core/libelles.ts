@@ -58,8 +58,12 @@ export const FONCTIONS: Record<string, string> = {
   DETENTEUR: 'Détenteur', UTILISATEUR_FINAL: 'Utilisateur final', CONTROLEUR_BUDGETAIRE: 'Contrôleur budgétaire', INSPECTEUR_VERIFICATEUR: 'Inspecteur vérificateur'
 };
 export const ROLES_SIGNATURE: Record<string, string> = {
-  PRESIDENT_COMMISSION: 'Président de la commission', SUPPLEANT_COMMISSION: 'Suppléant', MEMBRE_COMMISSION: 'Membre de la commission',
+  PRESIDENT_COMMISSION: 'Président de la commission', MEMBRE_COMMISSION: 'Membre de la commission',
   COMPTABLE: 'Comptable des matières', ORDONNATEUR: 'Ordonnateur', MAGASINIER: 'Magasinier', DETENTEUR: 'Détenteur', RECEPTIONNAIRE: 'Réceptionnaire'
+};
+export const ROLES_COMMISSION: Record<string, string> = {
+  PRESIDENT: 'Président (ordonnateur délégué ou son représentant)', COMPTABLE_MATIERES: 'Membre — comptable des matières',
+  PERSONNE_RESSOURCE: 'Membre — personne ressource', SUPPLEANT: 'Suppléant (ancienne composition)', MEMBRE: 'Membre (ancienne composition)'
 };
 export const TYPES_VISA: Record<string, string> = {
   CBM: 'Contrôleur budgétaire (CBM)', CRF: 'Contrôleur régional des finances (CRF)', DGB: 'Direction générale du Budget',

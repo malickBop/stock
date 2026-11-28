@@ -1,5 +1,7 @@
 package sn.masae.gcm.api.service;
 
+import sn.masae.gcm.domain.enums.RoleCommission;
+
 import org.springframework.stereotype.Component;
 import sn.masae.gcm.common.exception.IncompatibiliteException;
 import sn.masae.gcm.domain.entity.Acteur;
@@ -97,15 +99,27 @@ public class IncompatibiliteValidator {
     }
 
     /** Un membre de commission ne peut être l'ordonnateur ou le comptable de la structure contrôlée. */
-    public void verifierMembreCommission(Acteur acteur, Structure structure) {
+    /**
+     * Président : ordonnateur délégué du service ou son représentant (ni comptable, ni magasinier du service) ;
+     * comptable des matières : titulaire d'une fonction de comptable du service ; personne ressource : sans fonction
+     * d'ordonnateur, de comptable ou de magasinier dans le service.
+     */
+    public void verifierMembreCommission(Acteur acteur, Structure structure, RoleCommission role) {
+        Set<Famille> familles = EnumSet.noneOf(Famille.class);
         for (ActeurFonction f : fonctions.findByActeurIdAndActifTrue(acteur.getId())) {
-            Famille fam = famille(f.getFonction());
-            boolean memeStructure = f.getStructure().getId().equals(structure.getId());
-            if ((fam == Famille.COMPTABLE || fam == Famille.MAGASINIER) && memeStructure || fam == Famille.ORDONNATEUR && memeStructure) {
-                throw new IncompatibiliteException("Composition de commission irrégulière",
-                        List.of(acteur.getNomComplet() + " est " + f.getFonction() + " de " + structure.getCode()
-                                + " et ne peut siéger dans la commission de cette structure"));
-            }
+            if (f.getStructure().getId().equals(structure.getId())) familles.add(famille(f.getFonction()));
+        }
+        String motif = switch (role) {
+            case PRESIDENT -> familles.contains(Famille.COMPTABLE) || familles.contains(Famille.MAGASINIER)
+                    ? "ne peut présider : la présidence revient à l'ordonnateur délégué ou à son représentant" : null;
+            case COMPTABLE_MATIERES -> familles.contains(Famille.COMPTABLE) ? null : "n'est pas comptable des matières de ce service";
+            case PERSONNE_RESSOURCE -> familles.contains(Famille.ORDONNATEUR) || familles.contains(Famille.COMPTABLE) || familles.contains(Famille.MAGASINIER)
+                    ? "est ordonnateur, comptable ou magasinier du service et ne peut siéger comme personne ressource" : null;
+            default -> "position de commission obsolète (Président, comptable des matières, personne ressource)";
+        };
+        if (motif != null) {
+            throw new IncompatibiliteException("Composition de commission irrégulière",
+                    List.of(acteur.getNomComplet() + " " + motif + " (" + structure.getCode() + ")"));
         }
     }
 

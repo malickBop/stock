@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { DateFrPipe, FcfaPipe, LibellePipe } from '../core/format.pipes';
-import { ACTIONS, ETAPES_WORKFLOW, ROLES_SIGNATURE, STATUTS_WORKFLOW, TYPES_VISA } from '../core/libelles';
+import { ACTIONS, ETAPES_WORKFLOW, ROLES_SIGNATURE, STATUTS_WORKFLOW, TYPES_VISA, ROLES_COMMISSION } from '../core/libelles';
 import { Commission, DocumentReglementaire, Historique } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 
@@ -64,7 +64,7 @@ import { NotificationService } from '../core/notification.service';
             @for (r of rolesSigOptions; track r) { <option [value]="r">{{ r | lib: rolesSig }}</option> }</select></label>
           @if (f.roleSignature?.includes('COMMISSION')) {
             <label class="champ">Membre de la commission <select name="a" [(ngModel)]="f.acteurId" required>
-              @for (x of membres(); track x.id) { <option [ngValue]="x.acteurId">{{ x.nomComplet }} ({{ x.roleCommission }})</option> }</select></label>
+              @for (x of membres(); track x.id) { <option [ngValue]="x.acteurId">{{ x.nomComplet }} ({{ x.roleCommission | lib: rolesCommission }})</option> }</select></label>
             <p class="sous-titre">Enregistrement de la signature apposée sur l'original papier.</p> }
         }
         @case ('ENREGISTRER_VISA') {
@@ -97,6 +97,7 @@ export class DocumentDetailComponent {
   f: any = {};
   fichier: File | null = null;
   etapes = ETAPES_WORKFLOW; statuts = STATUTS_WORKFLOW; actions = ACTIONS; rolesSig = ROLES_SIGNATURE; typesVisa = TYPES_VISA;
+  rolesCommission = ROLES_COMMISSION;
   rolesSigOptions = Object.keys(ROLES_SIGNATURE); 
   rang = computed(() => ETAPES_WORKFLOW.indexOf(this.d()?.statut ?? ''));
 
