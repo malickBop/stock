@@ -8,7 +8,7 @@ HORO=$(date +%Y%m%d-%H%M%S)
 COMPOSE=${COMPOSE:-docker compose -f docker-compose.yml -f docker-compose.prod.yml}
 umask 077
 mkdir -p "$DEST"
-chmod 700 "$DEST"
+chmod 700 "$DEST" 2>/dev/null || true
 $COMPOSE exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$DEST/gcm-base-$HORO.dump"
 $COMPOSE exec -T api tar -C /data -czf - ged > "$DEST/gcm-ged-$HORO.tar.gz"
 find "$DEST" -name 'gcm-*' -mtime +"$JOURS" -delete
