@@ -22,7 +22,7 @@ public final class Circuits {
 
     private static final Map<Integer, Circuit> CIRCUITS = Map.ofEntries(
             Map.entry(1, new Circuit(List.of(COMPTABLE), List.of(CBM_CRF), true, ORDO)),
-            Map.entry(3, new Circuit(List.of(COMPTABLE, ORDONNATEUR), List.of(Set.of(TypeVisa.RECEPTIONNAIRE)), true, COMPTA)),
+            Map.entry(3, new Circuit(List.of(COMPTABLE), List.of(Set.of(TypeVisa.RECEPTIONNAIRE)), true, Set.of(Role.ORDONNATEUR_DELEGUE))),
             Map.entry(4, new Circuit(List.of(COMPTABLE, ORDONNATEUR), List.of(Set.of(TypeVisa.RECEPTIONNAIRE)), true, COMPTA)),
             Map.entry(5, new Circuit(List.of(COMPTABLE), List.of(CBM_CRF, Set.of(TypeVisa.DGB)), true, ORDO)),
             Map.entry(6, new Circuit(List.of(COMPTABLE), List.of(), true, ORDO)),

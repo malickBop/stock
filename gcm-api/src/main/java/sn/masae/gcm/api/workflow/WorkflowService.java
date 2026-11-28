@@ -142,7 +142,8 @@ public class WorkflowService {
             l.add(new Exigence("Scan du document signé et visé", pieces.existsByDocumentIdAndTypePiece(d.getId(), TypePieceJointe.SCAN_SIGNE)));
         }
         if (c.avecCircuit()) {
-            l.add(new Exigence("Validation finale (" + String.join(", ", c.validateurs().stream().map(Enum::name).sorted().toList()) + ")",
+            l.add(new Exigence(c.validateurs().equals(Set.of(Role.ORDONNATEUR_DELEGUE)) ? "Signature Ordonnateur délégué pour validation finale"
+                    : "Validation finale (" + String.join(", ", c.validateurs().stream().map(Enum::name).sorted().toList()) + ")",
                     d.getDateValidationFinale() != null));
         }
         return l;
@@ -331,7 +332,7 @@ public class WorkflowService {
         verifierExercice(d);
         Circuit c = Circuits.pour(d);
         UtilisateurCourant u = securite.exiger(c.validateurs().toArray(Role[]::new));
-        List<String> manquantes = exigences(d).stream().filter(e -> !e.satisfaite() && !e.libelle().startsWith("Validation finale"))
+        List<String> manquantes = exigences(d).stream().filter(e -> !e.satisfaite() && !e.libelle().toLowerCase().contains("validation finale"))
                 .map(Exigence::libelle).toList();
         if (!manquantes.isEmpty()) {
             throw new BusinessException(ErrorCode.PIECE_MANQUANTE, "Validation finale impossible : exigences non satisfaites", manquantes);

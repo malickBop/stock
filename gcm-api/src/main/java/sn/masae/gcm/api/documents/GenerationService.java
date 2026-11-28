@@ -151,6 +151,7 @@ public class GenerationService {
                 valeurs.put("détenteur b", dest.getNomComplet());
             }
             if (!m.getLignes().isEmpty()) valeurs.put("compte", m.getLignes().get(0).getCompte().getNumeroComplet());
+            if (m.getReceptionnaire() != null && !m.getReceptionnaire().isBlank()) valeurs.put("réceptionnaire", m.getReceptionnaire());
             if (n == 2 || n == 3 || n == 4) {
                 // Décomposition du n° de compte : Groupe / principal / secondaire / divisionnaire / sous-compte
                 CompteNomenclature c = m.getLignes().isEmpty() ? null : m.getLignes().get(0).getCompte();
@@ -441,7 +442,8 @@ public class GenerationService {
                 Optional<DocumentVisaExterne> v = d == null ? Optional.empty()
                         : d.getVisas().stream().filter(x -> alternatives.contains(x.getTypeVisa())).findFirst();
                 String q = "Visa " + alternatives.stream().map(t -> qualite(t)).sorted().collect(Collectors.joining(" ou "));
-                cadres.add(new Cadre(q, v.map(x -> nz(x.getAutorite())).orElse(""),
+                String attendu = d != null && alternatives.contains(TypeVisa.RECEPTIONNAIRE) && d.getMouvement() != null ? nz(d.getMouvement().getReceptionnaire()) : "";
+                cadres.add(new Cadre(q, v.map(x -> nz(x.getAutorite())).orElse(attendu),
                         v.map(x -> "Réf. " + nz(x.getReferenceVisa()) + " du " + date(x.getDateVisa())).orElse("")));
             }
         }

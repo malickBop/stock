@@ -61,6 +61,8 @@ Un retour ne peut porter que sur les biens de la sortie d'origine et ne peut exc
 
 ## 4. Circuit de validation hybride
 
+Sortie définitive (modèle n°3) : le comptable saisit le **nom du réceptionnaire**, signe, enregistre le visa du réceptionnaire, importe le scan signé et visé ; l'**ordonnateur délégué** valide.
+
 Ouvrez la pièce depuis **Circuits de validation** ou depuis l'opération. Le bandeau d'étapes indique l'état et l'encadré **Conditions de passage** liste ce qui reste à faire.
 
 | Étape | Action | Acteur |

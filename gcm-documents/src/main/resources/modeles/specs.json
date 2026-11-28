@@ -50,7 +50,8 @@
   "champs": [
    "N° du bon de sortie",
    "Année budgétaire",
-   "N° compte de la nomenclature"
+   "N° compte de la nomenclature",
+   "Nom du réceptionnaire"
   ],
   "colonnes": [
    "Désignation des matières",

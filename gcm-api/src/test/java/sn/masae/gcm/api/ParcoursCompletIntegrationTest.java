@@ -259,7 +259,6 @@ class ParcoursCompletIntegrationTest {
         assertThat(lire("/api/biens?structureId=" + bfpa, b).get(0).path("existant").decimalValue()).isEqualByComparingTo("2");
     }
 
-    /** Circuit modèle n°3/n°4 : signatures comptable et ordonnateur, visa du réceptionnaire, scan, validation par le comptable. */
     @Test
     @Order(99)
     void modificationEtDesactivationUtilisateurSansMotDePasse() throws Exception {
@@ -298,16 +297,17 @@ class ParcoursCompletIntegrationTest {
         assertThat(send(post(doc + "/valider"), token("ordonnateur.delegue"), null).path("statut").asText()).isEqualTo("VALIDATION_FINALE");
     }
 
+    /** Circuit modèle n°3 : signature du comptable, visa du réceptionnaire, scan, validation par l'ordonnateur délégué. */
     private void valider(JsonNode mouvement, String c) throws Exception {
-        String o = token("ordonnateur");
         String doc = "/api/documents/" + mouvement.path("documentId").asLong();
-        send(post(doc + "/signatures"), c, "{\"roleSignature\":\"COMPTABLE\"}");
-        send(post(doc + "/signatures"), o, "{\"roleSignature\":\"ORDONNATEUR\"}");
+        assertThat(send(post(doc + "/signatures"), c, "{\"roleSignature\":\"COMPTABLE\"}").path("statut").asText()).isEqualTo("SIGNE_COMMISSION");
         send(post(doc + "/transmettre"), c, null);
         mvc.perform(multipart(doc + "/visas").file(pdf()).param("typeVisa", "RECEPTIONNAIRE").param("autorite", "Réceptionnaire")
                 .param("dateVisa", LocalDate.now().toString()).header("Authorization", c)).andExpect(status().isOk());
         mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
-        send(post(doc + "/valider"), c, null);
+        mvc.perform(post(doc + "/valider").header("Authorization", c)).andExpect(status().isForbidden());
+        mvc.perform(post(doc + "/valider").header("Authorization", token("ordonnateur"))).andExpect(status().isForbidden());
+        send(post(doc + "/valider"), token("ordonnateur.delegue"), null);
     }
 
     private JsonNode signer(String token, String role, Long acteurId) throws Exception {

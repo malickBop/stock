@@ -33,6 +33,8 @@ import { ReferentielStore } from '../core/referentiel.store';
         @if (o.type === 'AFFECTATION' || o.type === 'MUTATION') {
           <label class="champ">Détenteur bénéficiaire <select name="dd" [(ngModel)]="detenteurDestinationId"><option [ngValue]="null">—</option>
             @for (a of ref.acteurs(); track a.id) { <option [ngValue]="a.id">{{ a.nomComplet }}</option> }</select></label> }
+        @if (o.type === 'SORTIE_DEFINITIVE') {
+          <label class="champ">Nom du réceptionnaire <input name="rcd" [(ngModel)]="receptionnaire" [required]="sousType !== 'TRANSFERT_EMIS'"></label> }
         @if (o.type === 'SORTIE_PROVISOIRE') {
           <label class="champ">Réceptionnaire <input name="rc" [(ngModel)]="receptionnaire"></label>
           <label class="champ">Retour prévu le <input type="date" name="rp" [(ngModel)]="dateRetourPrevue"></label> }
