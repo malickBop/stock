@@ -315,6 +315,9 @@ public class MouvementService implements ImpactHandler {
     public Mouvement construire(MouvementRequest r, boolean controleSaisie) {
         Structure s = referentiel.structure(r.structureId());
         if (controleSaisie) securite.verifierPerimetre(s.getId());
+        if (!s.isActive()) {
+            throw new BusinessException(ErrorCode.VALIDATION, "Le service " + s.getCode() + " est désactivé : aucun nouveau mouvement n'est possible");
+        }
         Exercice e = referentiel.exerciceOuvert(r.exercice());
         if (r.dateMouvement().getYear() != e.getAnnee()) {
             throw new BusinessException(ErrorCode.VALIDATION, "La date du mouvement doit appartenir à l'exercice " + e.getAnnee());
