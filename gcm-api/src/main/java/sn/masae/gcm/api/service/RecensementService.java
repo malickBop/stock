@@ -166,7 +166,7 @@ public class RecensementService implements ImpactHandler {
                     excedent ? SousTypeMouvement.EXCEDENT_INVENTAIRE : SousTypeMouvement.MANQUANT_INVENTAIRE,
                     r.getDateFin(), d.getNumero(), excedent ? null : "Constat de recensement", null, null, null, null, null, null,
                     "Écart de recensement " + r.getNumero(),
-                    List.of(new LigneRequest(l.getBien().getId(), null, null, ecart.abs(), null, l.getPrixUnitaire(), l.getEtat(), null, null, null)));
+                    List.of(new LigneRequest(l.getBien().getId(), null, null, ecart.abs(), null, l.getPrixUnitaire(), l.getEtat(), null, null, null)), null);
             Mouvement m = mouvementService.construire(req, false);
             mouvements.save(m);
             stock.appliquer(m);

@@ -9,3 +9,5 @@ databaseChangeLog:
       file: db/changelog/sql/004-operations.sql
   - include:
       file: db/changelog/sql/005-audit-immutabilite.sql
+  - include:
+      file: db/changelog/sql/006-documents-verification.sql

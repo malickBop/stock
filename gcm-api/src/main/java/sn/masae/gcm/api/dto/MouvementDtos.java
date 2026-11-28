@@ -41,7 +41,13 @@ public final class MouvementDtos {
                                    @NotNull SousTypeMouvement sousType, @NotNull LocalDate dateMouvement, String referencePiece,
                                    String tiers, Long structureDestinationId, Long detenteurSourceId, Long detenteurDestinationId,
                                    String receptionnaire, LocalDate dateRetourPrevue, Long mouvementOrigineId, String observations,
-                                   @NotEmpty List<@Valid LigneRequest> lignes) {
+                                   @NotEmpty List<@Valid LigneRequest> lignes, List<@Valid DocumentVerificationDto> documentsVerification) {
+    }
+
+    public record DocumentVerificationDto(@jakarta.validation.constraints.NotBlank String libelle, String reference) {
+        public static DocumentVerificationDto of(sn.masae.gcm.domain.entity.DocumentVerification d) {
+            return new DocumentVerificationDto(d.getLibelle(), d.getReference());
+        }
     }
 
     public record LigneSuiviDto(Long bienId, String numeroInventaire, String designation, String natureUnite, BigDecimal prixUnitaire,
@@ -68,7 +74,7 @@ public final class MouvementDtos {
                                String tiers, String structureDestination, String detenteurSource, String detenteurDestination,
                                String receptionnaire, LocalDate dateRetourPrevue, Long mouvementOrigineId, BigDecimal montantTotal,
                                String observations, Long documentId, StatutWorkflow statutDocument, java.time.Instant dateValidation,
-                               List<LigneDto> lignes) {
+                               List<LigneDto> lignes, List<DocumentVerificationDto> documentsVerification) {
         public static MouvementDto of(Mouvement m, DocumentReglementaire doc) {
             return new MouvementDto(m.getId(), m.getNumero(), m.getStructure().getId(), m.getStructure().getCode(), m.getExercice().getAnnee(),
                     m.getTypeMouvement(), m.getSousType(), m.getStatut(), m.getDateMouvement(), m.getReferencePiece(), m.getTiers(),
@@ -77,7 +83,8 @@ public final class MouvementDtos {
                     m.getDetenteurDestination() == null ? null : m.getDetenteurDestination().getNomComplet(),
                     m.getReceptionnaire(), m.getDateRetourPrevue(), m.getMouvementOrigine() == null ? null : m.getMouvementOrigine().getId(),
                     m.getMontantTotal(), m.getObservations(), doc == null ? null : doc.getId(), doc == null ? null : doc.getStatut(), m.getDateValidation(),
-                    m.getLignes().stream().map(LigneDto::of).toList());
+                    m.getLignes().stream().map(LigneDto::of).toList(),
+                    m.getDocumentsVerification().stream().map(DocumentVerificationDto::of).toList());
         }
     }
 }

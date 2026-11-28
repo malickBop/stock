@@ -78,7 +78,7 @@ public class CertificatService implements ImpactHandler {
         c.setNumero("CA-" + s.getCode() + "-" + e.getAnnee() + "-" + String.format("%03d", certificats.countByExerciceId(e.getId()) + 1));
         MouvementRequest mr = new MouvementRequest(s.getId(), e.getAnnee(), TypeMouvement.SORTIE_DEFINITIVE,
                 st == SousTypeMouvement.DESTRUCTION ? SousTypeMouvement.PERTE : st, req.dateCertificat(), c.getNumero(),
-                "Certificat administratif", null, null, null, null, null, null, req.motif(), req.lignes());
+                "Certificat administratif", null, null, null, null, null, null, req.motif(), req.lignes(), null);
         Mouvement m = mouvementService.construire(mr, true);
         m.setStatut(StatutMouvement.EN_COURS);
         mouvements.save(m);

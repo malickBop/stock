@@ -1,16 +1,17 @@
+import { FormsModule } from '@angular/forms';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { DateFrPipe, FcfaPipe, LibellePipe, QtePipe } from '../core/format.pipes';
 import { SOUS_TYPES, STATUTS_OPERATION, STATUTS_WORKFLOW, TYPES_MOUVEMENT } from '../core/libelles';
-import { Mouvement } from '../core/models';
+import { Mouvement, DocumentVerification } from '../core/models';
 import { AuthService } from '../core/auth.service';
 import { NotificationService } from '../core/notification.service';
 
 @Component({
   selector: 'app-mouvement-detail',
   standalone: true,
-  imports: [RouterLink, FcfaPipe, DateFrPipe, LibellePipe, QtePipe],
+  imports: [RouterLink, FormsModule, FcfaPipe, DateFrPipe, LibellePipe, QtePipe],
   template: `
   @if (m(); as m) {
     <h1>{{ m.typeMouvement | lib: types }} n° {{ m.numero }}</h1>
@@ -36,6 +37,20 @@ import { NotificationService } from '../core/notification.service';
           <button class="secondaire" (click)="refuser(m)">Refuser la réception</button>
           <button (click)="confirmer(m)">Confirmer la réception</button></div> }</div> }
     @if (m.observations) { <p class="sous-titre">{{ m.observations }}</p> }
+    @if (m.typeMouvement === 'ENTREE' && m.documentId) { <div class="carte"><h3>Documents de vérification</h3>
+      @if (docs) {
+        @for (dv of docs; track $index; let i = $index) { <div class="ligne">
+          <label class="champ">Document <input [name]="'dvl' + i" [(ngModel)]="dv.libelle"></label>
+          <label class="champ">Référence <input [name]="'dvr' + i" [(ngModel)]="dv.reference"></label>
+          <button class="secondaire petit" (click)="docs.splice(i, 1)">✕</button></div> }
+        <div class="ligne"><button class="secondaire" (click)="docs.push({ libelle: '', reference: '' })">+ Ajouter</button><span class="espace"></span>
+          <button class="secondaire" (click)="docs = null">Annuler</button><button (click)="enregistrerDocs(m)">Enregistrer</button></div>
+      } @else {
+        @for (dv of m.documentsVerification ?? []; track $index; let i = $index) { <div>{{ i + 1 }}. {{ dv.libelle }} @if (dv.reference) { n° {{ dv.reference }} }</div> }
+        @empty { <div class="vide">Aucun document de vérification</div> }
+        @if (saisie && m.statutDocument === 'BROUILLON') { <div class="ligne"><span class="espace"></span>
+          <button class="secondaire petit" (click)="docs = clone(m.documentsVerification)">Ajouter ou retirer des documents</button></div> }
+      }</div> }
     @if (m.typeMouvement === 'RETOUR' && m.statut !== 'VALIDE' && m.statut !== 'ANNULE' && comptable) {
       <div class="ligne" style="margin-top:1rem"><span class="espace"></span>
         <button class="secondaire" (click)="annuler(m)">Annuler</button>
@@ -51,6 +66,13 @@ export class MouvementDetailComponent {
   private notif = inject(NotificationService);
   auth = inject(AuthService);
   comptable = this.auth.a('COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE');
+  saisie = this.auth.a('COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE', 'MAGASINIER');
+  docs: DocumentVerification[] | null = null;
+  clone(d?: DocumentVerification[]) { return (d ?? []).map(x => ({ ...x })); }
+  enregistrerDocs(m: Mouvement) {
+    this.api.put<Mouvement>('/mouvements/' + m.id + '/documents-verification', (this.docs ?? []).filter(x => x.libelle?.trim()))
+      .subscribe(r => { this.docs = null; this.m.set(r); this.notif.succes('Documents de vérification mis à jour'); });
+  }
   constructor() { effect(() => this.charger()); }
   charger() { this.api.get<Mouvement>('/mouvements/' + this.id()).subscribe(m => this.m.set(m)); }
   valider(m: Mouvement) {

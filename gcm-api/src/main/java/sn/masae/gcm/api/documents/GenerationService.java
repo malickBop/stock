@@ -186,6 +186,10 @@ public class GenerationService {
                 valeurs.put("arrêté", "Arrêté le présent PV à " + q(qte) + " unité(s) représentant une valeur de " + f(total)
                         + " FCFA que nous certifions avoir réceptionnées.");
                 mentions.add(0, valeurs.get("arrêté"));
+                List<sn.masae.gcm.domain.entity.DocumentVerification> dv = m.getDocumentsVerification();
+                mentions.add(1, "Documents de vérification : " + (dv.isEmpty() ? "néant" : java.util.stream.IntStream.range(0, dv.size())
+                        .mapToObj(i -> (i + 1) + ". " + dv.get(i).getLibelle() + (dv.get(i).getReference() == null ? "" : " n° " + dv.get(i).getReference()))
+                        .collect(Collectors.joining(" ; "))));
             }
             if (n >= 2 && n <= 4) {
                 String objet = (n == 2 ? "déclare ce jour, augmenter mes prises en charge de " : n == 3 ? "déclare ce jour, diminuer mes prises en charge de "

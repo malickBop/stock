@@ -109,6 +109,31 @@ public class MouvementService implements ImpactHandler {
         return dto(m);
     }
 
+    /** Ajout ou retrait des documents de vérification du PV de réception tant qu'il n'est pas signé. */
+    public MouvementDto modifierDocumentsVerification(Long id, List<DocumentVerificationDto> docs) {
+        securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.MAGASINIER);
+        Mouvement m = mouvement(id);
+        securite.verifierPerimetre(m.getStructure().getId());
+        DocumentReglementaire d = m.getTypeMouvement() == TypeMouvement.ENTREE
+                ? documents.findFirstByMouvementIdAndModele(m.getId(), 1).orElse(null) : null;
+        if (d == null || d.getStatut() != StatutWorkflow.BROUILLON || !d.getSignatures().isEmpty()) {
+            throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE,
+                    "Les documents de vérification ne sont modifiables que sur un PV de réception en brouillon, avant toute signature");
+        }
+        appliquerDocumentsVerification(m, docs);
+        audit.tracer("MODIFICATION", "Mouvement", m.getId(), m.getStructure().getCode(),
+                "Documents de vérification : " + m.getDocumentsVerification().size());
+        return dto(m);
+    }
+
+    private static void appliquerDocumentsVerification(Mouvement m, List<DocumentVerificationDto> docs) {
+        m.getDocumentsVerification().clear();
+        if (docs == null) return;
+        docs.stream().filter(x -> x.libelle() != null && !x.libelle().isBlank())
+                .forEach(x -> m.getDocumentsVerification().add(new sn.masae.gcm.domain.entity.DocumentVerification(x.libelle().trim(),
+                        x.reference() == null || x.reference().isBlank() ? null : x.reference().trim())));
+    }
+
     /** Validation directe (retours de sortie provisoire). */
     public MouvementDto validerDirect(Long id) {
         securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE);
@@ -306,6 +331,7 @@ public class MouvementService implements ImpactHandler {
         m.setReceptionnaire(r.receptionnaire());
         m.setDateRetourPrevue(r.dateRetourPrevue());
         m.setObservations(r.observations());
+        appliquerDocumentsVerification(m, r.documentsVerification());
         if (r.structureDestinationId() != null) m.setStructureDestination(referentiel.structure(r.structureDestinationId()));
         if (r.detenteurSourceId() != null) m.setDetenteurSource(acteurs.acteur(r.detenteurSourceId()));
         if (r.detenteurDestinationId() != null) m.setDetenteurDestination(acteurs.acteur(r.detenteurDestinationId()));

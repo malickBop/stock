@@ -48,6 +48,10 @@ public class Mouvement extends BaseEntity {
     private Instant dateValidation;
     @Column(columnDefinition = "text")
     private String observations;
+    @ElementCollection
+    @CollectionTable(name = "mouvement_document_verification", joinColumns = @JoinColumn(name = "mouvement_id"))
+    @OrderColumn(name = "rang")
+    private List<DocumentVerification> documentsVerification = new ArrayList<>();
     @OneToMany(mappedBy = "mouvement", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id ASC")
     private List<LigneMouvement> lignes = new ArrayList<>();

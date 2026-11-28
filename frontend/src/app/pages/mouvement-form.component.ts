@@ -5,7 +5,7 @@ import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { DateFrPipe, FcfaPipe, LibellePipe, QtePipe } from '../core/format.pipes';
 import { ETATS_BIEN, ETATS_BIEN_LIB, MODULES, SOUS_TYPES } from '../core/libelles';
-import { Bien, LigneMouvement, Mouvement, SortieProvisoire } from '../core/models';
+import { Bien, LigneMouvement, Mouvement, SortieProvisoire, DocumentVerification } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
 
@@ -64,6 +64,14 @@ import { ReferentielStore } from '../core/referentiel.store';
         }</tbody>
         <tfoot><tr><td [attr.colspan]="o.aBien ? 3 : 5">Total</td><td class="num">{{ total() | fcfa }}</td><td colspan="2"></td></tr></tfoot>
       </table></div>
+      @if (o.type === 'ENTREE') {
+        <h3>Documents de vérification (PV de réception)</h3>
+        @for (dv of docs(); track $index; let i = $index) { <div class="ligne">
+          <label class="champ">Document <input [name]="'dvl' + i" [(ngModel)]="dv.libelle" placeholder="Facture, bon de livraison, marché…"></label>
+          <label class="champ">Référence <input [name]="'dvr' + i" [(ngModel)]="dv.reference"></label>
+          <button type="button" class="secondaire petit" (click)="retirerDoc(i)">✕</button></div> }
+        <button type="button" class="secondaire" (click)="ajouterDoc()">+ Ajouter un document de vérification</button>
+      }
       <div class="ligne" style="margin-top:.75rem">
         <button type="button" class="secondaire" (click)="ajouter()">+ Ajouter une ligne</button>
         <label class="champ espace">Observations <input name="obs" [(ngModel)]="observations"></label>
@@ -134,6 +142,10 @@ export class MouvementFormComponent {
   }
   choisirCompte(l: LigneMouvement) { const c = this.ref.comptes().find(x => x.id === l.compteId); if (c && !l.natureUnite) l.natureUnite = c.natureUnite; }
 
+  docs = signal<DocumentVerification[]>([{ libelle: 'Facture', reference: '' }, { libelle: 'Bon de livraison', reference: '' }]);
+  ajouterDoc() { this.docs.update(d => [...d, { libelle: '', reference: '' }]); }
+  retirerDoc(i: number) { this.docs.update(d => d.filter((_, j) => j !== i)); }
+
   enregistrer() {
     const o = this.op()!;
     this.enCours.set(true);
@@ -141,7 +153,8 @@ export class MouvementFormComponent {
       structureId: this.structureId, typeMouvement: o.type, sousType: this.sousType, dateMouvement: this.date, referencePiece: this.referencePiece,
       tiers: this.tiers, structureDestinationId: this.structureDestinationId, detenteurDestinationId: this.detenteurDestinationId,
       receptionnaire: this.receptionnaire, dateRetourPrevue: this.dateRetourPrevue,
-      mouvementOrigineId: this.mouvementOrigineId, observations: this.observations, lignes: this.lignes()
+      mouvementOrigineId: this.mouvementOrigineId, observations: this.observations, lignes: this.lignes(),
+      documentsVerification: o.type === 'ENTREE' ? this.docs().filter(x => x.libelle?.trim()) : []
     }).subscribe({
       next: m => {
         this.notif.succes(m.documentId ? `Opération ${m.numero} enregistrée — pièce générée en brouillon`

@@ -179,7 +179,7 @@ public class ReformeService implements ImpactHandler {
                 .map(l -> new LigneRequest(l.getBien().getId(), null, null, l.getQuantite(), null, null, l.getEtat(), null, null, null)).toList();
         MouvementRequest req = new MouvementRequest(r.getStructure().getId(), r.getExercice().getAnnee(), TypeMouvement.SORTIE_DEFINITIVE, st,
                 r.getDateExecution(), d.getNumero(), r.getDecision() == DecisionReforme.VENTE ? "Adjudicataire (quittance " + r.getReferenceQuittance() + ")" : "Destruction",
-                null, null, null, null, null, null, "Exécution de la réforme " + r.getNumero(), lignes);
+                null, null, null, null, null, null, "Exécution de la réforme " + r.getNumero(), lignes, null);
         Mouvement m = mouvementService.construire(req, false);
         mouvements.save(m);
         stock.appliquer(m);

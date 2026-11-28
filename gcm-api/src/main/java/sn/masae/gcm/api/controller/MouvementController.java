@@ -79,6 +79,11 @@ public class MouvementController {
         return mouvements.creer(r);
     }
 
+    @PutMapping("/mouvements/{id}/documents-verification")
+    public MouvementDto documentsVerification(@PathVariable Long id, @RequestBody List<@Valid DocumentVerificationDto> docs) {
+        return mouvements.modifierDocumentsVerification(id, docs);
+    }
+
     @PostMapping("/mouvements/{id}/valider")
     public MouvementDto validerDirect(@PathVariable Long id) {
         return mouvements.validerDirect(id);

@@ -94,14 +94,21 @@ class ParcoursCompletIntegrationTest {
         JsonNode m = send(post("/api/mouvements"), c, """
                 {"structureId":1,"typeMouvement":"ENTREE","sousType":"ACHAT","dateMouvement":"%s","referencePiece":"BL-001",
                  "tiers":"Fournisseur SA","lignes":[{"compteId":%d,"designation":"Ordinateur portable","quantite":5,
-                 "natureUnite":"Unité","prixUnitaire":450000}]}""".formatted(LocalDate.now(), compte));
+                 "natureUnite":"Unité","prixUnitaire":450000}],
+                 "documentsVerification":[{"libelle":"Facture","reference":"F-12"},{"libelle":"Bon de livraison","reference":"BL-001"}]}""".formatted(LocalDate.now(), compte));
         mouvementId = m.path("id").asLong();
         documentId = m.path("documentId").asLong();
         assertThat(m.path("montantTotal").decimalValue()).isEqualByComparingTo("2250000");
+        assertThat(m.path("documentsVerification").size()).isEqualTo(2);
+        JsonNode dv = send(put("/api/mouvements/" + mouvementId + "/documents-verification"), c, """
+                [{"libelle":"Facture","reference":"F-12"}]""");
+        assertThat(dv.path("documentsVerification").size()).isEqualTo(1);
 
         // 2 250 000 FCFA > seuil central de 600 000 FCFA : la commission est requise, le PV ne peut être transmis sans elle.
         signer(c, "COMPTABLE", null);
         mvc.perform(post("/api/documents/" + documentId + "/transmettre").header("Authorization", c)).andExpect(status().isUnprocessableEntity());
+        mvc.perform(put("/api/mouvements/" + mouvementId + "/documents-verification").header("Authorization", c)
+                .contentType(MediaType.APPLICATION_JSON).content("[]")).andExpect(status().is4xxClientError());
         JsonNode membres = lire("/api/referentiels/commissions", c).get(0).path("membres");
         String[] roles = {"PRESIDENT_COMMISSION", "SUPPLEANT_COMMISSION", "MEMBRE_COMMISSION", "MEMBRE_COMMISSION"};
         JsonNode d = null;
