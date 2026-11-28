@@ -252,9 +252,9 @@ public class GenerationService {
             totaux = rp.totaux();
             cols = rp.colonnes();
         }
-        List<Champ> champs = sp.champs().stream().map(c -> new Champ(c, resoudre(c, valeurs))).toList();
+        List<Champ> champs = sp.champs().stream().map(c -> new Champ(controle(c, s), resoudre(c, valeurs))).toList();
         return new DocumentModele(n, sp.titre(), sp.articles(), MINISTERE, s.getCode() + " — " + s.getLibelle(), d.getNumero(), champs, cols,
-                lignes, totaux, mentions, cadres(n, d, s, e), filigrane(d.getStatut()));
+                lignes, totaux, mentions.stream().map(x -> controle(x, s)).toList(), cadres(n, d, s, e), filigrane(d.getStatut()));
     }
 
     private record Rapport(List<String> colonnes, List<List<String>> lignes, List<String> totaux) {
@@ -416,7 +416,7 @@ public class GenerationService {
         }
         champs.add(0, new Champ("Exercice", String.valueOf(annee)));
         return new DocumentModele(n, sp.titre(), sp.articles(), MINISTERE, s.getCode() + " — " + s.getLibelle(), null, champs, cols, lignes, totaux,
-                mentions(sp), cadres(n, null, s, e), e.isCloture() ? null : "PROVISOIRE");
+                mentions(sp).stream().map(x -> controle(x, s)).toList(), cadres(n, null, s, e), e.isCloture() ? null : "PROVISOIRE");
     }
 
     // ------------------------------------------------------------------ outils
@@ -432,7 +432,7 @@ public class GenerationService {
             cadres.add(new Cadre(qualite(r), nom, sig.map(x -> "Signé le " + date(LocalDate.ofInstant(x.getDateSignature(), ZoneId.systemDefault()))).orElse("")));
         }
         if (c != null) {
-            for (Set<TypeVisa> alternatives : c.visasExternes()) {
+            for (Set<TypeVisa> alternatives : s == null ? c.visasExternes() : Circuits.visasExternes(n, s.getTypeService())) {
                 Optional<DocumentVisaExterne> v = d == null ? Optional.empty()
                         : d.getVisas().stream().filter(x -> alternatives.contains(x.getTypeVisa())).findFirst();
                 String q = "Visa " + alternatives.stream().map(t -> qualite(t)).sorted().collect(Collectors.joining(" ou "));
@@ -464,6 +464,14 @@ public class GenerationService {
             case DETENTEUR -> "Le Détenteur";
             case RECEPTIONNAIRE -> "Le Réceptionnaire";
         };
+    }
+
+    /** Le CBM contrôle les services centraux, le CRF les services déconcentrés. */
+    static String controle(String texte, Structure s) {
+        if (s == null || texte == null) return texte;
+        boolean deconcentre = s.getTypeService() == sn.masae.gcm.domain.enums.TypeService.DECONCENTRE;
+        String t = texte.replace("Contrôleur budgétaire ou du C.R.F", deconcentre ? "Contrôleur régional des finances (CRF)" : "Contrôleur budgétaire (CBM)");
+        return deconcentre ? t.replace("Le Contrôleur budgétaire", "Le Contrôleur régional des finances") : t;
     }
 
     static String qualite(TypeVisa t) {

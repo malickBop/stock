@@ -135,7 +135,7 @@ public class WorkflowService {
             long obtenu = d.getSignatures().stream().filter(s -> s.getRoleSignature() == r).count();
             l.add(new Exigence("Signature " + libelle(r) + (attendu > 1 ? " (" + obtenu + "/" + attendu + ")" : ""), obtenu >= attendu));
         }
-        for (Set<TypeVisa> groupe : c.visasExternes()) {
+        for (Set<TypeVisa> groupe : Circuits.visasExternes(d.getModele(), d.getStructure().getTypeService())) {
             l.add(new Exigence("Visa externe " + String.join(" ou ", groupe.stream().map(Enum::name).sorted().toList()), visaPresent(d, groupe)));
         }
         if (c.scanRequis()) {
@@ -285,9 +285,9 @@ public class WorkflowService {
         verifierExercice(d);
         securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE, Role.ORDONNATEUR_PRINCIPAL,
                 Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
-        Circuit c = Circuits.pour(d.getModele());
-        if (c.visasExternes().stream().noneMatch(g -> g.contains(type))) {
-            throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE, "Le visa " + type + " n'est pas prévu pour le modèle " + d.getModele());
+        if (Circuits.visasExternes(d.getModele(), d.getStructure().getTypeService()).stream().noneMatch(g -> g.contains(type))) {
+            throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE, "Le visa " + type + " n'est pas prévu pour le modèle " + d.getModele()
+                    + " dans un service " + (d.getStructure().getTypeService() == sn.masae.gcm.domain.enums.TypeService.DECONCENTRE ? "déconcentré (visa CRF)" : "central (visa CBM)"));
         }
         if (d.getVisas().stream().anyMatch(v -> v.getTypeVisa() == type)) {
             throw new BusinessException(ErrorCode.CONFLIT, "Visa " + type + " déjà enregistré");
@@ -316,7 +316,7 @@ public class WorkflowService {
         verifierExercice(d);
         securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE, Role.ORDONNATEUR_PRINCIPAL,
                 Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
-        List<String> manquants = Circuits.pour(d.getModele()).visasExternes().stream().filter(g -> !visaPresent(d, g))
+        List<String> manquants = Circuits.visasExternes(d.getModele(), d.getStructure().getTypeService()).stream().filter(g -> !visaPresent(d, g))
                 .map(g -> "Visa " + String.join(" ou ", g.stream().map(Enum::name).sorted().toList())).toList();
         if (!manquants.isEmpty()) {
             throw new BusinessException(ErrorCode.PIECE_MANQUANTE, "Visa externe manquant : import du scan impossible", manquants);

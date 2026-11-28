@@ -50,7 +50,7 @@ export const ROLES: Record<string, string> = {
   ADMIN: 'Administrateur', ORDONNATEUR_PRINCIPAL: 'Ordonnateur principal', ORDONNATEUR_DELEGUE: 'Ordonnateur délégué',
   ORDONNATEUR_SECONDAIRE: 'Ordonnateur secondaire', COMPTABLE_ORDRE: 'Comptable d\'ordre', COMPTABLE_PRINCIPAL: 'Comptable principal des matières',
   COMPTABLE_SECONDAIRE: 'Comptable secondaire des matières', MAGASINIER: 'Magasinier-fichiste', DETENTEUR: 'Détenteur', MEMBRE_COMMISSION: 'Membre de commission',
-  CONTROLE: 'Contrôle (CBM / Inspection)', CONSULTATION: 'Consultation'
+  CONTROLE: 'Contrôle (CBM / CRF / Inspection)', CONSULTATION: 'Consultation'
 };
 export const FONCTIONS: Record<string, string> = {
   ORDONNATEUR_PRINCIPAL: 'Ordonnateur principal', ORDONNATEUR_DELEGUE: 'Ordonnateur délégué', ORDONNATEUR_SECONDAIRE: 'Ordonnateur secondaire',

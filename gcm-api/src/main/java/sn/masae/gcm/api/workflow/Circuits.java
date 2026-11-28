@@ -45,6 +45,12 @@ public final class Circuits {
         return CIRCUITS.getOrDefault(modele, new Circuit(List.of(), List.of(), false, Set.of()));
     }
 
+    /** Visas externes exigés : le CBM pour les services centraux, le CRF pour les services déconcentrés. */
+    public static List<Set<TypeVisa>> visasExternes(int modele, sn.masae.gcm.domain.enums.TypeService typeService) {
+        Set<TypeVisa> controle = Set.of(typeService == sn.masae.gcm.domain.enums.TypeService.DECONCENTRE ? TypeVisa.CRF : TypeVisa.CBM);
+        return pour(modele).visasExternes().stream().map(g -> g.equals(CBM_CRF) ? controle : g).toList();
+    }
+
     public static boolean signatureCommission(RoleSignature r) {
         return r == PRESIDENT_COMMISSION || r == SUPPLEANT_COMMISSION || r == MEMBRE_COMMISSION;
     }

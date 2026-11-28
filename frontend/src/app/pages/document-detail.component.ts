@@ -69,7 +69,7 @@ import { NotificationService } from '../core/notification.service';
         }
         @case ('ENREGISTRER_VISA') {
           <label class="champ">Type de visa <select name="t" [(ngModel)]="f.typeVisa" required>
-            @for (t of typesVisaOptions; track t) { <option [value]="t">{{ t | lib: typesVisa }}</option> }</select></label>
+            @for (t of visasAttendus(d()); track t) { <option [value]="t">{{ t | lib: typesVisa }}</option> }</select></label>
           <label class="champ">Autorité <input name="au" [(ngModel)]="f.autorite"></label>
           <label class="champ">Référence du visa <input name="re" [(ngModel)]="f.reference"></label>
           <label class="champ">Date du visa <input type="date" name="dv" [(ngModel)]="f.dateVisa" required></label>
@@ -97,7 +97,7 @@ export class DocumentDetailComponent {
   f: any = {};
   fichier: File | null = null;
   etapes = ETAPES_WORKFLOW; statuts = STATUTS_WORKFLOW; actions = ACTIONS; rolesSig = ROLES_SIGNATURE; typesVisa = TYPES_VISA;
-  rolesSigOptions = Object.keys(ROLES_SIGNATURE); typesVisaOptions = Object.keys(TYPES_VISA);
+  rolesSigOptions = Object.keys(ROLES_SIGNATURE); 
   rang = computed(() => ETAPES_WORKFLOW.indexOf(this.d()?.statut ?? ''));
 
   constructor() { effect(() => this.charger(this.id())); }
@@ -111,8 +111,14 @@ export class DocumentDetailComponent {
     this.api.get<Historique[]>('/documents/' + id + '/historique').subscribe(h => this.historique.set(h));
   }
 
+  /** Visas externes encore attendus (CBM en service central, CRF en service déconcentré, DGB, réceptionnaire…). */
+  visasAttendus(d: DocumentReglementaire | null): string[] {
+    const types = (d?.exigences ?? []).filter(x => x.libelle.startsWith('Visa externe ')).flatMap(x => x.libelle.slice(13).split(' ou '));
+    return types.length ? types : Object.keys(TYPES_VISA);
+  }
+
   action(a: string) {
-    this.f = { dateVisa: new Date().toISOString().slice(0, 10), typeVisa: 'CBM', roleSignature: 'COMPTABLE' };
+    this.f = { dateVisa: new Date().toISOString().slice(0, 10), typeVisa: this.visasAttendus(this.d())[0], roleSignature: 'COMPTABLE' };
     this.fichier = null;
     if (a === 'ARCHIVER' || a === 'TRANSMETTRE' || a === 'REPRENDRE') { this.executer(a); return; }
     this.modale.set(a);
