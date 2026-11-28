@@ -182,6 +182,11 @@ public class WorkflowService {
     // ---- Transitions -----------------------------------------------------------------------
 
     /** Apposition d'une signature interne ; passage automatique à SIGNE_COMMISSION lorsque toutes sont réunies. */
+    /** Le comptable siège comme membre de la commission, l'ordonnateur délégué la préside. */
+    private static final Set<Set<RoleSignature>> CUMULS_ADMIS = Set.of(
+            Set.of(RoleSignature.COMPTABLE, RoleSignature.MEMBRE_COMMISSION),
+            Set.of(RoleSignature.ORDONNATEUR, RoleSignature.PRESIDENT_COMMISSION));
+
     public DocumentDto signer(Long id, SignatureRequest r) {
         DocumentReglementaire d = document(id);
         exigerStatut(d, BROUILLON);
@@ -197,7 +202,7 @@ public class WorkflowService {
         }
         if (d.getSignatures().stream().anyMatch(s -> s.getActeur() != null && s.getActeur().getId().equals(signataire.getId())
                 && (Circuits.signatureCommission(s.getRoleSignature()) || Circuits.signatureCommission(r.roleSignature()))
-                && !Set.of(s.getRoleSignature(), r.roleSignature()).equals(Set.of(RoleSignature.COMPTABLE, RoleSignature.MEMBRE_COMMISSION)))) {
+                && !CUMULS_ADMIS.contains(Set.of(s.getRoleSignature(), r.roleSignature())))) {
             throw new BusinessException(ErrorCode.INCOMPATIBILITE_FONCTIONS, signataire.getNomComplet() + " a déjà signé ce document à un autre titre");
         }
         DocumentSignature s = new DocumentSignature();
