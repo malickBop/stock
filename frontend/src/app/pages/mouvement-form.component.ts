@@ -144,7 +144,7 @@ export class MouvementFormComponent {
   }
   choisirCompte(l: LigneMouvement) { const c = this.ref.comptes().find(x => x.id === l.compteId); if (c && !l.natureUnite) l.natureUnite = c.natureUnite; }
 
-  docs = signal<DocumentVerification[]>([{ libelle: 'Facture', reference: '' }, { libelle: 'Bon de livraison', reference: '' }]);
+  docs = signal<DocumentVerification[]>([]);
   ajouterDoc() { this.docs.update(d => [...d, { libelle: '', reference: '' }]); }
   retirerDoc(i: number) { this.docs.update(d => d.filter((_, j) => j !== i)); }
 
