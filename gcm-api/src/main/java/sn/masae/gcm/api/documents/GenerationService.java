@@ -118,7 +118,7 @@ public class GenerationService {
         List<String> cols = colonnes(n, sp);
         List<List<String>> lignes = new ArrayList<>();
         List<String> totaux = null;
-        List<String> mentions = new ArrayList<>(mentions(sp));
+        List<String> mentions = new ArrayList<>(mentions(sp).stream().map(x -> controle(x, s)).toList());
         Map<String, String> valeurs = new LinkedHashMap<>();
         valeurs.put("n°", d.getNumero());
         valeurs.put("année", String.valueOf(e.getAnnee()));
@@ -254,7 +254,7 @@ public class GenerationService {
         }
         List<Champ> champs = sp.champs().stream().map(c -> new Champ(controle(c, s), resoudre(c, valeurs))).toList();
         return new DocumentModele(n, sp.titre(), sp.articles(), MINISTERE, s.getCode() + " — " + s.getLibelle(), d.getNumero(), champs, cols,
-                lignes, totaux, mentions.stream().map(x -> controle(x, s)).toList(), cadres(n, d, s, e), filigrane(d.getStatut()));
+                lignes, totaux, mentions, cadres(n, d, s, e), filigrane(d.getStatut()));
     }
 
     private record Rapport(List<String> colonnes, List<List<String>> lignes, List<String> totaux) {
