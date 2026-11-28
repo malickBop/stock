@@ -128,14 +128,14 @@ public class WorkflowService {
 
     /** Liste des exigences du circuit et leur état, pour guider l'utilisateur. */
     public List<Exigence> exigences(DocumentReglementaire d) {
-        Circuit c = Circuits.pour(d.getModele());
+        Circuit c = Circuits.pour(d);
         List<Exigence> l = new ArrayList<>();
         for (RoleSignature r : signaturesRequises(d)) {
             long attendu = r == RoleSignature.MEMBRE_COMMISSION ? 2 : 1;
             long obtenu = d.getSignatures().stream().filter(s -> s.getRoleSignature() == r).count();
             l.add(new Exigence("Signature " + libelle(r) + (attendu > 1 ? " (" + obtenu + "/" + attendu + ")" : ""), obtenu >= attendu));
         }
-        for (Set<TypeVisa> groupe : Circuits.visasExternes(d.getModele(), d.getStructure().getTypeService())) {
+        for (Set<TypeVisa> groupe : Circuits.visasExternes(d)) {
             l.add(new Exigence("Visa externe " + String.join(" ou ", groupe.stream().map(Enum::name).sorted().toList()), visaPresent(d, groupe)));
         }
         if (c.scanRequis()) {
@@ -153,7 +153,7 @@ public class WorkflowService {
         if (d.isRequiertCommission()) {
             l.addAll(List.of(RoleSignature.PRESIDENT_COMMISSION, RoleSignature.SUPPLEANT_COMMISSION, RoleSignature.MEMBRE_COMMISSION));
         }
-        l.addAll(Circuits.pour(d.getModele()).signaturesInternes());
+        l.addAll(Circuits.pour(d).signaturesInternes());
         return l;
     }
 
@@ -168,7 +168,7 @@ public class WorkflowService {
             case BROUILLON -> a.add("SIGNER");
             case SIGNE_COMMISSION -> { if (gestionnaire) a.add("TRANSMETTRE"); }
             case EN_ATTENTE_VISA_EXTERNE -> { if (gestionnaire) { a.add("ENREGISTRER_VISA"); a.add("IMPORTER_SCAN"); } }
-            case SCAN_IMPORTE -> { if (u.a(Role.ADMIN) || u.roles().stream().anyMatch(Circuits.pour(d.getModele()).validateurs()::contains)) a.add("VALIDER"); }
+            case SCAN_IMPORTE -> { if (u.a(Role.ADMIN) || u.roles().stream().anyMatch(Circuits.pour(d).validateurs()::contains)) a.add("VALIDER"); }
             case VALIDATION_FINALE -> { if (gestionnaire) a.add("ARCHIVER"); }
             case REJETE -> { if (u.estComptable() || u.a(Role.ADMIN)) a.add("REPRENDRE"); }
             default -> { }
@@ -285,7 +285,7 @@ public class WorkflowService {
         verifierExercice(d);
         securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE, Role.ORDONNATEUR_PRINCIPAL,
                 Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
-        if (Circuits.visasExternes(d.getModele(), d.getStructure().getTypeService()).stream().noneMatch(g -> g.contains(type))) {
+        if (Circuits.visasExternes(d).stream().noneMatch(g -> g.contains(type))) {
             throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE, "Le visa " + type + " n'est pas prévu pour le modèle " + d.getModele()
                     + " dans un service " + (d.getStructure().getTypeService() == sn.masae.gcm.domain.enums.TypeService.DECONCENTRE ? "déconcentré (visa CRF)" : "central (visa CBM)"));
         }
@@ -316,7 +316,7 @@ public class WorkflowService {
         verifierExercice(d);
         securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE, Role.ORDONNATEUR_PRINCIPAL,
                 Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
-        List<String> manquants = Circuits.visasExternes(d.getModele(), d.getStructure().getTypeService()).stream().filter(g -> !visaPresent(d, g))
+        List<String> manquants = Circuits.visasExternes(d).stream().filter(g -> !visaPresent(d, g))
                 .map(g -> "Visa " + String.join(" ou ", g.stream().map(Enum::name).sorted().toList())).toList();
         if (!manquants.isEmpty()) {
             throw new BusinessException(ErrorCode.PIECE_MANQUANTE, "Visa externe manquant : import du scan impossible", manquants);
@@ -331,7 +331,7 @@ public class WorkflowService {
         DocumentReglementaire d = document(id);
         exigerStatut(d, SCAN_IMPORTE);
         verifierExercice(d);
-        Circuit c = Circuits.pour(d.getModele());
+        Circuit c = Circuits.pour(d);
         UtilisateurCourant u = securite.exiger(c.validateurs().toArray(Role[]::new));
         List<String> manquantes = exigences(d).stream().filter(e -> !e.satisfaite() && !e.libelle().startsWith("Validation finale"))
                 .map(Exigence::libelle).toList();

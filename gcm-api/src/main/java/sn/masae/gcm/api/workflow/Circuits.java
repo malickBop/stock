@@ -51,6 +51,21 @@ public final class Circuits {
         return pour(modele).visasExternes().stream().map(g -> g.equals(CBM_CRF) ? controle : g).toList();
     }
 
+    /**
+     * Circuit effectif d'un document : un PV de réception sous le seuil (sans commission) est signé par le comptable des matières
+     * puis validé par l'ordonnateur délégué, sans visa CBM/CRF.
+     */
+    public static Circuit pour(sn.masae.gcm.domain.entity.DocumentReglementaire d) {
+        if (d.getModele() == 1 && !d.isRequiertCommission()) {
+            return new Circuit(List.of(COMPTABLE), List.of(), true, Set.of(Role.ORDONNATEUR_DELEGUE));
+        }
+        return pour(d.getModele());
+    }
+
+    public static List<Set<TypeVisa>> visasExternes(sn.masae.gcm.domain.entity.DocumentReglementaire d) {
+        return d.getModele() == 1 && !d.isRequiertCommission() ? List.of() : visasExternes(d.getModele(), d.getStructure().getTypeService());
+    }
+
     public static boolean signatureCommission(RoleSignature r) {
         return r == PRESIDENT_COMMISSION || r == SUPPLEANT_COMMISSION || r == MEMBRE_COMMISSION;
     }

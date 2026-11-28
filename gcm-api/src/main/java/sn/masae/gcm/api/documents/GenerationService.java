@@ -426,7 +426,8 @@ public class GenerationService {
     // ------------------------------------------------------------------ outils
 
     private List<Cadre> cadres(int n, DocumentReglementaire d, Structure s, Exercice e) {
-        Circuit c = Circuits.pour(n).signaturesInternes().isEmpty() && Circuits.pour(n).visasExternes().isEmpty() ? null : Circuits.pour(n);
+        Circuit brut = d == null ? Circuits.pour(n) : Circuits.pour(d);
+        Circuit c = brut.signaturesInternes().isEmpty() && brut.visasExternes().isEmpty() ? null : brut;
         List<Cadre> cadres = new ArrayList<>();
         List<RoleSignature> roles = c != null ? c.signaturesInternes() : List.of(RoleSignature.COMPTABLE, RoleSignature.ORDONNATEUR);
         for (RoleSignature r : roles) {
@@ -436,7 +437,7 @@ public class GenerationService {
             cadres.add(new Cadre(qualite(r), nom, sig.map(x -> "Signé le " + date(LocalDate.ofInstant(x.getDateSignature(), ZoneId.systemDefault()))).orElse("")));
         }
         if (c != null) {
-            for (Set<TypeVisa> alternatives : s == null ? c.visasExternes() : Circuits.visasExternes(n, s.getTypeService())) {
+            for (Set<TypeVisa> alternatives : d != null ? Circuits.visasExternes(d) : s == null ? c.visasExternes() : Circuits.visasExternes(n, s.getTypeService())) {
                 Optional<DocumentVisaExterne> v = d == null ? Optional.empty()
                         : d.getVisas().stream().filter(x -> alternatives.contains(x.getTypeVisa())).findFirst();
                 String q = "Visa " + alternatives.stream().map(t -> qualite(t)).sorted().collect(Collectors.joining(" ou "));

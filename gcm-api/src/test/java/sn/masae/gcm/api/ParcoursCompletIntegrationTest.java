@@ -272,6 +272,30 @@ class ParcoursCompletIntegrationTest {
                 .andExpect(status().is4xxClientError());
     }
 
+    /** Réception sous le seuil : signature du comptable puis validation de l'ordonnateur délégué, sans commission ni CBM/CRF. */
+    @Test
+    @Order(120)
+    void receptionSousLeSeuilSansCommissionNiControle() throws Exception {
+        String c = token("comptable");
+        long compte = lire("/api/referentiels/comptes", c).get(0).path("id").asLong();
+        String reception = """
+                {"structureId":1,"typeMouvement":"ENTREE","sousType":"ACHAT","dateMouvement":"%s","referencePiece":"F-SEUIL",
+                 "lignes":[{"compteId":%d,"designation":"Chaise","quantite":%d,"natureUnite":"Unité","prixUnitaire":100000}]}""";
+        JsonNode auSeuil = send(post("/api/mouvements"), c, reception.formatted(LocalDate.now(), compte, 6));
+        assertThat(lire("/api/documents/" + auSeuil.path("documentId").asLong(), c).path("requiertCommission").asBoolean()).isTrue();
+
+        JsonNode m = send(post("/api/mouvements"), c, reception.formatted(LocalDate.now(), compte, 5));
+        String doc = "/api/documents/" + m.path("documentId").asLong();
+        assertThat(lire(doc, c).path("requiertCommission").asBoolean()).isFalse();
+        send(post(doc + "/signatures"), c, "{\"roleSignature\":\"COMPTABLE\"}");
+        assertThat(send(post(doc + "/transmettre"), c, null).path("statut").asText()).isEqualTo("EN_ATTENTE_VISA_EXTERNE");
+        mvc.perform(multipart(doc + "/visas").file(pdf()).param("typeVisa", "CBM").param("autorite", "CBM")
+                .param("dateVisa", LocalDate.now().toString()).header("Authorization", c)).andExpect(status().isUnprocessableEntity());
+        mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
+        mvc.perform(post(doc + "/valider").header("Authorization", token("ordonnateur"))).andExpect(status().isForbidden());
+        assertThat(send(post(doc + "/valider"), token("ordonnateur.delegue"), null).path("statut").asText()).isEqualTo("VALIDATION_FINALE");
+    }
+
     private void valider(JsonNode mouvement, String c) throws Exception {
         String o = token("ordonnateur");
         String doc = "/api/documents/" + mouvement.path("documentId").asLong();

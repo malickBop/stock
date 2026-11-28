@@ -94,7 +94,7 @@ public class MouvementService implements ImpactHandler {
             boolean commission = false;
             if (modele == 1) {
                 BigDecimal seuil = referentiel.seuilReception(m.getStructure());
-                commission = montant.compareTo(seuil) > 0;
+                commission = montant.compareTo(seuil) >= 0;
                 if (commission) {
                     // Art. 44-45 : réception par commission obligatoire au-delà du seuil.
                     commissions.commissionComplete(m.getStructure(), m.getExercice());

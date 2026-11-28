@@ -31,7 +31,8 @@ Filtrez par région, département, structure et exercice. Les indicateurs prése
 4. **Enregistrer et générer la pièce** : l'opération est créée et la pièce réglementaire (modèle n°1 à n°8) est générée en brouillon.
 
 Règles appliquées :
-- au-delà de **600 000 FCFA** (services centraux) ou **300 000 FCFA** (services déconcentrés), la réception doit être prononcée par la commission complète ;
+- à partir de **600 000 FCFA** (services centraux) ou **300 000 FCFA** (services déconcentrés), la réception est prononcée par la commission complète, avec visa du CBM (central) ou du CRF (déconcentré) ;
+- en dessous de ces seuils, le PV de réception est signé par le comptable des matières puis validé par l'**ordonnateur délégué**, après import du scan : ni commission, ni visa CBM/CRF ;
 - une **affectation** porte sur un bien entré en stock et en attente d'affectation ; une **mutation** sur un bien en service ;
 - une sortie ne peut excéder la quantité disponible ; une **sortie provisoire** ne diminue pas l'existant comptable ;
 - aucune saisie n'est possible sur un exercice clôturé.

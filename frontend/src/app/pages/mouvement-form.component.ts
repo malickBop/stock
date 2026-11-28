@@ -77,7 +77,7 @@ import { ReferentielStore } from '../core/referentiel.store';
         <label class="champ espace">Observations <input name="obs" [(ngModel)]="observations"></label>
         <button type="submit" [disabled]="enCours()">{{ o.type === 'RETOUR' ? 'Enregistrer le retour' : 'Enregistrer et générer la pièce' }}</button>
       </div>
-      @if (o.type === 'ENTREE') { <p class="sous-titre">Au-delà de 600 000 FCFA (services centraux) ou 300 000 FCFA (services déconcentrés), la réception est obligatoirement prononcée par la commission (art. 43).</p> }
+      @if (o.type === 'ENTREE') { <p class="sous-titre">À partir de 600 000 FCFA (services centraux) ou 300 000 FCFA (services déconcentrés), la réception est prononcée par la commission avec visa CBM (central) ou CRF (déconcentré). En dessous, le comptable des matières signe et l'ordonnateur délégué valide, sans commission ni visa de contrôle.</p> }
     </form>
   }`
 })
