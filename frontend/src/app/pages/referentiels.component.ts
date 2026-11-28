@@ -27,7 +27,7 @@ import { ReferentielStore } from '../core/referentiel.store';
           <label class="champ">Libellé <input name="stl" [(ngModel)]="st.libelle"></label>
           <label class="champ">Sigle <input name="sts" [(ngModel)]="st.sigle"></label>
           <label class="champ">Type <select name="stt" [(ngModel)]="st.typeService"><option value="CENTRAL">Service central (visa CBM)</option><option value="DECONCENTRE">Service déconcentré (visa CRF)</option></select></label>
-          <label class="champ">Rattachement <select name="stp" [(ngModel)]="st.parentId"><option [ngValue]="null">— Aucun (structure principale) —</option>
+          <label class="champ">Rattachement <select name="stp" [(ngModel)]="st.parentId"><option [ngValue]="null">— Structure principale du ministère —</option>
             @for (p of ref.structures(); track p.id) { @if (p.id !== st.id) { <option [ngValue]="p.id">{{ p.code }} — {{ p.sigle || p.libelle }}</option> } }</select></label>
           <label class="champ">Région <input name="str" [(ngModel)]="st.region"></label>
           <label class="champ">Département <input name="std" [(ngModel)]="st.departement"></label>

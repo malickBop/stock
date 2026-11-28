@@ -93,9 +93,9 @@ public class ReferentielService {
         s.setRegion(r.region());
         s.setDepartement(r.departement());
         if (r.active() != null) s.setActive(r.active());
-        Long parentId = r.parentId() != null ? r.parentId() : s.getParent() == null ? null : s.getParent().getId();
-        if (parentId == null && s.getTypeStructure() == null) {
-            parentId = structures.findAll().stream().filter(x -> x.getTypeStructure() == TypeStructure.PRINCIPALE).map(Structure::getId)
+        Long parentId = r.parentId();
+        if (parentId == null && s.getTypeStructure() != TypeStructure.PRINCIPALE) {
+            parentId = structures.findAll().stream().filter(x -> x.getTypeStructure() == TypeStructure.PRINCIPALE && x != s).map(Structure::getId)
                     .findFirst().orElse(null);
             if (parentId == null) s.setTypeStructure(TypeStructure.PRINCIPALE);
         }
