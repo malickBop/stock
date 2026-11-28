@@ -351,19 +351,7 @@ public class GenerationService {
                 }
                 totaux = List.of("TOTAUX", "", "", "", "", "", "E : " + f(te) + " / S : " + f(ts), "");
             }
-            case 12 -> {
-                Map<String, List<Bien>> parCompte = biens.findByStructureIdOrderByNumeroInventaireAsc(s.getId()).stream()
-                        .collect(Collectors.groupingBy(b -> b.getCompte().getNumeroComplet(), TreeMap::new, Collectors.toList()));
-                Map<String, List<EcritureDto>> j = etats.livreJournal(s.getId(), annee).stream().collect(Collectors.groupingBy(EcritureDto::compte));
-                parCompte.forEach((c, bs) -> {
-                    List<EcritureDto> xs = j.getOrDefault(c, List.of());
-                    BigDecimal qte = bs.stream().map(Bien::getExistant).reduce(BigDecimal.ZERO, BigDecimal::add);
-                    BigDecimal val = bs.stream().map(Bien::getValeurExistant).reduce(BigDecimal.ZERO, BigDecimal::add);
-                    String retour = bs.stream().filter(b -> b.getQteSortieProvisoire().signum() > 0).map(Bien::getNumeroInventaire).collect(Collectors.joining(", "));
-                    lignes.add(List.of(c, bs.get(0).getCompte().getLibelle(), q(somme(xs, EcritureDto::quantiteEntree)), q(somme(xs, EcritureDto::quantiteSortie)),
-                            qte.signum() == 0 ? "" : f(val.divide(qte, 0, RoundingMode.HALF_UP)), q(qte), f(val), retour.isEmpty() ? "" : "SP : " + retour));
-                });
-            }
+            case 12 -> lignes.addAll(grandLivreParMatiere(biens.findByStructureIdOrderByNumeroInventaireAsc(s.getId()), etats.livreJournal(s.getId(), annee)));
             case 14 -> {
                 Acteur a = cibleId == null ? null : acteurRepo.findById(cibleId).orElse(null);
                 List<Bien> bs = a == null ? List.of() : biens.findByDetenteurId(a.getId()).stream()
@@ -515,6 +503,32 @@ public class GenerationService {
 
     private static BigDecimal valeur(List<Bien> bs, Function<Bien, BigDecimal> qte) {
         return bs.stream().map(b -> Montants.montant(qte.apply(b), b.getPrixUnitaire())).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /**
+     * Grand-livre (modèle n°12) tenu matière par matière : une ligne par article (compte + désignation),
+     * sans jamais cumuler des articles différents relevant d'un même compte.
+     */
+    static List<List<String>> grandLivreParMatiere(List<Bien> biensStructure, List<EcritureDto> journal) {
+        Function<Bien, String> cle = b -> b.getCompte().getNumeroComplet() + "\u0000"
+                + nz(b.getDesignation()).trim().replaceAll("\\s+", " ").toLowerCase(Locale.FRENCH);
+        Map<String, List<Bien>> parMatiere = biensStructure.stream()
+                .collect(Collectors.groupingBy(cle, TreeMap::new, Collectors.toList()));
+        Map<String, String> matiereDuBien = biensStructure.stream()
+                .collect(Collectors.toMap(Bien::getNumeroInventaire, cle, (x, y) -> x));
+        Map<String, List<EcritureDto>> j = journal.stream().filter(x -> matiereDuBien.containsKey(x.numeroInventaire()))
+                .collect(Collectors.groupingBy(x -> matiereDuBien.get(x.numeroInventaire())));
+        List<List<String>> lignes = new ArrayList<>();
+        parMatiere.forEach((k, bs) -> {
+            List<EcritureDto> xs = j.getOrDefault(k, List.of());
+            BigDecimal qte = bs.stream().map(Bien::getExistant).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal val = bs.stream().map(Bien::getValeurExistant).reduce(BigDecimal.ZERO, BigDecimal::add);
+            String retour = bs.stream().filter(b -> b.getQteSortieProvisoire().signum() > 0).map(Bien::getNumeroInventaire).collect(Collectors.joining(", "));
+            lignes.add(List.of(bs.get(0).getCompte().getNumeroComplet(), nz(bs.get(0).getDesignation()), q(somme(xs, EcritureDto::quantiteEntree)),
+                    q(somme(xs, EcritureDto::quantiteSortie)), qte.signum() == 0 ? "" : f(val.divide(qte, 0, RoundingMode.HALF_UP)), q(qte), f(val),
+                    retour.isEmpty() ? "" : "SP : " + retour));
+        });
+        return lignes;
     }
 
     private static BigDecimal somme(List<EcritureDto> xs, Function<EcritureDto, BigDecimal> f) {
