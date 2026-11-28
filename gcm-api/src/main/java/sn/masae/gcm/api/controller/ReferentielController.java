@@ -40,6 +40,11 @@ public class ReferentielController {
         return referentiel.modifierStructure(id, r);
     }
 
+    @DeleteMapping("/structures/{id}")
+    public void supprimerStructure(@PathVariable Long id) {
+        referentiel.supprimerStructure(id);
+    }
+
     @GetMapping("/exercices")
     public List<ExerciceDto> exercices() {
         return referentiel.exercices();

@@ -65,7 +65,7 @@ Ouvrez la pièce depuis **Circuits de validation** ou depuis l'opération. Le ba
 |---|---|---|
 | Brouillon | Télécharger le PDF/DOCX, imprimer, faire signer ; **Signer** pour enregistrer chaque signature (membres de commission, comptable) | Comptable, membres de la commission |
 | Signé (commission) | **Transmettre pour visa** | Comptable |
-| En attente de visa externe | **Enregistrer un visa** (CBM, CRF, DGB…) avec référence, date et scan éventuel | Comptable / contrôle |
+| En attente de visa externe | **Enregistrer un visa** (CBM pour un service central, CRF pour un service déconcentré, DGB…) avec référence, date et scan éventuel | Comptable / contrôle |
 | — | **Importer le scan** de la pièce signée et visée (PDF ou image) | Comptable |
 | Scan importé | **Validation finale** : l'opération impacte le stock et le livre-journal | Ordonnateur |
 | Validé | **Archiver** | Comptable / ordonnateur |

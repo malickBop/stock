@@ -24,7 +24,7 @@ public final class ReferentielDtos {
     }
 
     public record StructureRequest(@NotBlank @Pattern(regexp = "STR-\\d{3}") String code, @NotBlank String libelle, String sigle,
-                                   @NotNull TypeService typeService, Long parentId, String region, String departement) {
+                                   @NotNull TypeService typeService, Long parentId, String region, String departement, Boolean active) {
     }
 
     public record ExerciceDto(Long id, Integer annee, StatutExercice statut, LocalDate dateCloture, LocalDate echeanceReddition) {

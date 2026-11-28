@@ -308,6 +308,24 @@ class ParcoursCompletIntegrationTest {
     private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test
+    @Order(110)
+    void gestionDesServicesDuMinistere() throws Exception {
+        String admin = token("admin");
+        JsonNode cree = send(post("/api/referentiels/structures"), admin,
+                "{\"code\":\"STR-099\",\"libelle\":\"Service test\",\"typeService\":\"DECONCENTRE\",\"region\":\"Thiès\"}");
+        long id = cree.path("id").asLong();
+        assertThat(cree.path("parentCode").asText()).isNotBlank();
+        JsonNode modifie = send(put("/api/referentiels/structures/" + id), admin,
+                "{\"code\":\"STR-099\",\"libelle\":\"Service test modifie\",\"typeService\":\"CENTRAL\",\"active\":false}");
+        assertThat(modifie.path("libelle").asText()).isEqualTo("Service test modifie");
+        assertThat(modifie.path("active").asBoolean()).isFalse();
+        mvc.perform(delete("/api/referentiels/structures/" + id).header("Authorization", token("comptable"))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/referentiels/structures/" + id).header("Authorization", admin)).andExpect(status().isOk());
+        long dage = jdbc.queryForObject("SELECT id FROM structure WHERE code = 'STR-001'", Long.class);
+        mvc.perform(delete("/api/referentiels/structures/" + dage).header("Authorization", admin)).andExpect(status().isConflict());
+    }
+
+    @Test
     @Order(100)
     void interoperabiliteParCleApi() throws Exception {
         String cle = "cle-test-interop-0123456789";

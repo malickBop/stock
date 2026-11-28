@@ -67,6 +67,8 @@ En production, désactivez ou supprimez les comptes inutiles (**Administration �
 - **Rôles** : `ADMIN`, `ORDONNATEUR_PRINCIPAL`, `ORDONNATEUR_DELEGUE`, `ORDONNATEUR_SECONDAIRE`, `COMPTABLE_ORDRE`, `COMPTABLE_PRINCIPAL`, `COMPTABLE_SECONDAIRE`, `MAGASINIER`, `DETENTEUR`, `MEMBRE_COMMISSION`, `CONTROLE`, `CONSULTATION`.
 - **Périmètre hiérarchique** : un utilisateur voit sa structure et les structures qui lui sont rattachées. Les profils nationaux (`ADMIN`, `ORDONNATEUR_PRINCIPAL`, `COMPTABLE_ORDRE`, `CONTROLE`) voient l'ensemble du ministère.
 - **Séparation des fonctions** : un même acteur ne peut cumuler une fonction d'ordonnateur et une fonction de comptable (blocage à la nomination et à la création de compte). Un lien de parenté déclaré entre ordonnateur et comptable d'une même structure génère une alerte.
+- **Services du ministère** (Référentiels → Structures, administrateur) : ajout, modification et suppression d'un service. Un nouveau service sans rattachement est rattaché à la structure principale. Un service déjà utilisé (agents, biens, mouvements, documents, services rattachés) ne peut pas être supprimé : il faut le désactiver.
+- **Contrôle externe** : le visa du Contrôleur budgétaire (CBM) est exigé pour les services centraux, celui du Contrôleur régional des finances (CRF) pour les services déconcentrés (type du service).
 - **Commissions** : 4 membres (président, suppléant, deux membres) ; ni l'ordonnateur ni le comptable de la structure ne peuvent en faire partie.
 - **Jetons** : JWT signés HMAC, durée de validité de 480 minutes (`gcm.jwt-validite-minutes`).
 

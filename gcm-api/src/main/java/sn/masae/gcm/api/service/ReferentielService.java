@@ -72,19 +72,40 @@ public class ReferentielService {
         return StructureDto.of(s);
     }
 
+    /** Suppression d'un service jamais utilisé ; sinon il faut le désactiver pour préserver la traçabilité. */
+    public void supprimerStructure(Long id) {
+        securite.exiger(Role.ADMIN);
+        Structure s = structure(id);
+        try {
+            structures.delete(s);
+            structures.flush();
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            throw new BusinessException(ErrorCode.CONFLIT, "Le service " + s.getCode()
+                    + " est déjà utilisé (rattachements, agents, biens, mouvements ou documents) : désactivez-le au lieu de le supprimer");
+        }
+        audit.tracer("SUPPRESSION", "Structure", id, s.getCode(), s.getLibelle());
+    }
+
     private void appliquer(Structure s, StructureRequest r) {
         s.setLibelle(r.libelle());
         s.setSigle(r.sigle());
         s.setTypeService(r.typeService());
         s.setRegion(r.region());
         s.setDepartement(r.departement());
-        if (r.parentId() == null) {
+        if (r.active() != null) s.setActive(r.active());
+        Long parentId = r.parentId() != null ? r.parentId() : s.getParent() == null ? null : s.getParent().getId();
+        if (parentId == null && s.getTypeStructure() == null) {
+            parentId = structures.findAll().stream().filter(x -> x.getTypeStructure() == TypeStructure.PRINCIPALE).map(Structure::getId)
+                    .findFirst().orElse(null);
+            if (parentId == null) s.setTypeStructure(TypeStructure.PRINCIPALE);
+        }
+        if (parentId == null) {
             if (s.getTypeStructure() != TypeStructure.PRINCIPALE) {
                 throw new BusinessException(ErrorCode.VALIDATION, "Une structure secondaire doit être rattachée à une structure parente");
             }
             return;
         }
-        Structure parent = structure(r.parentId());
+        Structure parent = structure(parentId);
         for (Structure p = parent; p != null; p = p.getParent()) {
             if (p == s) throw new BusinessException(ErrorCode.VALIDATION, "Rattachement circulaire interdit");
         }

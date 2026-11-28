@@ -5,7 +5,7 @@ import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { DateFrPipe, FcfaPipe, LibellePipe } from '../core/format.pipes';
 import { FONCTIONS, ROLES } from '../core/libelles';
-import { Commission, Seuil, Utilisateur } from '../core/models';
+import { Commission, Seuil, Structure, Utilisateur } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
 
@@ -21,9 +21,24 @@ import { ReferentielStore } from '../core/referentiel.store';
   </div>
   @switch (onglet()) {
     @case ('structures') {
-      <div class="table-defile"><table class="donnees"><thead><tr><th>Code</th><th>Libellé</th><th>Sigle</th><th>Type</th><th>Rattachement</th><th>Région</th><th>Département</th></tr></thead>
-        <tbody>@for (s of ref.structures(); track s.id) { <tr><td>{{ s.code }}</td><td>{{ s.libelle }}</td><td>{{ s.sigle }}</td><td>{{ s.typeService }}</td>
-          <td>{{ s.parentCode }}</td><td>{{ s.region }}</td><td>{{ s.departement }}</td></tr> }</tbody></table></div>
+      @if (admin) {
+        @if (st) { <div class="carte"><h3>{{ st.id ? 'Modifier le service ' + st.code : 'Nouveau service' }}</h3><div class="ligne">
+          <label class="champ">Code <input name="stc" [(ngModel)]="st.code" placeholder="STR-027" [disabled]="!!st.id"></label>
+          <label class="champ">Libellé <input name="stl" [(ngModel)]="st.libelle"></label>
+          <label class="champ">Sigle <input name="sts" [(ngModel)]="st.sigle"></label>
+          <label class="champ">Type <select name="stt" [(ngModel)]="st.typeService"><option value="CENTRAL">Service central (visa CBM)</option><option value="DECONCENTRE">Service déconcentré (visa CRF)</option></select></label>
+          <label class="champ">Rattachement <select name="stp" [(ngModel)]="st.parentId"><option [ngValue]="null">— Aucun (structure principale) —</option>
+            @for (p of ref.structures(); track p.id) { @if (p.id !== st.id) { <option [ngValue]="p.id">{{ p.code }} — {{ p.sigle || p.libelle }}</option> } }</select></label>
+          <label class="champ">Région <input name="str" [(ngModel)]="st.region"></label>
+          <label class="champ">Département <input name="std" [(ngModel)]="st.departement"></label>
+          <label class="champ">Actif <input type="checkbox" name="sta" [(ngModel)]="st.active"></label></div>
+          <div class="ligne"><button (click)="enregistrerStructure()" [disabled]="!st.code || !st.libelle">Enregistrer</button><button class="secondaire" (click)="st = null">Annuler</button></div></div>
+        } @else { <div class="ligne" style="margin-bottom:.5rem"><span class="espace"></span><button (click)="st = {active: true, typeService: 'CENTRAL', parentId: null}">+ Nouveau service</button></div> }
+      }
+      <div class="table-defile"><table class="donnees"><thead><tr><th>Code</th><th>Libellé</th><th>Sigle</th><th>Type</th><th>Rattachement</th><th>Région</th><th>Département</th><th>Actif</th>@if (admin) { <th></th> }</tr></thead>
+        <tbody>@for (s of ref.structures(); track s.id) { <tr><td>{{ s.code }}</td><td>{{ s.libelle }}</td><td>{{ s.sigle }}</td><td>{{ s.typeService === 'DECONCENTRE' ? 'Déconcentré' : 'Central' }}</td>
+          <td>{{ s.parentCode }}</td><td>{{ s.region }}</td><td>{{ s.departement }}</td><td>{{ s.active ? 'Oui' : 'Non' }}</td>
+          @if (admin) { <td><button class="petit" (click)="editerStructure(s)">Modifier</button> <button class="petit danger" (click)="supprimerStructure(s)">Supprimer</button></td> }</tr> }</tbody></table></div>
     }
     @case ('acteurs') {
       @if (admin) { <div class="carte ligne">
@@ -94,6 +109,8 @@ export class ReferentielsComponent {
   private notif = inject(NotificationService);
   ref = inject(ReferentielStore);
   admin = inject(AuthService).a('ADMIN');
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  st: any = null;
   onglet = input.required<string>();
   onglets = [['structures', 'Structures'], ['acteurs', 'Acteurs et nominations'], ['commissions', 'Commissions de réception'], ['comptes', 'Nomenclature des comptes'],
     ['seuils', 'Seuils et exercices'], ['utilisateurs', 'Utilisateurs']];
@@ -131,6 +148,15 @@ export class ReferentielsComponent {
       this.api.post('/exercices/' + annee + '/cloture').subscribe(() => this.ok('Exercice clôturé'));
   }
   ouvrirExercice() { this.api.post('/referentiels/exercices/' + this.nouvelExercice).subscribe(() => this.ok('Exercice ouvert')); }
+  editerStructure(s: Structure) { this.st = { ...s }; }
+  enregistrerStructure() {
+    const r = this.st.id ? this.api.put('/referentiels/structures/' + this.st.id, this.st) : this.api.post('/referentiels/structures', this.st);
+    r.subscribe(() => { this.st = null; this.ok('Service enregistré'); });
+  }
+  supprimerStructure(s: Structure) {
+    if (confirm(`Supprimer le service ${s.code} — ${s.libelle} ?`))
+      this.api.delete('/referentiels/structures/' + s.id).subscribe(() => this.ok('Service supprimé'));
+  }
   editer(x: Utilisateur) { this.u = { ...x, motDePasse: '' }; }
   enregistrerUtilisateur() {
     const corps = { ...this.u, motDePasse: this.u.motDePasse || null };
