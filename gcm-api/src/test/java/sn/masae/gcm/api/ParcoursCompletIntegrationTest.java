@@ -304,6 +304,40 @@ class ParcoursCompletIntegrationTest {
         }
     }
 
+    /** Correction des lignes d'un brouillon non signé par le comptable ; figées dès la première signature. */
+    @Test
+    @Order(125)
+    void modificationDesLignesDUnBrouillonNonSigne() throws Exception {
+        String c = token("comptable");
+        long compte = lire("/api/referentiels/comptes", c).get(0).path("id").asLong();
+        String ligne = "[{\"compteId\":%d,\"designation\":\"Table\",\"quantite\":%d,\"natureUnite\":\"Unité\",\"prixUnitaire\":100000}]";
+        JsonNode m = send(post("/api/mouvements"), c, """
+                {"structureId":1,"typeMouvement":"ENTREE","sousType":"ACHAT","dateMouvement":"%s","referencePiece":"F-MODIF","lignes":%s}"""
+                .formatted(LocalDate.now(), ligne.formatted(compte, 2)));
+        String url = "/api/mouvements/" + m.path("id").asLong() + "/lignes";
+        String doc = "/api/documents/" + m.path("documentId").asLong();
+        assertThat(m.path("lignesModifiables").asBoolean()).isTrue();
+
+        mvc.perform(put(url).header("Authorization", token("magasinier")).contentType(MediaType.APPLICATION_JSON)
+                .content(ligne.formatted(compte, 3))).andExpect(status().isForbidden());
+        mvc.perform(put(url).header("Authorization", c).contentType(MediaType.APPLICATION_JSON).content("[]"))
+                .andExpect(status().isBadRequest());
+
+        JsonNode r = send(put(url), c, ligne.formatted(compte, 7));
+        assertThat(r.path("lignes")).hasSize(1);
+        assertThat(r.path("montantTotal").decimalValue()).isEqualByComparingTo("700000");
+        JsonNode d = lire(doc, c);
+        assertThat(d.path("montantTotal").decimalValue()).isEqualByComparingTo("700000");
+        assertThat(d.path("requiertCommission").asBoolean()).isTrue();
+
+        r = send(put(url), c, ligne.formatted(compte, 3));
+        assertThat(lire(doc, c).path("requiertCommission").asBoolean()).isFalse();
+        send(post(doc + "/signatures"), c, "{\"roleSignature\":\"COMPTABLE\"}");
+        assertThat(lire("/api/mouvements/" + m.path("id").asLong(), c).path("lignesModifiables").asBoolean()).isFalse();
+        mvc.perform(put(url).header("Authorization", c).contentType(MediaType.APPLICATION_JSON).content(ligne.formatted(compte, 4)))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
     /** Circuit modèle n°3 : signature du comptable, visa du réceptionnaire, scan, validation par l'ordonnateur délégué. */
     private void valider(JsonNode mouvement, String c) throws Exception {
         String doc = "/api/documents/" + mouvement.path("documentId").asLong();

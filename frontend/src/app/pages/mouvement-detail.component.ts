@@ -30,6 +30,8 @@ import { NotificationService } from '../core/notification.service';
     <table class="donnees"><thead><tr><th>N° inventaire</th><th>Compte</th><th>Désignation</th><th class="num">Quantité</th><th class="num">P.U.</th><th class="num">Montant</th></tr></thead>
       <tbody>@for (l of m.lignes; track l.id) { <tr><td>{{ l.numeroInventaire || 'attribué à la validation' }}</td><td>{{ l.compte }}</td><td>{{ l.designation }}</td>
         <td class="num">{{ l.quantite | qte }} {{ l.natureUnite }}</td><td class="num">{{ l.prixUnitaire | fcfa }}</td><td class="num">{{ l.montant | fcfa }}</td></tr> }</tbody></table>
+    @if (comptable && m.lignesModifiables) { <div class="ligne" style="margin-top:.5rem"><span class="espace"></span>
+      <a class="bouton secondaire petit" [routerLink]="['/mouvements', m.id, 'lignes']">Modifier les lignes</a></div> }
     @if (receptionEnAttente(m)) {
       <div class="carte" style="margin-top:1rem"><p>Transfert <strong>{{ m.referencePiece }}</strong> émis par <strong>{{ m.tiers }}</strong> :
         les biens n'entreront dans l'existant de {{ m.structureCode }} qu'après confirmation de leur réception.</p>

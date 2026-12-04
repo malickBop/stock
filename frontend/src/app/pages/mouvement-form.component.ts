@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal, effect } from '@angular/core';
+import { Component, computed, inject, input, signal, effect, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
@@ -15,10 +15,15 @@ import { ReferentielStore } from '../core/referentiel.store';
   imports: [FormsModule, RouterLink, FcfaPipe, QtePipe, LibellePipe, DateFrPipe],
   template: `
   @if (op(); as o) {
-    <a [routerLink]="['/operations', module()]">← {{ titreModule() }}</a>
-    <h1>{{ o.titre }}</h1><p class="sous-titre">{{ o.modele }}{{ o.type === 'RETOUR' ? '.' : ' — la pièce est générée en brouillon puis suit le circuit de validation hybride.' }}</p>
+    @if (edition(); as e) {
+      <a [routerLink]="['/mouvements', e.id]">← Opération n° {{ e.numero }}</a>
+      <h1>Modifier les lignes — {{ o.titre }} n° {{ e.numero }}</h1><p class="sous-titre">{{ o.modele }} — modifiable tant que la pièce est en brouillon et non signée.</p>
+    } @else {
+      <a [routerLink]="['/operations', moduleCle()]">← {{ titreModule() }}</a>
+      <h1>{{ o.titre }}</h1><p class="sous-titre">{{ o.modele }}{{ o.type === 'RETOUR' ? '.' : ' — la pièce est générée en brouillon puis suit le circuit de validation hybride.' }}</p>
+    }
     <form class="carte" (ngSubmit)="enregistrer()">
-      <div class="ligne">
+      <fieldset [disabled]="!!edition()" style="border:0;padding:0;margin:0;min-width:0"><div class="ligne">
         <label class="champ">Structure <select name="s" [(ngModel)]="structureId" (ngModelChange)="chargerBiens()" required>
           @for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
         <label class="champ">Nature <select name="st" [(ngModel)]="sousType" required>
@@ -43,7 +48,7 @@ import { ReferentielStore } from '../core/referentiel.store';
             <option [ngValue]="null">— choisir —</option>
             @for (s of sortiesOuvertes(); track s.id) { <option [ngValue]="s.id">{{ s.numero }} — {{ s.structureCode }} — {{ s.receptionnaire }} (retour prévu le {{ s.dateRetourPrevue | dateFr }})</option> }
           </select></label> }
-      </div>
+      </div></fieldset>
       <h3>Désignation des matières</h3>
       <div class="table-defile"><table class="donnees">
         <thead><tr>@if (o.aBien) { <th>Bien de l'existant</th> } @else { <th>Compte</th><th>Désignation</th><th>Unité</th> }
@@ -68,8 +73,9 @@ import { ReferentielStore } from '../core/referentiel.store';
       </table></div>
       <div class="ligne" style="margin-top:.75rem">
         <button type="button" class="secondaire" (click)="ajouter()">+ Ajouter une ligne</button>
+        @if (edition()) { <span class="espace"></span><button type="submit" [disabled]="enCours()">Enregistrer les lignes</button> } @else {
         <label class="champ espace">Observations <input name="obs" [(ngModel)]="observations"></label>
-        <button type="submit" [disabled]="enCours()">{{ o.type === 'RETOUR' ? 'Enregistrer le retour' : 'Enregistrer et générer la pièce' }}</button>
+        <button type="submit" [disabled]="enCours()">{{ o.type === 'RETOUR' ? 'Enregistrer le retour' : 'Enregistrer et générer la pièce' }}</button> }
       </div>
       @if (o.type === 'ENTREE') { <p class="sous-titre">À partir de 600 000 FCFA (services centraux) ou 300 000 FCFA (services déconcentrés), la réception est prononcée par la commission avec visa CBM (central) ou CRF (déconcentré). En dessous, le comptable des matières signe et l'ordonnateur délégué valide, sans commission ni visa de contrôle.</p> }
     </form>
@@ -80,12 +86,22 @@ export class MouvementFormComponent {
   private router = inject(Router);
   private notif = inject(NotificationService);
   ref = inject(ReferentielStore);
-  module = input.required<string>();
-  operation = input.required<string>();
+  module = input<string>();
+  operation = input<string>();
   /** Sortie provisoire à solder, transmise par l'écran de suivi (?origine=). */
   origine = input<string>();
-  op = computed(() => MODULES[this.module()]?.operations.find(o => o.cle === this.operation()));
-  titreModule = computed(() => MODULES[this.module()]?.titre);
+  /** Opération dont on corrige les lignes (route /mouvements/:id/lignes). */
+  id = input<string>();
+  edition = signal<Mouvement | null>(null);
+  moduleCle = computed(() => {
+    const e = this.edition();
+    return e ? Object.keys(MODULES).find(k => MODULES[k].operations.some(o => o.type === e.typeMouvement && o.sousTypes.includes(e.sousType))) : this.module();
+  });
+  op = computed(() => {
+    const e = this.edition(), ops = MODULES[this.moduleCle() ?? '']?.operations;
+    return e ? ops?.find(o => o.type === e.typeMouvement && o.sousTypes.includes(e.sousType)) : ops?.find(o => o.cle === this.operation());
+  });
+  titreModule = computed(() => MODULES[this.moduleCle() ?? '']?.titre);
   sousTypes = SOUS_TYPES; etats = ETATS_BIEN; etatsLib = ETATS_BIEN_LIB;
   structureId: number | null = inject(AuthService).utilisateur()?.structureId ?? null;
   sousType = '';
@@ -103,10 +119,22 @@ export class MouvementFormComponent {
   constructor() {
     effect(() => {
       const o = this.op();
-      if (!o) return;
+      if (!o || untracked(() => this.edition())) return;
       this.sousType = o.sousTypes[0];
       if (o.aBien) this.chargerBiens();
       if (o.type === 'RETOUR') this.chargerOrigines(this.origine());
+    });
+    effect(() => {
+      const id = this.id();
+      if (id) this.api.get<Mouvement>('/mouvements/' + id).subscribe(m => {
+        this.structureId = m.structureId; this.sousType = m.sousType; this.date = m.dateMouvement;
+        this.referencePiece = m.referencePiece ?? ''; this.tiers = m.tiers ?? ''; this.receptionnaire = m.receptionnaire ?? '';
+        this.dateRetourPrevue = m.dateRetourPrevue ?? null; this.mouvementOrigineId = m.mouvementOrigineId ?? null;
+        this.lignes.set(m.lignes.map(l => ({ bienId: l.bienId ?? null, compteId: l.compteId ?? null, designation: l.designation, natureUnite: l.natureUnite,
+          quantite: l.quantite, prixUnitaire: l.prixUnitaire, etat: l.etat, observation: l.observation })));
+        this.edition.set(m);
+        this.chargerBiens();
+      });
     });
   }
 
@@ -140,6 +168,14 @@ export class MouvementFormComponent {
   enregistrer() {
     const o = this.op()!;
     this.enCours.set(true);
+    const e = this.edition();
+    if (e) {
+      this.api.put<Mouvement>('/mouvements/' + e.id + '/lignes', this.lignes()).subscribe({
+        next: m => { this.notif.succes(`Lignes de l'opération ${m.numero} modifiées`); this.router.navigate(['/mouvements', m.id]); },
+        error: () => this.enCours.set(false)
+      });
+      return;
+    }
     this.api.post<Mouvement>('/mouvements', {
       structureId: this.structureId, typeMouvement: o.type, sousType: this.sousType, dateMouvement: this.date, referencePiece: this.referencePiece,
       tiers: this.tiers, structureDestinationId: this.structureDestinationId, detenteurDestinationId: this.detenteurDestinationId,

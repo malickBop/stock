@@ -29,6 +29,7 @@ Filtrez par région, département, structure et exercice. Les indicateurs prése
 3. Ajoutez les lignes : compte de la nomenclature, désignation, unité, quantité, prix unitaire. Pour les mouvements internes et les sorties, sélectionnez le bien dans l'existant.
    Les pièces justificatives de la réception (facture, bon de livraison, marché…) sont jointes au scan du document signé, importé dans le circuit.
 4. **Enregistrer et générer la pièce** : l'opération est créée et la pièce réglementaire (modèle n°1 à n°8) est générée en brouillon.
+5. Pour corriger une erreur de saisie, le comptable ouvre l'opération et clique **Modifier les lignes** (ajout, modification ou suppression de lignes). C'est possible tant que la pièce est en brouillon et non signée ; le montant et le besoin de commission sont recalculés et la modification est tracée. Après la première signature, les lignes sont figées : rejeter la pièce ou annuler l'opération, puis ressaisir ; après validation, passer une écriture inverse.
 
 Règles appliquées :
 - à partir de **600 000 FCFA** (services centraux) ou **300 000 FCFA** (services déconcentrés), la réception est prononcée par la commission complète, avec visa du CBM (central) ou du CRF (déconcentré) ;
@@ -62,6 +63,8 @@ Un retour ne peut porter que sur les biens de la sortie d'origine et ne peut exc
 ## 4. Circuit de validation hybride
 
 Sortie définitive (modèle n°3) : le comptable saisit le **nom du réceptionnaire**, signe, enregistre le visa du réceptionnaire, importe le scan signé et visé ; l'**ordonnateur délégué** valide.
+
+Bordereau d'affectation (modèle n°7) et autres pièces signées par le **détenteur** : le détenteur n'a pas besoin de compte. Le comptable imprime la pièce, le détenteur la signe sur papier, puis le comptable clique **Signer** au titre « Détenteur » (la signature est enregistrée au nom du détenteur de l'opération) et importe le scan signé.
 
 Ouvrez la pièce depuis **Circuits de validation** ou depuis l'opération. Le bandeau d'étapes indique l'état et l'encadré **Conditions de passage** liste ce qui reste à faire.
 

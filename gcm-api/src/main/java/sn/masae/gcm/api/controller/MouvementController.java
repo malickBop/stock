@@ -79,6 +79,11 @@ public class MouvementController {
         return mouvements.creer(r);
     }
 
+    @PutMapping("/mouvements/{id}/lignes")
+    public MouvementDto lignes(@PathVariable Long id, @RequestBody List<@Valid LigneRequest> lignes) {
+        return mouvements.modifierLignes(id, lignes);
+    }
+
     @PutMapping("/mouvements/{id}/documents-verification")
     public MouvementDto documentsVerification(@PathVariable Long id, @RequestBody List<@Valid DocumentVerificationDto> docs) {
         return mouvements.modifierDocumentsVerification(id, docs);

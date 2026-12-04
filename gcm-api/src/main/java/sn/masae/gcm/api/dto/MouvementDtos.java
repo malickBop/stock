@@ -61,11 +61,11 @@ public final class MouvementDtos {
     }
 
     public record LigneDto(Long id, Long bienId, String numeroInventaire, String compte, String designation, BigDecimal quantite,
-                           String natureUnite, BigDecimal prixUnitaire, BigDecimal montant, EtatBien etat, String observation) {
+                           String natureUnite, BigDecimal prixUnitaire, BigDecimal montant, EtatBien etat, String observation, Long compteId) {
         public static LigneDto of(LigneMouvement l) {
             return new LigneDto(l.getId(), l.getBien() == null ? null : l.getBien().getId(),
                     l.getBien() == null ? null : l.getBien().getNumeroInventaire(), l.getCompte().getNumeroComplet(), l.getDesignation(),
-                    l.getQuantite(), l.getNatureUnite(), l.getPrixUnitaire(), l.getMontant(), l.getEtat(), l.getObservation());
+                    l.getQuantite(), l.getNatureUnite(), l.getPrixUnitaire(), l.getMontant(), l.getEtat(), l.getObservation(), l.getCompte().getId());
         }
     }
 
@@ -74,8 +74,12 @@ public final class MouvementDtos {
                                String tiers, String structureDestination, String detenteurSource, String detenteurDestination,
                                String receptionnaire, LocalDate dateRetourPrevue, Long mouvementOrigineId, BigDecimal montantTotal,
                                String observations, Long documentId, StatutWorkflow statutDocument, java.time.Instant dateValidation,
-                               List<LigneDto> lignes, List<DocumentVerificationDto> documentsVerification) {
+                               List<LigneDto> lignes, List<DocumentVerificationDto> documentsVerification, boolean lignesModifiables) {
         public static MouvementDto of(Mouvement m, DocumentReglementaire doc) {
+            return of(m, doc, false);
+        }
+
+        public static MouvementDto of(Mouvement m, DocumentReglementaire doc, boolean lignesModifiables) {
             return new MouvementDto(m.getId(), m.getNumero(), m.getStructure().getId(), m.getStructure().getCode(), m.getExercice().getAnnee(),
                     m.getTypeMouvement(), m.getSousType(), m.getStatut(), m.getDateMouvement(), m.getReferencePiece(), m.getTiers(),
                     m.getStructureDestination() == null ? null : m.getStructureDestination().getCode(),
@@ -84,7 +88,7 @@ public final class MouvementDtos {
                     m.getReceptionnaire(), m.getDateRetourPrevue(), m.getMouvementOrigine() == null ? null : m.getMouvementOrigine().getId(),
                     m.getMontantTotal(), m.getObservations(), doc == null ? null : doc.getId(), doc == null ? null : doc.getStatut(), m.getDateValidation(),
                     m.getLignes().stream().map(LigneDto::of).toList(),
-                    m.getDocumentsVerification().stream().map(DocumentVerificationDto::of).toList());
+                    m.getDocumentsVerification().stream().map(DocumentVerificationDto::of).toList(), lignesModifiables);
         }
     }
 }
