@@ -295,6 +295,49 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
         mvc.perform(post(doc + "/valider").header("Authorization", token("ordonnateur"))).andExpect(status().isForbidden());
         assertThat(send(post(doc + "/valider"), token("ordonnateur.delegue"), null).path("statut").asText()).isEqualTo("VALIDATION_FINALE");
+
+        byte[] docx = mvc.perform(get(doc + "/fichier?format=docx").header("Authorization", c)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(docx)))) {
+            assertThat(w.getText()).contains("Le Comptable des matières").contains("L'Ordonnateur délégué").contains("Validé le")
+                    .doesNotContain("membres de la commission").doesNotContain("Contrôleur");
+        }
+    }
+
+    /** Correction des lignes d'un brouillon non signé par le comptable ; figées dès la première signature. */
+    @Test
+    @Order(125)
+    void modificationDesLignesDUnBrouillonNonSigne() throws Exception {
+        String c = token("comptable");
+        long compte = lire("/api/referentiels/comptes", c).get(0).path("id").asLong();
+        String ligne = "[{\"compteId\":%d,\"designation\":\"Table\",\"quantite\":%d,\"natureUnite\":\"Unité\",\"prixUnitaire\":100000}]";
+        JsonNode m = send(post("/api/mouvements"), c, """
+                {"structureId":1,"typeMouvement":"ENTREE","sousType":"ACHAT","dateMouvement":"%s","referencePiece":"F-MODIF","lignes":%s}"""
+                .formatted(LocalDate.now(), ligne.formatted(compte, 2)));
+        String url = "/api/mouvements/" + m.path("id").asLong() + "/lignes";
+        String doc = "/api/documents/" + m.path("documentId").asLong();
+        assertThat(m.path("lignesModifiables").asBoolean()).isTrue();
+
+        mvc.perform(put(url).header("Authorization", token("magasinier")).contentType(MediaType.APPLICATION_JSON)
+                .content(ligne.formatted(compte, 3))).andExpect(status().isForbidden());
+        mvc.perform(put(url).header("Authorization", c).contentType(MediaType.APPLICATION_JSON).content("[]"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put(url).header("Authorization", c).contentType(MediaType.APPLICATION_JSON).content(ligne.formatted(compte, 0)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details[0]").value(org.hamcrest.Matchers.containsString("quantite")));
+
+        JsonNode r = send(put(url), c, ligne.formatted(compte, 7));
+        assertThat(r.path("lignes")).hasSize(1);
+        assertThat(r.path("montantTotal").decimalValue()).isEqualByComparingTo("700000");
+        JsonNode d = lire(doc, c);
+        assertThat(d.path("montantTotal").decimalValue()).isEqualByComparingTo("700000");
+        assertThat(d.path("requiertCommission").asBoolean()).isTrue();
+
+        r = send(put(url), c, ligne.formatted(compte, 3));
+        assertThat(lire(doc, c).path("requiertCommission").asBoolean()).isFalse();
+        send(post(doc + "/signatures"), c, "{\"roleSignature\":\"COMPTABLE\"}");
+        assertThat(lire("/api/mouvements/" + m.path("id").asLong(), c).path("lignesModifiables").asBoolean()).isFalse();
+        mvc.perform(put(url).header("Authorization", c).contentType(MediaType.APPLICATION_JSON).content(ligne.formatted(compte, 4)))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     /** Circuit modèle n°3 : signature du comptable, visa du réceptionnaire, scan, validation par l'ordonnateur délégué. */

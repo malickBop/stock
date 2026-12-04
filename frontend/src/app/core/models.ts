@@ -35,7 +35,7 @@ export interface Mouvement {
   id: number; numero: string; structureId: number; structureCode: string; exercice: number; typeMouvement: string; sousType: string; statut: string;
   dateMouvement: string; referencePiece?: string; tiers?: string; structureDestination?: string; detenteurSource?: string; detenteurDestination?: string;
   receptionnaire?: string; dateRetourPrevue?: string; mouvementOrigineId?: number; montantTotal: number; observations?: string; documentId?: number;
-  statutDocument?: string; lignes: LigneMouvement[]; documentsVerification?: DocumentVerification[];
+  statutDocument?: string; lignes: LigneMouvement[]; documentsVerification?: DocumentVerification[]; lignesModifiables?: boolean;
 }
 export interface DocumentVerification { libelle: string; reference?: string; }
 export interface LigneSuivi {

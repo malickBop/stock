@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { DateFrPipe, FcfaPipe, LibellePipe, QtePipe } from '../core/format.pipes';
 import { SOUS_TYPES, STATUTS_OPERATION, STATUTS_WORKFLOW, TYPES_MOUVEMENT } from '../core/libelles';
-import { Mouvement, DocumentVerification } from '../core/models';
+import { Mouvement } from '../core/models';
 import { AuthService } from '../core/auth.service';
 import { NotificationService } from '../core/notification.service';
 
@@ -30,6 +30,8 @@ import { NotificationService } from '../core/notification.service';
     <table class="donnees"><thead><tr><th>N° inventaire</th><th>Compte</th><th>Désignation</th><th class="num">Quantité</th><th class="num">P.U.</th><th class="num">Montant</th></tr></thead>
       <tbody>@for (l of m.lignes; track l.id) { <tr><td>{{ l.numeroInventaire || 'attribué à la validation' }}</td><td>{{ l.compte }}</td><td>{{ l.designation }}</td>
         <td class="num">{{ l.quantite | qte }} {{ l.natureUnite }}</td><td class="num">{{ l.prixUnitaire | fcfa }}</td><td class="num">{{ l.montant | fcfa }}</td></tr> }</tbody></table>
+    @if (comptable && m.lignesModifiables) { <div class="ligne" style="margin-top:.5rem"><span class="espace"></span>
+      <a class="bouton secondaire petit" [routerLink]="['/mouvements', m.id, 'lignes']">Modifier les lignes</a></div> }
     @if (receptionEnAttente(m)) {
       <div class="carte" style="margin-top:1rem"><p>Transfert <strong>{{ m.referencePiece }}</strong> émis par <strong>{{ m.tiers }}</strong> :
         les biens n'entreront dans l'existant de {{ m.structureCode }} qu'après confirmation de leur réception.</p>
@@ -37,20 +39,6 @@ import { NotificationService } from '../core/notification.service';
           <button class="secondaire" (click)="refuser(m)">Refuser la réception</button>
           <button (click)="confirmer(m)">Confirmer la réception</button></div> }</div> }
     @if (m.observations) { <p class="sous-titre">{{ m.observations }}</p> }
-    @if (m.typeMouvement === 'ENTREE' && m.documentId) { <div class="carte"><h3>Documents de vérification</h3>
-      @if (docs) {
-        @for (dv of docs; track $index; let i = $index) { <div class="ligne">
-          <label class="champ">Document <input [name]="'dvl' + i" [(ngModel)]="dv.libelle"></label>
-          <label class="champ">Référence <input [name]="'dvr' + i" [(ngModel)]="dv.reference"></label>
-          <button class="secondaire petit" (click)="docs.splice(i, 1)">✕</button></div> }
-        <div class="ligne"><button class="secondaire" (click)="docs.push({ libelle: '', reference: '' })">+ Ajouter</button><span class="espace"></span>
-          <button class="secondaire" (click)="docs = null">Annuler</button><button (click)="enregistrerDocs(m)">Enregistrer</button></div>
-      } @else {
-        @for (dv of m.documentsVerification ?? []; track $index; let i = $index) { <div>{{ i + 1 }}. {{ dv.libelle }} @if (dv.reference) { n° {{ dv.reference }} }</div> }
-        @empty { <div class="vide">Aucun document de vérification</div> }
-        @if (saisie && m.statutDocument === 'BROUILLON') { <div class="ligne"><span class="espace"></span>
-          <button class="secondaire petit" (click)="docs = clone(m.documentsVerification)">Ajouter ou retirer des documents</button></div> }
-      }</div> }
     @if (m.typeMouvement === 'RETOUR' && m.statut !== 'VALIDE' && m.statut !== 'ANNULE' && comptable) {
       <div class="ligne" style="margin-top:1rem"><span class="espace"></span>
         <button class="secondaire" (click)="annuler(m)">Annuler</button>
@@ -67,12 +55,6 @@ export class MouvementDetailComponent {
   auth = inject(AuthService);
   comptable = this.auth.a('COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE');
   saisie = this.auth.a('COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE', 'MAGASINIER');
-  docs: DocumentVerification[] | null = null;
-  clone(d?: DocumentVerification[]) { return (d ?? []).map(x => ({ ...x })); }
-  enregistrerDocs(m: Mouvement) {
-    this.api.put<Mouvement>('/mouvements/' + m.id + '/documents-verification', (this.docs ?? []).filter(x => x.libelle?.trim()))
-      .subscribe(r => { this.docs = null; this.m.set(r); this.notif.succes('Documents de vérification mis à jour'); });
-  }
   constructor() { effect(() => this.charger()); }
   charger() { this.api.get<Mouvement>('/mouvements/' + this.id()).subscribe(m => this.m.set(m)); }
   valider(m: Mouvement) {
