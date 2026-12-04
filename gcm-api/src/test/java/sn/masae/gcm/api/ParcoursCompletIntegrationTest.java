@@ -322,6 +322,8 @@ class ParcoursCompletIntegrationTest {
                 .content(ligne.formatted(compte, 3))).andExpect(status().isForbidden());
         mvc.perform(put(url).header("Authorization", c).contentType(MediaType.APPLICATION_JSON).content("[]"))
                 .andExpect(status().isBadRequest());
+        mvc.perform(put(url).header("Authorization", c).contentType(MediaType.APPLICATION_JSON).content(ligne.formatted(compte, 0)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details[0]").value(org.hamcrest.Matchers.containsString("quantite")));
 
         JsonNode r = send(put(url), c, ligne.formatted(compte, 7));
         assertThat(r.path("lignes")).hasSize(1);
