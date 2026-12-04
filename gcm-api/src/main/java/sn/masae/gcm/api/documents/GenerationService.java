@@ -54,10 +54,12 @@ public class GenerationService {
     private final ImmeubleRepository immeubles;
     private final ActeurRepository acteurRepo;
     private final StructureRepository structures;
+    private final UtilisateurRepository utilisateurs;
 
     public GenerationService(WorkflowService workflow, EtatService etats, RedditionService redditions, ReferentielService referentiel,
                              ActeurService acteurs, CommissionService commissions, SecuriteService securite, BienRepository biens,
-                             ImmeubleRepository immeubles, ActeurRepository acteurRepo, StructureRepository structures) {
+                             ImmeubleRepository immeubles, ActeurRepository acteurRepo, StructureRepository structures,
+                             UtilisateurRepository utilisateurs) {
         this.workflow = workflow;
         this.etats = etats;
         this.redditions = redditions;
@@ -69,6 +71,7 @@ public class GenerationService {
         this.immeubles = immeubles;
         this.acteurRepo = acteurRepo;
         this.structures = structures;
+        this.utilisateurs = utilisateurs;
     }
 
     public record Fichier(String nom, String contentType, byte[] contenu) {
@@ -435,7 +438,9 @@ public class GenerationService {
             }
         }
         if (receptionSousSeuil(d)) {
-            String nom = s == null ? "" : acteurs.titulaire(s, FonctionActeur.ORDONNATEUR_DELEGUE).map(Acteur::getNomComplet).orElse("");
+            String nom = d.getValidePar() != null
+                    ? utilisateurs.findByLogin(d.getValidePar()).map(Utilisateur::getActeur).map(Acteur::getNomComplet).orElse(d.getValidePar())
+                    : s == null ? "" : acteurs.titulaire(s, FonctionActeur.ORDONNATEUR_DELEGUE).map(Acteur::getNomComplet).orElse("");
             cadres.add(new Cadre("L'Ordonnateur délégué", nom, d.getDateValidationFinale() == null ? ""
                     : "Validé le " + date(LocalDate.ofInstant(d.getDateValidationFinale(), ZoneId.systemDefault()))));
         }
