@@ -187,10 +187,6 @@ public class GenerationService {
                 valeurs.put("arrêté", "Arrêté le présent PV à " + q(qte) + " unité(s) représentant une valeur de " + f(total)
                         + " FCFA que nous certifions avoir réceptionnées.");
                 mentions.add(0, valeurs.get("arrêté"));
-                List<sn.masae.gcm.domain.entity.DocumentVerification> dv = m.getDocumentsVerification();
-                mentions.add(1, "Documents de vérification : " + (dv.isEmpty() ? "néant" : java.util.stream.IntStream.range(0, dv.size())
-                        .mapToObj(i -> (i + 1) + ". " + dv.get(i).getLibelle() + (dv.get(i).getReference() == null ? "" : " n° " + dv.get(i).getReference()))
-                        .collect(Collectors.joining(" ; "))));
             }
             if (n >= 2 && n <= 4) {
                 String objet = (n == 2 ? "déclare ce jour, augmenter mes prises en charge de " : n == 3 ? "déclare ce jour, diminuer mes prises en charge de "
@@ -257,7 +253,10 @@ public class GenerationService {
             totaux = rp.totaux();
             cols = rp.colonnes();
         }
-        List<Champ> champs = sp.champs().stream().map(c -> new Champ(controle(c, s), resoudre(c, valeurs))).toList();
+        boolean sousSeuil = receptionSousSeuil(d);
+        List<Champ> champs = sp.champs().stream()
+                .filter(c -> !sousSeuil || !(c.contains("commission") || c.startsWith("Visa du Contrôleur")))
+                .map(c -> new Champ(controle(c, s), resoudre(c, valeurs))).toList();
         return new DocumentModele(n, sp.titre(), sp.articles(), MINISTERE, s.getCode() + " — " + s.getLibelle(), d.getNumero(), champs, cols,
                 lignes, totaux, mentions, cadres(n, d, s, e), filigrane(d.getStatut()));
     }
@@ -435,7 +434,17 @@ public class GenerationService {
                         v.map(x -> "Réf. " + nz(x.getReferenceVisa()) + " du " + date(x.getDateVisa())).orElse("")));
             }
         }
+        if (receptionSousSeuil(d)) {
+            String nom = s == null ? "" : acteurs.titulaire(s, FonctionActeur.ORDONNATEUR_DELEGUE).map(Acteur::getNomComplet).orElse("");
+            cadres.add(new Cadre("L'Ordonnateur délégué", nom, d.getDateValidationFinale() == null ? ""
+                    : "Validé le " + date(LocalDate.ofInstant(d.getDateValidationFinale(), ZoneId.systemDefault()))));
+        }
         return cadres;
+    }
+
+    /** PV de réception sous le seuil : signé par le comptable des matières, validé par l'ordonnateur délégué, sans commission ni contrôle. */
+    private static boolean receptionSousSeuil(DocumentReglementaire d) {
+        return d != null && d.getModele() == 1 && !d.isRequiertCommission();
     }
 
     private String titulaire(RoleSignature r, Structure s) {

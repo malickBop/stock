@@ -295,6 +295,13 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
         mvc.perform(post(doc + "/valider").header("Authorization", token("ordonnateur"))).andExpect(status().isForbidden());
         assertThat(send(post(doc + "/valider"), token("ordonnateur.delegue"), null).path("statut").asText()).isEqualTo("VALIDATION_FINALE");
+
+        byte[] docx = mvc.perform(get(doc + "/fichier?format=docx").header("Authorization", c)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(docx)))) {
+            assertThat(w.getText()).contains("Le Comptable des matières").contains("L'Ordonnateur délégué").contains("Validé le")
+                    .doesNotContain("membres de la commission").doesNotContain("Contrôleur");
+        }
     }
 
     /** Circuit modèle n°3 : signature du comptable, visa du réceptionnaire, scan, validation par l'ordonnateur délégué. */

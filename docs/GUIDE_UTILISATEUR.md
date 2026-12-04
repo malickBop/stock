@@ -27,7 +27,7 @@ Filtrez par région, département, structure et exercice. Les indicateurs prése
 1. Ouvrez le module (par exemple **Opérations d'entrée**) et choisissez l'opération (Réception, Don, Transfert…).
 2. Renseignez la structure, la nature, la date, la pièce de référence (facture, bon de livraison, décision) et le tiers.
 3. Ajoutez les lignes : compte de la nomenclature, désignation, unité, quantité, prix unitaire. Pour les mouvements internes et les sorties, sélectionnez le bien dans l'existant.
-   Pour une réception, listez les **documents de vérification** (facture, bon de livraison, marché…) avec leur référence : **+ Ajouter** ou **✕** pour retirer. Ils figurent sur le PV (modèle n°1) et restent modifiables depuis la fiche de l'opération tant que le PV est en brouillon et non signé.
+   Les pièces justificatives de la réception (facture, bon de livraison, marché…) sont jointes au scan du document signé, importé dans le circuit.
 4. **Enregistrer et générer la pièce** : l'opération est créée et la pièce réglementaire (modèle n°1 à n°8) est générée en brouillon.
 
 Règles appliquées :
