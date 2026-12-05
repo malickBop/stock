@@ -77,7 +77,7 @@ public class PdfRenderer implements DocumentRenderer {
         t.setWidthPercentage(100);
         t.addCell(sansBord(new Phrase("RÉPUBLIQUE DU SÉNÉGAL\nUn Peuple — Un But — Une Foi\n" + d.ministere()
                 + (d.structure() == null ? "" : "\n" + d.structure()), F_GRAS), Element.ALIGN_LEFT));
-        t.addCell(sansBord(new Phrase("Modèle N° " + d.numero() + "\nInstruction Générale n°0001/MFB/DGB\n" + nz(d.articles()), F_GRAS),
+        t.addCell(sansBord(new Phrase("Modèle N° " + d.numero() + (nz(d.articles()).isEmpty() ? "" : "\n" + d.articles()), F_GRAS),
                 Element.ALIGN_RIGHT));
         doc.add(t);
         LineSeparatorCompat.ajouter(doc);

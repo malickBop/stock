@@ -84,8 +84,9 @@ public class DocxRenderer implements DocumentRenderer {
         XWPFParagraph dr = t.getRow(0).getCell(1).getParagraphs().get(0);
         dr.setAlignment(ParagraphAlignment.RIGHT);
         texte(dr, "Modèle N° " + d.numero(), true, 10, VERT);
-        ligne(t.getRow(0).getCell(1), "Instruction Générale n°0001/MFB/DGB", false).setAlignment(ParagraphAlignment.RIGHT);
-        ligne(t.getRow(0).getCell(1), PdfRenderer.nz(d.articles()), false).setAlignment(ParagraphAlignment.RIGHT);
+        if (!PdfRenderer.nz(d.articles()).isEmpty()) {
+            ligne(t.getRow(0).getCell(1), d.articles(), false).setAlignment(ParagraphAlignment.RIGHT);
+        }
     }
 
     private void tableau(XWPFDocument doc, DocumentModele d) {

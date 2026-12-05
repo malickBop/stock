@@ -155,7 +155,18 @@ class ParcoursCompletIntegrationTest {
         byte[] p = mvc.perform(get("/api/documents/" + documentId + "/fichier?format=pdf").header("Authorization", c))
                 .andExpect(status().isOk()).andExpect(content().contentType("application/pdf")).andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(p, 0, 5)).isEqualTo("%PDF-");
-        mvc.perform(get("/api/documents/" + documentId + "/fichier?format=docx").header("Authorization", c)).andExpect(status().isOk());
+        byte[] docx = mvc.perform(get("/api/documents/" + documentId + "/fichier?format=docx").header("Authorization", c))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(
+                new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(docx)))) {
+            assertThat(w.getText()).contains("membres de la commission").contains("Contrôleur budgétaire (CBM)").doesNotContain("Instruction Générale");
+        }
+        byte[] mutation = mvc.perform(get("/api/modeles/8/vierge?format=docx").header("Authorization", c))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(
+                new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(mutation)))) {
+            assertThat(w.getText()).contains("BORDEREAU DE MUTATION").doesNotContain("Art. 53d").doesNotContain("Instruction Générale");
+        }
         for (int n = 1; n <= 26; n++) {
             mvc.perform(get("/api/modeles/" + n + "/vierge").header("Authorization", c)).andExpect(status().isOk());
         }
