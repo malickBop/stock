@@ -132,7 +132,13 @@ public class GenerationService {
                 .collect(Collectors.joining(" ; ")));
         valeurs.put("inspecteur", d.getVisas().stream().filter(v -> v.getTypeVisa() == TypeVisa.INSPECTEUR_VERIFICATEUR)
                 .map(v -> nz(v.getAutorite())).findFirst().orElse(""));
-        valeurs.put("commission", commissions.commission(s, e).map(c -> c.getMembres().stream()
+        // Pièce validée : les membres sont ceux qui ont signé, même si la commission a été reconstituée depuis.
+        List<DocumentSignature> signesCommission = d.getDateValidationFinale() == null ? List.of() : d.getSignatures().stream()
+                .filter(x -> x.getRoleSignature() == RoleSignature.PRESIDENT_COMMISSION || x.getRoleSignature() == RoleSignature.SUPPLEANT_COMMISSION
+                        || x.getRoleSignature() == RoleSignature.MEMBRE_COMMISSION).toList();
+        valeurs.put("commission", !signesCommission.isEmpty()
+                ? signesCommission.stream().map(x -> x.getSignataireNom() + " (" + qualite(x.getRoleSignature()) + ")").collect(Collectors.joining(", "))
+                : commissions.commission(s, e).map(c -> c.getMembres().stream()
                 .map(cm -> cm.getActeur().getNomComplet() + " (" + libelleCommission(cm.getRoleCommission()) + ")").collect(Collectors.joining(", "))).orElse(""));
         acteurs.titulaire(s, FonctionActeur.COMPTABLE_PRINCIPAL, FonctionActeur.COMPTABLE_SECONDAIRE)
                 .ifPresent(a -> valeurs.put("comptable", a.getNomComplet()));
