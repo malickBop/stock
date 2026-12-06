@@ -30,3 +30,29 @@ describe('ReferentielsComponent — utilisateurs', () => {
     expect(texte(['ADMIN'])).toContain('Nouvel utilisateur');
   });
 });
+
+describe('ReferentielsComponent — commissions', () => {
+  afterEach(() => localStorage.clear());
+
+  function texte(roles: string[]) {
+    sessionDeTest(roles);
+    TestBed.configureTestingModule({
+      imports: [ReferentielsComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    });
+    const f = TestBed.createComponent(ReferentielsComponent);
+    f.componentRef.setInput('onglet', 'commissions');
+    f.detectChanges();
+    return (f.nativeElement as HTMLElement).textContent ?? '';
+  }
+
+  it('permet à l\'administrateur et à l\'ordonnateur délégué de constituer la commission', () => {
+    expect(texte(['ADMIN'])).toContain('Constituer la commission annuelle');
+    TestBed.resetTestingModule();
+    expect(texte(['ORDONNATEUR_DELEGUE'])).toContain('Constituer la commission annuelle');
+  });
+
+  it('ne la propose pas au comptable', () => {
+    expect(texte(['COMPTABLE_PRINCIPAL'])).not.toContain('Constituer la commission annuelle');
+  });
+});

@@ -112,6 +112,17 @@ class ParcoursCompletIntegrationTest {
         JsonNode membres = lire("/api/referentiels/commissions", c).get(0).path("membres");
         assertThat(membres).hasSize(3);
         assertThat(membres.get(1).path("roleCommission").asText()).isEqualTo("COMPTABLE_MATIERES");
+        String membre = "{\"acteurId\":%d,\"roleCommission\":\"%s\"}";
+        String composition = String.join(",", membre.formatted(membres.get(0).path("acteurId").asLong(), "PRESIDENT"),
+                membre.formatted(membres.get(1).path("acteurId").asLong(), "COMPTABLE_MATIERES"),
+                membre.formatted(membres.get(2).path("acteurId").asLong(), "PERSONNE_RESSOURCE"));
+        String commission = "{\"structureId\":1,\"referenceDecision\":\"D-3\",\"membres\":[%s]}";
+        mvc.perform(post("/api/referentiels/commissions").header("Authorization", c).contentType(MediaType.APPLICATION_JSON)
+                .content(commission.formatted(composition))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/referentiels/commissions").header("Authorization", token("admin")).contentType(MediaType.APPLICATION_JSON)
+                .content(commission.formatted(composition + "," + membre.formatted(membres.get(2).path("acteurId").asLong(), "MEMBRE"))))
+                .andExpect(status().isBadRequest());
+        assertThat(send(post("/api/referentiels/commissions"), token("admin"), commission.formatted(composition)).path("membres")).hasSize(3);
         String[] roles = {"PRESIDENT_COMMISSION", "MEMBRE_COMMISSION", "MEMBRE_COMMISSION"};
         JsonNode d = null;
         for (int i = 0; i < 3; i++) d = signer(c, roles[i], membres.get(i).path("acteurId").asLong());

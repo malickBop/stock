@@ -103,7 +103,7 @@ public final class ReferentielDtos {
     public record MembreRequest(@NotNull Long acteurId, @NotNull RoleCommission roleCommission) {
     }
 
-    public record CommissionRequest(@NotNull Long structureId, @NotNull Integer exercice, String referenceDecision, LocalDate dateDecision,
-                                    @NotNull @Size(min = 4, max = 4, message = "la commission comprend exactement 4 membres") List<@jakarta.validation.Valid MembreRequest> membres) {
+    public record CommissionRequest(@NotNull Long structureId, Integer exercice, String referenceDecision, LocalDate dateDecision,
+                                    @NotNull @Size(min = 3, max = 3, message = "la commission comprend exactement 3 membres") List<@jakarta.validation.Valid MembreRequest> membres) {
     }
 }

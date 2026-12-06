@@ -68,7 +68,7 @@ public class CommissionService {
     }
 
     public CommissionDto enregistrer(CommissionRequest r) {
-        securite.exiger(Role.ORDONNATEUR_PRINCIPAL, Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
+        securite.exiger(Role.ADMIN, Role.ORDONNATEUR_PRINCIPAL, Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
         Structure s = referentiel.structure(r.structureId());
         securite.verifierPerimetre(s.getId());
         Exercice e = referentiel.exerciceOuvert(r.exercice());
@@ -109,9 +109,10 @@ public class CommissionService {
     public Commission commissionComplete(Structure s, Exercice e) {
         Commission c = commissions.findByStructureIdAndExerciceId(s.getId(), e.getId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.COMMISSION_INCOMPLETE,
-                        "Aucune commission n'est désignée pour " + s.getCode() + " au titre de l'exercice " + e.getAnnee()));
+                        "Aucune commission n'est désignée pour " + s.getCode() + " au titre de l'exercice " + e.getAnnee()
+                                + " : constituez-la dans Référentiels > Commissions de réception"));
         if (!complete(c)) {
-            throw new BusinessException(ErrorCode.COMMISSION_INCOMPLETE, "La commission de " + s.getCode() + " est incomplète",
+            throw new BusinessException(ErrorCode.COMMISSION_INCOMPLETE, "La commission de " + s.getCode() + " est incomplète : reconstituez-la dans Référentiels > Commissions de réception",
                     anomaliesComposition(c.getMembres().stream().map(CommissionMembre::getRoleCommission).toList(),
                             c.getMembres().stream().map(m -> m.getActeur().getId()).toList()));
         }

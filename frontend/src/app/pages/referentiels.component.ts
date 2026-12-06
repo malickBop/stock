@@ -62,9 +62,10 @@ import { ReferentielStore } from '../core/referentiel.store';
       @for (c of commissions(); track c.id) {
         <div class="carte"><div class="ligne"><h3>{{ c.structureCode }} — exercice {{ c.exercice }}</h3>
           <span class="badge {{ c.complete ? 'VALIDE' : 'CRITIQUE' }}">{{ c.complete ? 'Complète' : 'Incomplète' }}</span><small>{{ c.referenceDecision }} {{ c.dateDecision | dateFr }}</small></div>
-          @for (m of c.membres; track m.id) { <div>{{ m.roleCommission | lib: rolesCommission }} : {{ m.nomComplet }}</div> }</div>
+          @for (m of c.membres; track m.id) { <div>{{ m.roleCommission | lib: rolesCommission }} : {{ m.nomComplet }}</div> }
+          @if (gestionCommission && !c.complete) { <button class="secondaire petit" (click)="reconstituer(c)">Reconstituer avec 3 membres</button> }</div>
       } @empty { <div class="vide">Aucune commission</div> }
-      @if (admin) { <div class="carte"><h3>Constituer la commission annuelle (3 membres : président, comptable des matières, personne ressource)</h3>
+      @if (gestionCommission) { <div class="carte"><h3>Constituer la commission annuelle (3 membres : président, comptable des matières, personne ressource)</h3>
         <div class="ligne"><label class="champ">Structure <select [(ngModel)]="c.structureId">@for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }}</option> }</select></label>
           <label class="champ">Décision <input [(ngModel)]="c.referenceDecision"></label><label class="champ">Date <input type="date" [(ngModel)]="c.dateDecision"></label></div>
         <div class="ligne">@for (m of c.membres; track $index; let i = $index) {
@@ -109,6 +110,7 @@ export class ReferentielsComponent {
   private notif = inject(NotificationService);
   ref = inject(ReferentielStore);
   admin = inject(AuthService).a('ADMIN');
+  gestionCommission = inject(AuthService).a('ADMIN', 'ORDONNATEUR_PRINCIPAL', 'ORDONNATEUR_DELEGUE', 'ORDONNATEUR_SECONDAIRE');
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   st: any = null;
   onglet = input.required<string>();
@@ -142,7 +144,13 @@ export class ReferentielsComponent {
     });
   }
   finFonction(id: number) { this.api.delete('/referentiels/nominations/' + id).subscribe(() => this.ok('Fonction clôturée')); }
-  enregistrerCommission() { this.api.post('/referentiels/commissions', this.c).subscribe(() => this.ok('Commission enregistrée')); }
+  reconstituer(c: Commission) {
+    this.c = { structureId: c.structureId, referenceDecision: c.referenceDecision ?? '', dateDecision: c.dateDecision ?? this.aujourdhui,
+      membres: this.c.membres.map(m => ({ ...m, acteurId: c.membres.find(x => x.roleCommission === m.roleCommission)?.acteurId ?? null })) };
+  }
+  enregistrerCommission() {
+    this.api.post('/referentiels/commissions', this.c).subscribe(() => this.ok('Commission enregistrée'));
+  }
   majSeuil(s: Seuil) { this.api.put('/referentiels/seuils/' + s.id, { montant: s.montant }).subscribe(() => this.ok('Seuil mis à jour')); }
   cloturer(annee: number) {
     if (confirm(`Clôturer l'exercice ${annee} ? Plus aucune opération ne pourra y être enregistrée.`))
