@@ -72,6 +72,11 @@ public class CommissionService {
     }
 
     public CommissionDto enregistrer(CommissionRequest r) {
+        return enregistrer(r, null);
+    }
+
+    /** Enregistre la composition et, le cas échéant, la décision de nomination dans la même transaction. */
+    public CommissionDto enregistrer(CommissionRequest r, MultipartFile decision) {
         securite.exiger(Role.ADMIN, Role.ORDONNATEUR_PRINCIPAL, Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
         Structure s = referentiel.structure(r.structureId());
         securite.verifierPerimetre(s.getId());
@@ -82,6 +87,10 @@ public class CommissionService {
             throw new BusinessException(ErrorCode.COMMISSION_INCOMPLETE, "Composition de la commission invalide", anomalies);
         }
         Commission c = commissions.findByStructureIdAndExerciceId(s.getId(), e.getId()).orElseGet(Commission::new);
+        Set<String> avant = composition(c.getMembres().stream().map(m -> m.getRoleCommission() + ":" + m.getActeur().getId()).toList());
+        if (!avant.equals(composition(r.membres().stream().map(m -> m.roleCommission() + ":" + m.acteurId()).toList()))) {
+            joindre(c, null);
+        }
         c.setStructure(s);
         c.setExercice(e);
         c.setReferenceDecision(r.referenceDecision());
@@ -105,7 +114,29 @@ public class CommissionService {
         }
         commissions.save(c);
         audit.tracer("COMMISSION", "Commission", c.getId(), s.getCode(), "Exercice " + e.getAnnee());
+        if (decision != null && !decision.isEmpty()) {
+            joindreDecision(c, decision);
+        }
         return CommissionDto.of(c, true);
+    }
+
+    private static Set<String> composition(List<String> membres) {
+        return new HashSet<>(membres);
+    }
+
+    /** Une décision ne vaut que pour la composition qu'elle nomme : elle est retirée quand les membres changent. */
+    private static void joindre(Commission c, PieceJointeService.FichierStocke f) {
+        c.setDecisionNomFichier(f == null ? null : f.nom());
+        c.setDecisionContentType(f == null ? null : f.contentType());
+        c.setDecisionSha256(f == null ? null : f.sha256());
+        c.setDecisionChemin(f == null ? null : f.chemin());
+    }
+
+    private void joindreDecision(Commission c, MultipartFile fichier) {
+        PieceJointeService.FichierStocke f = ged.stocker(fichier, c.getStructure().getCode());
+        joindre(c, f);
+        if (c.getReferenceDecision() == null || c.getReferenceDecision().isBlank()) c.setReferenceDecision(f.nom());
+        audit.tracer("DECISION_COMMISSION", "Commission", c.getId(), c.getStructure().getCode(), f.nom() + " sha256=" + f.sha256());
     }
 
     /** Joint (ou remplace) la décision de nomination scannée : PDF, JPEG ou PNG, contrôlé et empreint dans la GED. */
@@ -113,13 +144,8 @@ public class CommissionService {
         securite.exiger(Role.ADMIN, Role.ORDONNATEUR_PRINCIPAL, Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
         Commission c = commissions.findById(id).orElseThrow(() -> new NotFoundException("Commission", id));
         securite.verifierPerimetre(c.getStructure().getId());
-        PieceJointeService.FichierStocke f = ged.stocker(fichier, c.getStructure().getCode());
-        c.setDecisionNomFichier(f.nom());
-        c.setDecisionContentType(f.contentType());
-        c.setDecisionSha256(f.sha256());
-        c.setDecisionChemin(f.chemin());
-        if (c.getReferenceDecision() == null || c.getReferenceDecision().isBlank()) c.setReferenceDecision(f.nom());
-        audit.tracer("DECISION_COMMISSION", "Commission", c.getId(), c.getStructure().getCode(), f.nom() + " sha256=" + f.sha256());
+        referentiel.exerciceOuvert(c.getExercice().getAnnee());
+        joindreDecision(c, fichier);
         return CommissionDto.of(c, complete(c));
     }
 

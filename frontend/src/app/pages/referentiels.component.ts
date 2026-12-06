@@ -153,12 +153,9 @@ export class ReferentielsComponent {
   choisirDecision(e: Event) { this.decision = (e.target as HTMLInputElement).files?.[0] ?? null; }
   voirDecision(c: Commission) { this.api.telecharger('/referentiels/commissions/' + c.id + '/decision'); }
   enregistrerCommission() {
-    const decision = this.decision;
-    this.api.post<Commission>('/referentiels/commissions', this.c).subscribe(c => {
-      if (!decision) { this.ok('Commission enregistrée'); return; }
-      this.api.upload('/referentiels/commissions/' + c.id + '/decision', { fichier: decision })
-        .subscribe(() => { this.decision = null; this.ok('Commission et décision enregistrées'); });
-    });
+    const commission = new Blob([JSON.stringify(this.c)], { type: 'application/json' });
+    this.api.upload('/referentiels/commissions', { commission, fichier: this.decision })
+      .subscribe(() => { this.decision = null; this.ok('Commission enregistrée'); });
   }
   majSeuil(s: Seuil) { this.api.put('/referentiels/seuils/' + s.id, { montant: s.montant }).subscribe(() => this.ok('Seuil mis à jour')); }
   cloturer(annee: number) {

@@ -118,9 +118,15 @@ public class ReferentielController {
         return commissions.lister(exercice);
     }
 
-    @PostMapping("/commissions")
+    @PostMapping(value = "/commissions", consumes = MediaType.APPLICATION_JSON_VALUE)
     public CommissionDto enregistrerCommission(@Valid @RequestBody CommissionRequest r) {
         return commissions.enregistrer(r);
+    }
+
+    @PostMapping(value = "/commissions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public CommissionDto enregistrerCommissionAvecDecision(@Valid @RequestPart CommissionRequest commission,
+                                                           @RequestPart(required = false) MultipartFile fichier) {
+        return commissions.enregistrer(commission, fichier);
     }
 
     @PostMapping(value = "/commissions/{id}/decision", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

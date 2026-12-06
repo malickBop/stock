@@ -130,6 +130,15 @@ class ParcoursCompletIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.decisionNomFichier").value("scan.pdf"));
         mvc.perform(get(decision).header("Authorization", c)).andExpect(status().isOk())
                 .andExpect(content().bytes("%PDF-1.4 scan".getBytes()));
+        MockMultipartFile corps = new MockMultipartFile("commission", "", "application/json",
+                commission.formatted(composition).replace("D-3", "D-4").getBytes());
+        mvc.perform(multipart("/api/referentiels/commissions").file(corps)
+                        .file(new MockMultipartFile("fichier", "d.txt", "text/plain", "texte".getBytes()))
+                        .header("Authorization", token("admin"))).andExpect(status().isBadRequest());
+        assertThat(lire("/api/referentiels/commissions", c).get(0).path("referenceDecision").asText()).isEqualTo("D-3");
+        mvc.perform(multipart("/api/referentiels/commissions").file(corps).file(pdf()).header("Authorization", token("admin")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.referenceDecision").value("D-4"))
+                .andExpect(jsonPath("$.decisionNomFichier").value("scan.pdf"));
         String[] roles = {"PRESIDENT_COMMISSION", "MEMBRE_COMMISSION", "MEMBRE_COMMISSION"};
         JsonNode d = null;
         for (int i = 0; i < 3; i++) d = signer(c, roles[i], membres.get(i).path("acteurId").asLong());
