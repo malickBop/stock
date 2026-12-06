@@ -2,10 +2,12 @@ package sn.masae.gcm.api.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import sn.masae.gcm.api.dto.ReferentielDtos.*;
 import sn.masae.gcm.api.security.SecuriteService;
 import sn.masae.gcm.common.exception.BusinessException;
 import sn.masae.gcm.common.exception.ErrorCode;
+import sn.masae.gcm.common.exception.NotFoundException;
 import sn.masae.gcm.domain.entity.*;
 import sn.masae.gcm.domain.enums.Role;
 import sn.masae.gcm.domain.enums.RoleCommission;
@@ -27,9 +29,11 @@ public class CommissionService {
     private final IncompatibiliteValidator validator;
     private final SecuriteService securite;
     private final AuditService audit;
+    private final PieceJointeService ged;
 
     public CommissionService(CommissionRepository commissions, ReferentielService referentiel, ActeurService acteurs,
-                             IncompatibiliteValidator validator, SecuriteService securite, AuditService audit) {
+                             IncompatibiliteValidator validator, SecuriteService securite, AuditService audit, PieceJointeService ged) {
+        this.ged = ged;
         this.commissions = commissions;
         this.referentiel = referentiel;
         this.acteurs = acteurs;
@@ -102,6 +106,34 @@ public class CommissionService {
         commissions.save(c);
         audit.tracer("COMMISSION", "Commission", c.getId(), s.getCode(), "Exercice " + e.getAnnee());
         return CommissionDto.of(c, true);
+    }
+
+    /** Joint (ou remplace) la décision de nomination scannée : PDF, JPEG ou PNG, contrôlé et empreint dans la GED. */
+    public CommissionDto deposerDecision(Long id, MultipartFile fichier) {
+        securite.exiger(Role.ADMIN, Role.ORDONNATEUR_PRINCIPAL, Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
+        Commission c = commissions.findById(id).orElseThrow(() -> new NotFoundException("Commission", id));
+        securite.verifierPerimetre(c.getStructure().getId());
+        PieceJointeService.FichierStocke f = ged.stocker(fichier, c.getStructure().getCode());
+        c.setDecisionNomFichier(f.nom());
+        c.setDecisionContentType(f.contentType());
+        c.setDecisionSha256(f.sha256());
+        c.setDecisionChemin(f.chemin());
+        if (c.getReferenceDecision() == null || c.getReferenceDecision().isBlank()) c.setReferenceDecision(f.nom());
+        audit.tracer("DECISION_COMMISSION", "Commission", c.getId(), c.getStructure().getCode(), f.nom() + " sha256=" + f.sha256());
+        return CommissionDto.of(c, complete(c));
+    }
+
+    @Transactional(readOnly = true)
+    public Commission avecDecision(Long id) {
+        Commission c = commissions.findById(id).orElseThrow(() -> new NotFoundException("Commission", id));
+        securite.verifierPerimetre(c.getStructure().getId());
+        if (c.getDecisionChemin() == null) throw new NotFoundException("Décision de la commission", id);
+        return c;
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] contenuDecision(Commission c) {
+        return ged.lire(c.getDecisionChemin(), c.getDecisionSha256(), c.getDecisionNomFichier());
     }
 
     /** Commission complète exigée (réception au-delà du seuil, réforme, recensement). */

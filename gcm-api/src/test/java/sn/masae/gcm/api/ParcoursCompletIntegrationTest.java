@@ -122,7 +122,14 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(post("/api/referentiels/commissions").header("Authorization", token("admin")).contentType(MediaType.APPLICATION_JSON)
                 .content(commission.formatted(composition + "," + membre.formatted(membres.get(2).path("acteurId").asLong(), "MEMBRE"))))
                 .andExpect(status().isBadRequest());
-        assertThat(send(post("/api/referentiels/commissions"), token("admin"), commission.formatted(composition)).path("membres")).hasSize(3);
+        JsonNode constituee = send(post("/api/referentiels/commissions"), token("admin"), commission.formatted(composition));
+        assertThat(constituee.path("membres")).hasSize(3);
+        String decision = "/api/referentiels/commissions/" + constituee.path("id").asLong() + "/decision";
+        mvc.perform(multipart(decision).file(pdf()).header("Authorization", c)).andExpect(status().isForbidden());
+        mvc.perform(multipart(decision).file(pdf()).header("Authorization", token("admin")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.decisionNomFichier").value("scan.pdf"));
+        mvc.perform(get(decision).header("Authorization", c)).andExpect(status().isOk())
+                .andExpect(content().bytes("%PDF-1.4 scan".getBytes()));
         String[] roles = {"PRESIDENT_COMMISSION", "MEMBRE_COMMISSION", "MEMBRE_COMMISSION"};
         JsonNode d = null;
         for (int i = 0; i < 3; i++) d = signer(c, roles[i], membres.get(i).path("acteurId").asLong());

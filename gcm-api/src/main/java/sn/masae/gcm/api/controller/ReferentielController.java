@@ -2,6 +2,13 @@ package sn.masae.gcm.api.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+import sn.masae.gcm.domain.entity.Commission;
+import java.nio.charset.StandardCharsets;
 import org.springframework.web.bind.annotation.*;
 import sn.masae.gcm.api.dto.ReferentielDtos.*;
 import sn.masae.gcm.api.service.ActeurService;
@@ -114,5 +121,18 @@ public class ReferentielController {
     @PostMapping("/commissions")
     public CommissionDto enregistrerCommission(@Valid @RequestBody CommissionRequest r) {
         return commissions.enregistrer(r);
+    }
+
+    @PostMapping(value = "/commissions/{id}/decision", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public CommissionDto deposerDecision(@PathVariable Long id, @RequestPart MultipartFile fichier) {
+        return commissions.deposerDecision(id, fichier);
+    }
+
+    @GetMapping("/commissions/{id}/decision")
+    public ResponseEntity<byte[]> decision(@PathVariable Long id) {
+        Commission c = commissions.avecDecision(id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(c.getDecisionContentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(c.getDecisionNomFichier(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-SHA256", c.getDecisionSha256()).body(commissions.contenuDecision(c));
     }
 }

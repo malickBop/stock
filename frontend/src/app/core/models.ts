@@ -19,7 +19,7 @@ export interface Acteur {
 }
 export interface Membre { id: number; acteurId: number; nomComplet: string; roleCommission: string; rang: number; }
 export interface Commission {
-  id: number; structureId: number; structureCode: string; exercice: number; referenceDecision?: string; dateDecision?: string; complete: boolean; membres: Membre[];
+  id: number; structureId: number; structureCode: string; exercice: number; referenceDecision?: string; dateDecision?: string; decisionNomFichier?: string; complete: boolean; membres: Membre[];
 }
 export interface Bien {
   id: number; numeroInventaire: string; designation: string; compteId: number; compte: string; compteLibelle: string; structureId: number; structureCode: string;

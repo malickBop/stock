@@ -61,13 +61,14 @@ import { ReferentielStore } from '../core/referentiel.store';
     @case ('commissions') {
       @for (c of commissions(); track c.id) {
         <div class="carte"><div class="ligne"><h3>{{ c.structureCode }} — exercice {{ c.exercice }}</h3>
-          <span class="badge {{ c.complete ? 'VALIDE' : 'CRITIQUE' }}">{{ c.complete ? 'Complète' : 'Incomplète' }}</span><small>{{ c.referenceDecision }} {{ c.dateDecision | dateFr }}</small></div>
+          <span class="badge {{ c.complete ? 'VALIDE' : 'CRITIQUE' }}">{{ c.complete ? 'Complète' : 'Incomplète' }}</span><small>{{ c.dateDecision | dateFr }}</small>
+            @if (c.decisionNomFichier) { <a href="" (click)="$event.preventDefault(); voirDecision(c)">Décision : {{ c.decisionNomFichier }}</a> } @else { <small>Décision de nomination non jointe</small> }</div>
           @for (m of c.membres; track m.id) { <div>{{ m.roleCommission | lib: rolesCommission }} : {{ m.nomComplet }}</div> }
           @if (gestionCommission && !c.complete) { <button class="secondaire petit" (click)="reconstituer(c)">Reconstituer avec 3 membres</button> }</div>
       } @empty { <div class="vide">Aucune commission</div> }
       @if (gestionCommission) { <div class="carte"><h3>Constituer la commission annuelle (3 membres : président, comptable des matières, personne ressource)</h3>
         <div class="ligne"><label class="champ">Structure <select [(ngModel)]="c.structureId">@for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }}</option> }</select></label>
-          <label class="champ">Décision <input [(ngModel)]="c.referenceDecision"></label><label class="champ">Date <input type="date" [(ngModel)]="c.dateDecision"></label></div>
+          <label class="champ">Décision de nomination (PDF, JPEG, PNG) <input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="choisirDecision($event)"></label><label class="champ">Date <input type="date" [(ngModel)]="c.dateDecision"></label></div>
         <div class="ligne">@for (m of c.membres; track $index; let i = $index) {
           <label class="champ">{{ m.roleCommission | lib: rolesCommission }} <select [(ngModel)]="m.acteurId">@for (a of ref.acteurs(); track a.id) { <option [ngValue]="a.id">{{ a.nomComplet }}</option> }</select></label> }</div>
         <button (click)="enregistrerCommission()">Enregistrer</button></div> }
@@ -125,6 +126,7 @@ export class ReferentielsComponent {
   nouvelExercice = new Date().getFullYear() + 1;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   f: any = {}; n: any = null; u: any = null;
+  decision: File | null = null;
   c = { structureId: null as number | null, referenceDecision: '', dateDecision: this.aujourdhui,
     membres: ['PRESIDENT', 'COMPTABLE_MATIERES', 'PERSONNE_RESSOURCE'].map(r => ({ roleCommission: r, acteurId: null as number | null })) };
 
@@ -148,8 +150,15 @@ export class ReferentielsComponent {
     this.c = { structureId: c.structureId, referenceDecision: c.referenceDecision ?? '', dateDecision: c.dateDecision ?? this.aujourdhui,
       membres: this.c.membres.map(m => ({ ...m, acteurId: c.membres.find(x => x.roleCommission === m.roleCommission)?.acteurId ?? null })) };
   }
+  choisirDecision(e: Event) { this.decision = (e.target as HTMLInputElement).files?.[0] ?? null; }
+  voirDecision(c: Commission) { this.api.telecharger('/referentiels/commissions/' + c.id + '/decision'); }
   enregistrerCommission() {
-    this.api.post('/referentiels/commissions', this.c).subscribe(() => this.ok('Commission enregistrée'));
+    const decision = this.decision;
+    this.api.post<Commission>('/referentiels/commissions', this.c).subscribe(c => {
+      if (!decision) { this.ok('Commission enregistrée'); return; }
+      this.api.upload('/referentiels/commissions/' + c.id + '/decision', { fichier: decision })
+        .subscribe(() => { this.decision = null; this.ok('Commission et décision enregistrées'); });
+    });
   }
   majSeuil(s: Seuil) { this.api.put('/referentiels/seuils/' + s.id, { montant: s.montant }).subscribe(() => this.ok('Seuil mis à jour')); }
   cloturer(annee: number) {

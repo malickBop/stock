@@ -93,10 +93,10 @@ public final class ReferentielDtos {
     }
 
     public record CommissionDto(Long id, Long structureId, String structureCode, Integer exercice, String referenceDecision,
-                                LocalDate dateDecision, boolean complete, List<MembreDto> membres) {
+                                LocalDate dateDecision, String decisionNomFichier, boolean complete, List<MembreDto> membres) {
         public static CommissionDto of(Commission c, boolean complete) {
             return new CommissionDto(c.getId(), c.getStructure().getId(), c.getStructure().getCode(), c.getExercice().getAnnee(),
-                    c.getReferenceDecision(), c.getDateDecision(), complete, c.getMembres().stream().map(MembreDto::of).toList());
+                    c.getReferenceDecision(), c.getDateDecision(), c.getDecisionNomFichier(), complete, c.getMembres().stream().map(MembreDto::of).toList());
         }
     }
 

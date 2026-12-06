@@ -13,3 +13,5 @@ databaseChangeLog:
       file: db/changelog/sql/006-documents-verification.sql
   - include:
       file: db/changelog/sql/007-commission-trois-membres.sql
+  - include:
+      file: db/changelog/sql/008-commission-decision.sql
