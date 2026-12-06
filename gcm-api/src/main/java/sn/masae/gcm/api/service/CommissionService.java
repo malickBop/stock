@@ -114,7 +114,7 @@ public class CommissionService {
         }
         commissions.save(c);
         audit.tracer("COMMISSION", "Commission", c.getId(), s.getCode(), "Exercice " + e.getAnnee());
-        if (decision != null && !decision.isEmpty()) {
+        if (decision != null) {
             joindreDecision(c, decision);
         }
         return CommissionDto.of(c, true);
