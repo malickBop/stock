@@ -192,10 +192,16 @@ class ParcoursCompletIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(
                 new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(mutation)))) {
-            assertThat(w.getText()).contains("BORDEREAU DE MUTATION").doesNotContain("Art. 53d").doesNotContain("Instruction Générale");
+            assertThat(w.getText()).contains("BORDEREAU DE MUTATION").doesNotContain("Art. ").doesNotContain("Instruction Générale");
         }
         for (int n = 1; n <= 26; n++) {
             mvc.perform(get("/api/modeles/" + n + "/vierge").header("Authorization", c)).andExpect(status().isOk());
+            byte[] vierge = mvc.perform(get("/api/modeles/" + n + "/vierge?format=docx").header("Authorization", c))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+            try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(
+                    new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(vierge)))) {
+                assertThat(w.getText()).contains("Modèle N° " + n).doesNotContain("Art. ");
+            }
         }
         for (int n : new int[]{9, 10, 11, 12, 22}) {
             mvc.perform(get("/api/etats/modeles/" + n + "?structureId=1&format=docx").header("Authorization", c)).andExpect(status().isOk());
@@ -206,7 +212,7 @@ class ParcoursCompletIntegrationTest {
             try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(
                     new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(registre)))) {
                 assertThat(w.getText()).contains("Modèle N° " + n).doesNotContain("Date et signature").doesNotContain("Le Comptable des matières")
-                        .doesNotContain("Art. 14c");
+                        .doesNotContain("Art. ");
                 if (n == 12) assertThat(w.getText()).contains("Intitulé").contains("Compte N°").contains("TOTAUX");
             }
         }
