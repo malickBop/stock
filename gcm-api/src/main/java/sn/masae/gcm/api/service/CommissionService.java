@@ -2,10 +2,12 @@ package sn.masae.gcm.api.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import sn.masae.gcm.api.dto.ReferentielDtos.*;
 import sn.masae.gcm.api.security.SecuriteService;
 import sn.masae.gcm.common.exception.BusinessException;
 import sn.masae.gcm.common.exception.ErrorCode;
+import sn.masae.gcm.common.exception.NotFoundException;
 import sn.masae.gcm.domain.entity.*;
 import sn.masae.gcm.domain.enums.Role;
 import sn.masae.gcm.domain.enums.RoleCommission;
@@ -27,9 +29,11 @@ public class CommissionService {
     private final IncompatibiliteValidator validator;
     private final SecuriteService securite;
     private final AuditService audit;
+    private final PieceJointeService ged;
 
     public CommissionService(CommissionRepository commissions, ReferentielService referentiel, ActeurService acteurs,
-                             IncompatibiliteValidator validator, SecuriteService securite, AuditService audit) {
+                             IncompatibiliteValidator validator, SecuriteService securite, AuditService audit, PieceJointeService ged) {
+        this.ged = ged;
         this.commissions = commissions;
         this.referentiel = referentiel;
         this.acteurs = acteurs;
@@ -68,7 +72,12 @@ public class CommissionService {
     }
 
     public CommissionDto enregistrer(CommissionRequest r) {
-        securite.exiger(Role.ORDONNATEUR_PRINCIPAL, Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
+        return enregistrer(r, null);
+    }
+
+    /** Enregistre la composition et, le cas échéant, la décision de nomination dans la même transaction. */
+    public CommissionDto enregistrer(CommissionRequest r, MultipartFile decision) {
+        securite.exiger(Role.ADMIN, Role.ORDONNATEUR_PRINCIPAL, Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
         Structure s = referentiel.structure(r.structureId());
         securite.verifierPerimetre(s.getId());
         Exercice e = referentiel.exerciceOuvert(r.exercice());
@@ -78,6 +87,10 @@ public class CommissionService {
             throw new BusinessException(ErrorCode.COMMISSION_INCOMPLETE, "Composition de la commission invalide", anomalies);
         }
         Commission c = commissions.findByStructureIdAndExerciceId(s.getId(), e.getId()).orElseGet(Commission::new);
+        Set<String> avant = composition(c.getMembres().stream().map(m -> m.getRoleCommission() + ":" + m.getActeur().getId()).toList());
+        if (!avant.equals(composition(r.membres().stream().map(m -> m.roleCommission() + ":" + m.acteurId()).toList()))) {
+            joindre(c, null);
+        }
         c.setStructure(s);
         c.setExercice(e);
         c.setReferenceDecision(r.referenceDecision());
@@ -101,7 +114,52 @@ public class CommissionService {
         }
         commissions.save(c);
         audit.tracer("COMMISSION", "Commission", c.getId(), s.getCode(), "Exercice " + e.getAnnee());
+        if (decision != null) {
+            joindreDecision(c, decision);
+        }
         return CommissionDto.of(c, true);
+    }
+
+    private static Set<String> composition(List<String> membres) {
+        return new HashSet<>(membres);
+    }
+
+    /** Une décision ne vaut que pour la composition qu'elle nomme : elle est retirée quand les membres changent. */
+    private static void joindre(Commission c, PieceJointeService.FichierStocke f) {
+        c.setDecisionNomFichier(f == null ? null : f.nom());
+        c.setDecisionContentType(f == null ? null : f.contentType());
+        c.setDecisionSha256(f == null ? null : f.sha256());
+        c.setDecisionChemin(f == null ? null : f.chemin());
+    }
+
+    private void joindreDecision(Commission c, MultipartFile fichier) {
+        PieceJointeService.FichierStocke f = ged.stocker(fichier, c.getStructure().getCode());
+        joindre(c, f);
+        if (c.getReferenceDecision() == null || c.getReferenceDecision().isBlank()) c.setReferenceDecision(f.nom());
+        audit.tracer("DECISION_COMMISSION", "Commission", c.getId(), c.getStructure().getCode(), f.nom() + " sha256=" + f.sha256());
+    }
+
+    /** Joint (ou remplace) la décision de nomination scannée : PDF, JPEG ou PNG, contrôlé et empreint dans la GED. */
+    public CommissionDto deposerDecision(Long id, MultipartFile fichier) {
+        securite.exiger(Role.ADMIN, Role.ORDONNATEUR_PRINCIPAL, Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
+        Commission c = commissions.findById(id).orElseThrow(() -> new NotFoundException("Commission", id));
+        securite.verifierPerimetre(c.getStructure().getId());
+        referentiel.exerciceOuvert(c.getExercice().getAnnee());
+        joindreDecision(c, fichier);
+        return CommissionDto.of(c, complete(c));
+    }
+
+    @Transactional(readOnly = true)
+    public Commission avecDecision(Long id) {
+        Commission c = commissions.findById(id).orElseThrow(() -> new NotFoundException("Commission", id));
+        securite.verifierPerimetre(c.getStructure().getId());
+        if (c.getDecisionChemin() == null) throw new NotFoundException("Décision de la commission", id);
+        return c;
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] contenuDecision(Commission c) {
+        return ged.lire(c.getDecisionChemin(), c.getDecisionSha256(), c.getDecisionNomFichier());
     }
 
     /** Commission complète exigée (réception au-delà du seuil, réforme, recensement). */
@@ -109,9 +167,10 @@ public class CommissionService {
     public Commission commissionComplete(Structure s, Exercice e) {
         Commission c = commissions.findByStructureIdAndExerciceId(s.getId(), e.getId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.COMMISSION_INCOMPLETE,
-                        "Aucune commission n'est désignée pour " + s.getCode() + " au titre de l'exercice " + e.getAnnee()));
+                        "Aucune commission n'est désignée pour " + s.getCode() + " au titre de l'exercice " + e.getAnnee()
+                                + " : constituez-la dans Référentiels > Commissions de réception"));
         if (!complete(c)) {
-            throw new BusinessException(ErrorCode.COMMISSION_INCOMPLETE, "La commission de " + s.getCode() + " est incomplète",
+            throw new BusinessException(ErrorCode.COMMISSION_INCOMPLETE, "La commission de " + s.getCode() + " est incomplète : reconstituez-la dans Référentiels > Commissions de réception",
                     anomaliesComposition(c.getMembres().stream().map(CommissionMembre::getRoleCommission).toList(),
                             c.getMembres().stream().map(m -> m.getActeur().getId()).toList()));
         }

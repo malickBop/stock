@@ -80,7 +80,7 @@ public class MouvementService implements ImpactHandler {
     public MouvementDto dto(Mouvement m) {
         Integer modele = MODELE.get(m.getTypeMouvement());
         DocumentReglementaire d = modele == null ? null : documents.findFirstByMouvementIdAndModele(m.getId(), modele).orElse(null);
-        return MouvementDto.of(m, d);
+        return MouvementDto.of(m, d, lignesModifiables(m, d));
     }
 
     /** Création d'un mouvement par le comptable des matières (ou le magasinier pour préparation). */
@@ -107,6 +107,52 @@ public class MouvementService implements ImpactHandler {
         audit.tracer("CREATION", "Mouvement", m.getId(), m.getStructure().getCode(), m.getTypeMouvement() + " " + m.getNumero()
                 + " montant=" + Montants.fcfa(m.getMontantTotal()));
         return dto(m);
+    }
+
+    /**
+     * Correction des lignes par le comptable des matières tant que la pièce est en brouillon et non signée :
+     * les lignes sont remplacées avec les mêmes contrôles qu'à la saisie, le montant de la pièce et le besoin de commission recalculés.
+     */
+    public MouvementDto modifierLignes(Long id, List<LigneRequest> lignes) {
+        securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE);
+        Mouvement m = mouvement(id);
+        securite.verifierPerimetre(m.getStructure().getId());
+        Integer modele = MODELE.get(m.getTypeMouvement());
+        DocumentReglementaire d = modele == null ? null : documents.findFirstByMouvementIdAndModele(m.getId(), modele).orElse(null);
+        if (!lignesModifiables(m, d)) {
+            throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE,
+                    "Les lignes ne sont modifiables que sur une opération en brouillon dont la pièce n'est pas encore signée");
+        }
+        if (m.getExercice().isCloture()) {
+            throw new BusinessException(ErrorCode.EXERCICE_CLOTURE, "Exercice " + m.getExercice().getAnnee() + " clôturé");
+        }
+        if (lignes == null || lignes.isEmpty()) {
+            throw new BusinessException(ErrorCode.VALIDATION, "L'opération doit comporter au moins une ligne");
+        }
+        String avant = m.getLignes().size() + " ligne(s), " + Montants.fcfa(m.getMontantTotal());
+        m.getLignes().clear();
+        for (LigneRequest lr : lignes) {
+            m.addLigne(ligne(m, lr));
+        }
+        if (m.getMouvementOrigine() != null) verifierRetour(m);
+        if (d != null) {
+            BigDecimal montant = m.getMontantTotal();
+            d.setMontantTotal(montant);
+            if (modele == 1) {
+                boolean commission = montant.compareTo(referentiel.seuilReception(m.getStructure())) >= 0;
+                if (commission) commissions.commissionComplete(m.getStructure(), m.getExercice());
+                d.setRequiertCommission(commission);
+            }
+        }
+        audit.tracer("MODIFICATION", "Mouvement", m.getId(), m.getStructure().getCode(),
+                "Lignes " + m.getNumero() + " : " + avant + " → " + m.getLignes().size() + " ligne(s), " + Montants.fcfa(m.getMontantTotal()));
+        return dto(m);
+    }
+
+    private static boolean lignesModifiables(Mouvement m, DocumentReglementaire d) {
+        if (m.getStatut() == StatutMouvement.VALIDE || m.getStatut() == StatutMouvement.ANNULE || estReceptionTransfert(m)) return false;
+        return d == null ? m.getTypeMouvement() == TypeMouvement.RETOUR
+                : d.getStatut() == StatutWorkflow.BROUILLON && d.getSignatures().isEmpty();
     }
 
     /** Ajout ou retrait des documents de vérification du PV de réception tant qu'il n'est pas signé. */
@@ -293,6 +339,11 @@ public class MouvementService implements ImpactHandler {
     private void verifierRetour(Mouvement m) {
         Mouvement o = m.getMouvementOrigine();
         Map<Long, BigDecimal> reste = sortiesProvisoires.reste(o, false);
+        if (m.getId() != null) {
+            // Correction d'un retour déjà enregistré : ses propres lignes ne s'imputent pas sur le reste à retourner.
+            m.getLignes().stream().filter(l -> l.getBien() != null)
+                    .forEach(l -> reste.computeIfPresent(l.getBien().getId(), (k, v) -> v.add(l.getQuantite())));
+        }
         Map<Long, BigDecimal> demande = new HashMap<>();
         for (LigneMouvement l : m.getLignes()) {
             if (l.getBien() == null || !reste.containsKey(l.getBien().getId())) {

@@ -10,6 +10,7 @@ export const routes: Routes = [
       { path: 'tableau-de-bord', loadComponent: () => import('./pages/tableau-bord.component').then(m => m.TableauBordComponent) },
       { path: 'operations/:module', loadComponent: () => import('./pages/operations.component').then(m => m.OperationsComponent) },
       { path: 'operations/:module/:operation/nouveau', loadComponent: () => import('./pages/mouvement-form.component').then(m => m.MouvementFormComponent) },
+      { path: 'mouvements/:id/lignes', loadComponent: () => import('./pages/mouvement-form.component').then(m => m.MouvementFormComponent) },
       { path: 'mouvements/:id', loadComponent: () => import('./pages/mouvement-detail.component').then(m => m.MouvementDetailComponent) },
       { path: 'sorties-provisoires', loadComponent: () => import('./pages/sorties-provisoires.component').then(m => m.SortiesProvisoiresComponent) },
       { path: 'circuits', loadComponent: () => import('./pages/circuits.component').then(m => m.CircuitsComponent) },

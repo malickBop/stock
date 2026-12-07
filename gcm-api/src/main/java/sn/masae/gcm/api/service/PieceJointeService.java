@@ -43,7 +43,29 @@ public class PieceJointeService {
         this.audit = audit;
     }
 
+    /** Fichier contrôlé et écrit dans la GED ; {@code chemin} est relatif au répertoire de stockage. */
+    public record FichierStocke(String nom, String contentType, long taille, String sha256, String chemin) {
+    }
+
     public PieceJointe deposer(MultipartFile fichier, TypePieceJointe type, DocumentReglementaire doc, Mouvement mouvement) {
+        String structure = doc != null ? doc.getStructure().getCode() : mouvement.getStructure().getCode();
+        FichierStocke f = stocker(fichier, structure);
+        PieceJointe p = new PieceJointe();
+        p.setDocument(doc);
+        p.setMouvement(mouvement);
+        p.setTypePiece(type);
+        p.setNomFichier(f.nom());
+        p.setContentType(f.contentType());
+        p.setTaille(f.taille());
+        p.setSha256(f.sha256());
+        p.setCheminStockage(f.chemin());
+        p.setDateFinRetention(LocalDate.now().plusYears(props.retentionAnnees()));
+        pieces.save(p);
+        audit.tracer("DEPOT_PIECE", "PieceJointe", p.getId(), structure, type + " " + p.getNomFichier() + " sha256=" + p.getSha256());
+        return p;
+    }
+
+    public FichierStocke stocker(MultipartFile fichier, String structure) {
         if (fichier == null || fichier.isEmpty()) {
             throw new BusinessException(ErrorCode.PIECE_MANQUANTE, "Aucun fichier transmis");
         }
@@ -56,25 +78,13 @@ public class PieceJointeService {
             if (type0 == null || !TYPES_AUTORISES.contains(type0)) {
                 throw new BusinessException(ErrorCode.VALIDATION, "Format non autorisé : seuls PDF, JPEG et PNG sont acceptés");
             }
-            String structure = doc != null ? doc.getStructure().getCode() : mouvement.getStructure().getCode();
             Path dir = Path.of(props.stockageDir(), structure, String.valueOf(LocalDate.now().getYear()));
             Files.createDirectories(dir);
             String nomStockage = UUID.randomUUID() + extension(type0);
             Path cible = dir.resolve(nomStockage);
             Files.write(cible, data);
-            PieceJointe p = new PieceJointe();
-            p.setDocument(doc);
-            p.setMouvement(mouvement);
-            p.setTypePiece(type);
-            p.setNomFichier(nettoyer(fichier.getOriginalFilename()));
-            p.setContentType(type0);
-            p.setTaille((long) data.length);
-            p.setSha256(Hashes.sha256(data));
-            p.setCheminStockage(Path.of(structure, String.valueOf(LocalDate.now().getYear()), nomStockage).toString());
-            p.setDateFinRetention(LocalDate.now().plusYears(props.retentionAnnees()));
-            pieces.save(p);
-            audit.tracer("DEPOT_PIECE", "PieceJointe", p.getId(), structure, type + " " + p.getNomFichier() + " sha256=" + p.getSha256());
-            return p;
+            return new FichierStocke(nettoyer(fichier.getOriginalFilename()), type0, data.length, Hashes.sha256(data),
+                    Path.of(structure, String.valueOf(LocalDate.now().getYear()), nomStockage).toString());
         } catch (IOException e) {
             throw new IllegalStateException("Échec d'écriture dans la GED", e);
         }
@@ -90,14 +100,19 @@ public class PieceJointeService {
 
     @Transactional(readOnly = true)
     public byte[] contenu(PieceJointe p) {
+        return lire(p.getCheminStockage(), p.getSha256(), p.getNomFichier());
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] lire(String chemin, String sha256, String nom) {
         try {
-            byte[] data = Files.readAllBytes(Path.of(props.stockageDir()).resolve(p.getCheminStockage()));
-            if (!Hashes.sha256(data).equals(p.getSha256())) {
+            byte[] data = Files.readAllBytes(Path.of(props.stockageDir()).resolve(chemin));
+            if (!Hashes.sha256(data).equals(sha256)) {
                 throw new BusinessException(ErrorCode.CONFLIT, "Intégrité compromise : l'empreinte du fichier ne correspond plus");
             }
             return data;
         } catch (IOException e) {
-            throw new NotFoundException("Fichier", p.getNomFichier());
+            throw new NotFoundException("Fichier", nom);
         }
     }
 

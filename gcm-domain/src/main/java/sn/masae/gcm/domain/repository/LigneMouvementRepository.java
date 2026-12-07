@@ -11,4 +11,6 @@ import java.util.*;
 
 public interface LigneMouvementRepository extends JpaRepository<LigneMouvement, Long> {
     List<LigneMouvement> findByBienIdOrderByIdAsc(Long bienId);
+
+    boolean existsByCompteId(Long compteId);
 }

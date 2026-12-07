@@ -43,6 +43,15 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ErreurResponse.of(ErrorCode.VALIDATION.name(), "Données invalides", details));
     }
 
+    /** Validation des éléments d'une liste en corps de requête ({@code List<@Valid ...>}). */
+    @ExceptionHandler(org.springframework.web.method.annotation.HandlerMethodValidationException.class)
+    public ResponseEntity<ErreurResponse> validationMethode(org.springframework.web.method.annotation.HandlerMethodValidationException e) {
+        List<String> details = e.getAllValidationResults().stream().flatMap(r -> r.getResolvableErrors().stream()
+                .map(err -> (r.getContainerIndex() == null ? "" : "ligne " + (r.getContainerIndex() + 1) + " - ")
+                        + (err instanceof org.springframework.validation.FieldError f ? f.getField() + " : " : "") + err.getDefaultMessage())).toList();
+        return ResponseEntity.badRequest().body(ErreurResponse.of(ErrorCode.VALIDATION.name(), "Données invalides", details));
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErreurResponse> acces(AccessDeniedException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErreurResponse.of(ErrorCode.ACCES_REFUSE.name(), "Accès refusé", null));

@@ -112,6 +112,33 @@ class ParcoursCompletIntegrationTest {
         JsonNode membres = lire("/api/referentiels/commissions", c).get(0).path("membres");
         assertThat(membres).hasSize(3);
         assertThat(membres.get(1).path("roleCommission").asText()).isEqualTo("COMPTABLE_MATIERES");
+        String membre = "{\"acteurId\":%d,\"roleCommission\":\"%s\"}";
+        String composition = String.join(",", membre.formatted(membres.get(0).path("acteurId").asLong(), "PRESIDENT"),
+                membre.formatted(membres.get(1).path("acteurId").asLong(), "COMPTABLE_MATIERES"),
+                membre.formatted(membres.get(2).path("acteurId").asLong(), "PERSONNE_RESSOURCE"));
+        String commission = "{\"structureId\":1,\"referenceDecision\":\"D-3\",\"membres\":[%s]}";
+        mvc.perform(post("/api/referentiels/commissions").header("Authorization", c).contentType(MediaType.APPLICATION_JSON)
+                .content(commission.formatted(composition))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/referentiels/commissions").header("Authorization", token("admin")).contentType(MediaType.APPLICATION_JSON)
+                .content(commission.formatted(composition + "," + membre.formatted(membres.get(2).path("acteurId").asLong(), "MEMBRE"))))
+                .andExpect(status().isBadRequest());
+        JsonNode constituee = send(post("/api/referentiels/commissions"), token("admin"), commission.formatted(composition));
+        assertThat(constituee.path("membres")).hasSize(3);
+        String decision = "/api/referentiels/commissions/" + constituee.path("id").asLong() + "/decision";
+        mvc.perform(multipart(decision).file(pdf()).header("Authorization", c)).andExpect(status().isForbidden());
+        mvc.perform(multipart(decision).file(pdf()).header("Authorization", token("admin")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.decisionNomFichier").value("scan.pdf"));
+        mvc.perform(get(decision).header("Authorization", c)).andExpect(status().isOk())
+                .andExpect(content().bytes("%PDF-1.4 scan".getBytes()));
+        MockMultipartFile corps = new MockMultipartFile("commission", "", "application/json",
+                commission.formatted(composition).replace("D-3", "D-4").getBytes());
+        mvc.perform(multipart("/api/referentiels/commissions").file(corps)
+                        .file(new MockMultipartFile("fichier", "d.txt", "text/plain", "texte".getBytes()))
+                        .header("Authorization", token("admin"))).andExpect(status().isBadRequest());
+        assertThat(lire("/api/referentiels/commissions", c).get(0).path("referenceDecision").asText()).isEqualTo("D-3");
+        mvc.perform(multipart("/api/referentiels/commissions").file(corps).file(pdf()).header("Authorization", token("admin")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.referenceDecision").value("D-4"))
+                .andExpect(jsonPath("$.decisionNomFichier").value("scan.pdf"));
         String[] roles = {"PRESIDENT_COMMISSION", "MEMBRE_COMMISSION", "MEMBRE_COMMISSION"};
         JsonNode d = null;
         for (int i = 0; i < 3; i++) d = signer(c, roles[i], membres.get(i).path("acteurId").asLong());
@@ -155,12 +182,39 @@ class ParcoursCompletIntegrationTest {
         byte[] p = mvc.perform(get("/api/documents/" + documentId + "/fichier?format=pdf").header("Authorization", c))
                 .andExpect(status().isOk()).andExpect(content().contentType("application/pdf")).andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(p, 0, 5)).isEqualTo("%PDF-");
-        mvc.perform(get("/api/documents/" + documentId + "/fichier?format=docx").header("Authorization", c)).andExpect(status().isOk());
+        byte[] docx = mvc.perform(get("/api/documents/" + documentId + "/fichier?format=docx").header("Authorization", c))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(
+                new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(docx)))) {
+            assertThat(w.getText()).contains("membres de la commission").contains("Contrôleur budgétaire (CBM)").doesNotContain("Instruction Générale");
+        }
+        byte[] mutation = mvc.perform(get("/api/modeles/8/vierge?format=docx").header("Authorization", c))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(
+                new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(mutation)))) {
+            assertThat(w.getText()).contains("BORDEREAU DE MUTATION").doesNotContain("Art. ").doesNotContain("Instruction Générale");
+        }
         for (int n = 1; n <= 26; n++) {
             mvc.perform(get("/api/modeles/" + n + "/vierge").header("Authorization", c)).andExpect(status().isOk());
+            byte[] vierge = mvc.perform(get("/api/modeles/" + n + "/vierge?format=docx").header("Authorization", c))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+            try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(
+                    new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(vierge)))) {
+                assertThat(w.getText()).contains("Modèle N° " + n).doesNotContain("Art. ");
+            }
         }
         for (int n : new int[]{9, 10, 11, 12, 22}) {
             mvc.perform(get("/api/etats/modeles/" + n + "?structureId=1&format=docx").header("Authorization", c)).andExpect(status().isOk());
+        }
+        for (int n : new int[]{11, 12}) {
+            byte[] registre = mvc.perform(get("/api/etats/modeles/" + n + "?structureId=1&format=docx").header("Authorization", c))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+            try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(
+                    new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(registre)))) {
+                assertThat(w.getText()).contains("Modèle N° " + n).doesNotContain("Date et signature").doesNotContain("Le Comptable des matières")
+                        .doesNotContain("Art. ");
+                if (n == 12) assertThat(w.getText()).contains("Intitulé").contains("Compte N°").contains("TOTAUX");
+            }
         }
         mvc.perform(get("/api/exports/livre-journal?structureId=1&format=xlsx").header("Authorization", c)).andExpect(status().isOk());
     }
@@ -295,6 +349,49 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
         mvc.perform(post(doc + "/valider").header("Authorization", token("ordonnateur"))).andExpect(status().isForbidden());
         assertThat(send(post(doc + "/valider"), token("ordonnateur.delegue"), null).path("statut").asText()).isEqualTo("VALIDATION_FINALE");
+
+        byte[] docx = mvc.perform(get(doc + "/fichier?format=docx").header("Authorization", c)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(docx)))) {
+            assertThat(w.getText()).contains("Le Comptable des matières").contains("L'Ordonnateur délégué").contains("Validé le")
+                    .doesNotContain("membres de la commission").doesNotContain("Contrôleur");
+        }
+    }
+
+    /** Correction des lignes d'un brouillon non signé par le comptable ; figées dès la première signature. */
+    @Test
+    @Order(125)
+    void modificationDesLignesDUnBrouillonNonSigne() throws Exception {
+        String c = token("comptable");
+        long compte = lire("/api/referentiels/comptes", c).get(0).path("id").asLong();
+        String ligne = "[{\"compteId\":%d,\"designation\":\"Table\",\"quantite\":%d,\"natureUnite\":\"Unité\",\"prixUnitaire\":100000}]";
+        JsonNode m = send(post("/api/mouvements"), c, """
+                {"structureId":1,"typeMouvement":"ENTREE","sousType":"ACHAT","dateMouvement":"%s","referencePiece":"F-MODIF","lignes":%s}"""
+                .formatted(LocalDate.now(), ligne.formatted(compte, 2)));
+        String url = "/api/mouvements/" + m.path("id").asLong() + "/lignes";
+        String doc = "/api/documents/" + m.path("documentId").asLong();
+        assertThat(m.path("lignesModifiables").asBoolean()).isTrue();
+
+        mvc.perform(put(url).header("Authorization", token("magasinier")).contentType(MediaType.APPLICATION_JSON)
+                .content(ligne.formatted(compte, 3))).andExpect(status().isForbidden());
+        mvc.perform(put(url).header("Authorization", c).contentType(MediaType.APPLICATION_JSON).content("[]"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put(url).header("Authorization", c).contentType(MediaType.APPLICATION_JSON).content(ligne.formatted(compte, 0)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details[0]").value(org.hamcrest.Matchers.containsString("quantite")));
+
+        JsonNode r = send(put(url), c, ligne.formatted(compte, 7));
+        assertThat(r.path("lignes")).hasSize(1);
+        assertThat(r.path("montantTotal").decimalValue()).isEqualByComparingTo("700000");
+        JsonNode d = lire(doc, c);
+        assertThat(d.path("montantTotal").decimalValue()).isEqualByComparingTo("700000");
+        assertThat(d.path("requiertCommission").asBoolean()).isTrue();
+
+        r = send(put(url), c, ligne.formatted(compte, 3));
+        assertThat(lire(doc, c).path("requiertCommission").asBoolean()).isFalse();
+        send(post(doc + "/signatures"), c, "{\"roleSignature\":\"COMPTABLE\"}");
+        assertThat(lire("/api/mouvements/" + m.path("id").asLong(), c).path("lignesModifiables").asBoolean()).isFalse();
+        mvc.perform(put(url).header("Authorization", c).contentType(MediaType.APPLICATION_JSON).content(ligne.formatted(compte, 4)))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     /** Circuit modèle n°3 : signature du comptable, visa du réceptionnaire, scan, validation par l'ordonnateur délégué. */
@@ -356,6 +453,35 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(delete("/api/referentiels/structures/" + id).header("Authorization", admin)).andExpect(status().isOk());
         long dage = jdbc.queryForObject("SELECT id FROM structure WHERE code = 'STR-001'", Long.class);
         mvc.perform(delete("/api/referentiels/structures/" + dage).header("Authorization", admin)).andExpect(status().isConflict());
+    }
+
+    @Test
+    @Order(112)
+    void miseAJourDeLaNomenclatureDesComptes() throws Exception {
+        String admin = token("admin");
+        String compte = "{\"groupe\":1,\"comptePrincipal\":\"24\",\"compteSecondaire\":\"249\",\"compteDivisionnaire\":\"2499\","
+                + "\"sousCompte\":\"%s\",\"libelle\":\"%s\",\"natureUnite\":\"Unité\",\"actif\":%s}";
+        JsonNode cree = send(post("/api/referentiels/comptes"), admin, compte.formatted("0001", "Compte test", true));
+        long id = cree.path("id").asLong();
+        assertThat(cree.path("numeroComplet").asText()).isEqualTo("1-24-249-2499-0001");
+        mvc.perform(post("/api/referentiels/comptes").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                .content(compte.formatted("0001", "Doublon", true))).andExpect(status().isConflict());
+        mvc.perform(put("/api/referentiels/comptes/" + id).header("Authorization", token("comptable")).contentType(MediaType.APPLICATION_JSON)
+                .content(compte.formatted("0002", "Compte test", true))).andExpect(status().isForbidden());
+        JsonNode modifie = send(put("/api/referentiels/comptes/" + id), admin, compte.formatted("0002", "Compte modifie", false));
+        assertThat(modifie.path("numeroComplet").asText()).isEqualTo("1-24-249-2499-0002");
+        assertThat(modifie.path("actif").asBoolean()).isFalse();
+        assertThat(lire("/api/referentiels/comptes", admin).toString()).doesNotContain("Compte modifie");
+        assertThat(lire("/api/referentiels/comptes?inactifs=true", admin).toString()).contains("Compte modifie");
+        mvc.perform(delete("/api/referentiels/comptes/" + id).header("Authorization", admin)).andExpect(status().isOk());
+
+        JsonNode utilise = lire("/api/referentiels/comptes", admin).get(0);
+        mvc.perform(delete("/api/referentiels/comptes/" + utilise.path("id").asLong()).header("Authorization", admin)).andExpect(status().isConflict());
+        String renumerote = "{\"groupe\":%d,\"comptePrincipal\":\"%s\",\"compteSecondaire\":\"%s\",\"compteDivisionnaire\":\"%s\",\"sousCompte\":\"9999\",\"libelle\":\"x\"}"
+                .formatted(utilise.path("groupe").asInt(), utilise.path("comptePrincipal").asText(), utilise.path("compteSecondaire").asText(),
+                        utilise.path("compteDivisionnaire").asText());
+        mvc.perform(put("/api/referentiels/comptes/" + utilise.path("id").asLong()).header("Authorization", admin)
+                .contentType(MediaType.APPLICATION_JSON).content(renumerote)).andExpect(status().isConflict());
     }
 
     @Test

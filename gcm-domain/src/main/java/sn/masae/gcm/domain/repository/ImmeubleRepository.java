@@ -12,4 +12,6 @@ import java.util.*;
 public interface ImmeubleRepository extends JpaRepository<Immeuble, Long> {
     List<Immeuble> findByStructureIdInAndTypeImmeubleOrderByReferenceAsc(Collection<Long> structureIds, TypeImmeuble type);
     List<Immeuble> findByStructureIdInOrderByReferenceAsc(Collection<Long> structureIds);
+
+    boolean existsByCompteId(Long compteId);
 }

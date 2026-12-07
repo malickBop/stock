@@ -9,7 +9,7 @@ export interface Structure {
 export interface Exercice { id: number; annee: number; statut: string; dateCloture?: string; echeanceReddition: string; }
 export interface Compte {
   id: number; numeroComplet: string; groupe: number; comptePrincipal: string; compteSecondaire: string; compteDivisionnaire: string; sousCompte: string;
-  libelle: string; natureUnite?: string;
+  libelle: string; natureUnite?: string; actif?: boolean;
 }
 export interface Seuil { id: number; code: string; libelle: string; typeService: string; montant: number; referenceTexte?: string; }
 export interface Fonction { id: number; fonction: string; structureId: number; structureCode: string; referenceActe?: string; dateNomination?: string; actif: boolean; }
@@ -19,7 +19,7 @@ export interface Acteur {
 }
 export interface Membre { id: number; acteurId: number; nomComplet: string; roleCommission: string; rang: number; }
 export interface Commission {
-  id: number; structureId: number; structureCode: string; exercice: number; referenceDecision?: string; dateDecision?: string; complete: boolean; membres: Membre[];
+  id: number; structureId: number; structureCode: string; exercice: number; referenceDecision?: string; dateDecision?: string; decisionNomFichier?: string; complete: boolean; membres: Membre[];
 }
 export interface Bien {
   id: number; numeroInventaire: string; designation: string; compteId: number; compte: string; compteLibelle: string; structureId: number; structureCode: string;
@@ -35,7 +35,7 @@ export interface Mouvement {
   id: number; numero: string; structureId: number; structureCode: string; exercice: number; typeMouvement: string; sousType: string; statut: string;
   dateMouvement: string; referencePiece?: string; tiers?: string; structureDestination?: string; detenteurSource?: string; detenteurDestination?: string;
   receptionnaire?: string; dateRetourPrevue?: string; mouvementOrigineId?: number; montantTotal: number; observations?: string; documentId?: number;
-  statutDocument?: string; lignes: LigneMouvement[]; documentsVerification?: DocumentVerification[];
+  statutDocument?: string; lignes: LigneMouvement[]; documentsVerification?: DocumentVerification[]; lignesModifiables?: boolean;
 }
 export interface DocumentVerification { libelle: string; reference?: string; }
 export interface LigneSuivi {

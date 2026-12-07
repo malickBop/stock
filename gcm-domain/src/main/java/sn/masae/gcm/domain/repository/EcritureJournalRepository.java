@@ -17,4 +17,6 @@ public interface EcritureJournalRepository extends JpaRepository<EcritureJournal
     List<EcritureJournal> findByExerciceId(Long exerciceId);
     List<EcritureJournal> findByBienIdAndExerciceIdOrderByNumeroOrdreAsc(Long bienId, Long exerciceId);
     List<EcritureJournal> findByStructureIdAndExerciceIdAndCompteIdOrderByNumeroOrdreAsc(Long structureId, Long exerciceId, Long compteId);
+
+    boolean existsByCompteId(Long compteId);
 }

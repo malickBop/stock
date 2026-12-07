@@ -1,7 +1,6 @@
 {
  "1": {
   "titre": "PROCÈS-VERBAL DE RÉCEPTION",
-  "articles": "Art. 43a1, 43a2, 45c, 45f, 45g, 67",
   "champs": [
    "N° du PV",
    "Date de réception",
@@ -25,7 +24,6 @@
  },
  "2": {
   "titre": "BON D'ENTRÉE DANS L'EXISTANT",
-  "articles": "Art. 43a, 43c, 50a, 68",
   "champs": [
    "N° du bon d'entrée",
    "Année budgétaire",
@@ -46,7 +44,6 @@
  },
  "3": {
   "titre": "BON DE SORTIE DÉFINITIVE DE L'EXISTANT",
-  "articles": "Art. 55a, 55b1",
   "champs": [
    "N° du bon de sortie",
    "Année budgétaire",
@@ -69,7 +66,6 @@
  },
  "4": {
   "titre": "BON DE SORTIE PROVISOIRE",
-  "articles": "Art. 54c, 68",
   "champs": [
    "N° du bon de sortie provisoire",
    "Année budgétaire",
@@ -92,7 +88,6 @@
  },
  "5": {
   "titre": "PROCÈS-VERBAL DE RÉFORME DES MATIÈRES",
-  "articles": "Art. 57e, 57f, 57l, 68",
   "champs": [
    "N° du PV",
    "Section",
@@ -121,7 +116,6 @@
  },
  "6": {
   "titre": "PROCÈS-VERBAL DE VENTE / DESTRUCTION",
-  "articles": "Art. 57n, 57o, 68",
   "champs": [
    "N° du PV",
    "Date",
@@ -149,7 +143,6 @@
  },
  "7": {
   "titre": "BORDEREAU D'AFFECTATION",
-  "articles": "Art. 52a, 69",
   "champs": [
    "N° du bordereau",
    "Magasinier-fichiste",
@@ -176,7 +169,6 @@
  },
  "8": {
   "titre": "BORDEREAU DE MUTATION DES MATIÈRES",
-  "articles": "Art. 53d, 69",
   "champs": [
    "N° du bordereau",
    "Détenteur A (cédant)",
@@ -203,7 +195,6 @@
  },
  "9": {
   "titre": "FICHE DE STOCK",
-  "articles": "Art. 33b, 58g",
   "champs": [],
   "colonnes": [
    "N° compte",
@@ -220,7 +211,6 @@
  },
  "10": {
   "titre": "FICHIER DES MATIÈRES TENU PAR LE MAGASINIER",
-  "articles": "Art. 33b",
   "champs": [
    "N° compte à afficher"
   ],
@@ -241,7 +231,6 @@
  },
  "11": {
   "titre": "LIVRE-JOURNAL DES MATIÈRES",
-  "articles": "Art. 14c, 58a, 58b, 58c, 70b, 76a, 78a2",
   "champs": [],
   "colonnes": [
    "N° d'ordre",
@@ -258,24 +247,28 @@
  },
  "12": {
   "titre": "GRAND-LIVRE DES COMPTES",
-  "articles": "Art. 14c, 58a, 58b1, 58c, 70b, 76a2, 78a2",
-  "champs": [],
+  "champs": [
+   "Nature de l'unité",
+   "Compte N°",
+   "Intitulé"
+  ],
   "colonnes": [
-   "N° compte",
-   "Désignation",
-   "Entrées (qté)",
-   "Sorties (qté)",
-   "Prix unitaire moyen",
-   "Existant (qté)",
-   "Montant existant",
-   "Date retour sorties provisoires"
+   "Date",
+   "N° bon",
+   "Origine des entrées et destinations des sorties",
+   "Entrées",
+   "Sorties définitives",
+   "Prix unitaire",
+   "Existant",
+   "Montant de l'existant",
+   "Pour mémoire sorties provisoires",
+   "Date de retour des matières sorties provisoirement"
   ],
   "mentions": [],
   "entete": false
  },
  "13": {
   "titre": "FICHE D'INVENTAIRE INDIVIDUEL CONTRADICTOIRE DES MATIÈRES DU 1er GROUPE CONFIÉES À UN DÉTENTEUR",
-  "articles": "Art. 35b, 58c, 58d, 60g, 71a",
   "champs": [
    "Détenteur",
    "Fonction",
@@ -301,7 +294,6 @@
  },
  "14": {
   "titre": "FICHE DE DÉTENTEUR DES MATIÈRES",
-  "articles": "Art. 34a, 34c, 71b",
   "champs": [
    "Nom et fonction du détenteur"
   ],
@@ -320,7 +312,6 @@
  },
  "15": {
   "titre": "FICHE DE CONSOMMATION DES STOCKS DES MATIÈRES DU 2e GROUPE",
-  "articles": "Art. 35c, 71c",
   "champs": [
    "Nom et fonction du détenteur",
    "Nom et fonction du comptable"
@@ -345,7 +336,6 @@
  },
  "16": {
   "titre": "FICHE MATRICULE DES PROPRIÉTÉS BÂTIES",
-  "articles": "Art. 71d",
   "champs": [],
   "colonnes": [
    "N° immatriculation",
@@ -367,7 +357,6 @@
  },
  "17": {
   "titre": "FICHE MATRICULE DES PROPRIÉTÉS NON BÂTIES",
-  "articles": "Art. 71e",
   "champs": [],
   "colonnes": [
    "N° immatriculation",
@@ -386,7 +375,6 @@
  },
  "18": {
   "titre": "FICHE DES BÂTIMENTS PRIS EN BAIL",
-  "articles": "Art. 71f",
   "champs": [],
   "colonnes": [
    "N° immatriculation",
@@ -405,7 +393,6 @@
  },
  "19": {
   "titre": "RELEVÉ RÉCAPITULATIF DES MATIÈRES",
-  "articles": "Art. 60e, 71h",
   "champs": [
    "À la date du"
   ],
@@ -424,7 +411,6 @@
  },
  "20": {
   "titre": "PROCÈS-VERBAL DE RECENSEMENT",
-  "articles": "Art. 27a, 48b, 48c, 60d, 60e, 60g, 71f, 71h, 72a, 77c",
   "champs": [
    "N° du PV",
    "Date du recensement",
@@ -452,7 +438,6 @@
  },
  "21": {
   "titre": "CERTIFICAT ADMINISTRATIF PORTANT AUTORISATION",
-  "articles": "Art. 43a4, 71i, 71j",
   "champs": [],
   "colonnes": [
    "N° compte\nnomenclature",
@@ -475,7 +460,6 @@
  },
  "22": {
   "titre": "BALANCE GÉNÉRALE DES COMPTES",
-  "articles": "Art. 14c, 56, 72a, 76c, 77c, 78a2",
   "champs": [],
   "colonnes": [
    "N° compte",
@@ -497,7 +481,6 @@
  },
  "23": {
   "titre": "BORDEREAU DE CENTRALISATION DES PROCÈS-VERBAUX DE RECENSEMENT DES MATIÈRES DE LA GESTION",
-  "articles": "Art. 14c, 72a, 78a3",
   "champs": [
    "Région, Commune, ou Établissement Public",
    "b) Documents comptables",
@@ -521,7 +504,6 @@
  },
  "24": {
   "titre": "COMPTE DE GESTION",
-  "articles": "Art. 26c, 66, 72a, 78a, 79d, 80a",
   "champs": [
    "Année (exercice)",
    "Prénom et nom du comptable des matières",
@@ -550,7 +532,6 @@
  },
  "25": {
   "titre": "COMPTE CENTRAL DES MATIÈRES DE L'ÉTAT",
-  "articles": "Art. 20, 24e, 25c-f, 66, 72, 72b, 78b, 79a",
   "champs": [
    "Année (exercice)"
   ],
@@ -588,7 +569,6 @@
  },
  "26": {
   "titre": "COMPTE ADMINISTRATIF",
-  "articles": "Art. 14b, 14c, 25f, 79, 87",
   "champs": [
    "Année (exercice)",
    "Ordonnateur des matières",

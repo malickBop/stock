@@ -196,6 +196,7 @@ public class WorkflowService {
             throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE, "La signature « " + libelle(r.roleSignature()) + " » n'est pas prévue pour ce document");
         }
         Acteur signataire = signataire(d, r, u);
+        retirerSignaturesDeMembresRemplaces(d);
         long attendu = r.roleSignature() == RoleSignature.MEMBRE_COMMISSION ? 2 : 1;
         if (d.getSignatures().stream().filter(s -> s.getRoleSignature() == r.roleSignature()).count() >= attendu) {
             throw new BusinessException(ErrorCode.CONFLIT, "Signature « " + libelle(r.roleSignature()) + " » déjà apposée");
@@ -224,8 +225,7 @@ public class WorkflowService {
         RoleSignature role = r.roleSignature();
         if (Circuits.signatureCommission(role)) {
             Commission c = commissions.commissionComplete(d.getStructure(), d.getExercice());
-            Set<RoleCommission> attendu = role == RoleSignature.PRESIDENT_COMMISSION ? Set.of(RoleCommission.PRESIDENT)
-                    : Set.of(RoleCommission.COMPTABLE_MATIERES, RoleCommission.PERSONNE_RESSOURCE);
+            Set<RoleCommission> attendu = rolesCommission(role);
             Long acteurId = r.acteurId() != null ? r.acteurId() : u.acteurId();
             if (!Objects.equals(acteurId, u.acteurId()) && !u.estComptable() && !u.a(Role.ADMIN)) {
                 throw new AccessDeniedBusinessException("Seul le comptable des matières peut enregistrer la signature d'un autre membre de la commission");
@@ -261,6 +261,28 @@ public class WorkflowService {
             throw new BusinessException(ErrorCode.INCOMPATIBILITE_FONCTIONS, "Un même acteur ne peut signer comme ordonnateur et comme comptable");
         }
         return a;
+    }
+
+    private static Set<RoleCommission> rolesCommission(RoleSignature role) {
+        return role == RoleSignature.PRESIDENT_COMMISSION ? Set.of(RoleCommission.PRESIDENT)
+                : Set.of(RoleCommission.COMPTABLE_MATIERES, RoleCommission.PERSONNE_RESSOURCE);
+    }
+
+    /**
+     * Une pièce en brouillon ne réunit les signatures de la commission que d'une seule composition :
+     * celles des membres remplacés depuis (reconstitution de la commission) sont retirées et doivent être apposées à nouveau.
+     */
+    private void retirerSignaturesDeMembresRemplaces(DocumentReglementaire d) {
+        Commission c = commissions.commission(d.getStructure(), d.getExercice()).orElse(null);
+        List<DocumentSignature> perimees = d.getSignatures().stream().filter(s -> Circuits.signatureCommission(s.getRoleSignature()))
+                .filter(s -> c == null || s.getActeur() == null || c.getMembres().stream().noneMatch(m ->
+                        rolesCommission(s.getRoleSignature()).contains(m.getRoleCommission()) && m.getActeur().getId().equals(s.getActeur().getId())))
+                .toList();
+        for (DocumentSignature s : perimees) {
+            d.getSignatures().remove(s);
+            tracer(d, d.getStatut(), d.getStatut(), "SIGNATURE_RETIREE",
+                    libelle(s.getRoleSignature()) + " : " + s.getSignataireNom() + " n'est plus membre de la commission");
+        }
     }
 
     private boolean signaturesCompletes(DocumentReglementaire d) {

@@ -15,7 +15,7 @@ Les données affichées sont limitées à votre périmètre (votre structure et 
 
 ## 2. Tableau de bord
 
-Filtrez par région, département, structure et exercice. Les indicateurs présentent la valeur de l'existant, les entrées et sorties de l'exercice et les alertes :
+Filtrez par région, département, structure et exercice. Les listes « Alertes » et « Situation par structure » sont paginées (boutons Précédent / Suivant). Les indicateurs présentent la valeur de l'existant, les entrées et sorties de l'exercice et les alertes :
 - pièces en attente de visa externe, de scan ou de validation finale (cliquez pour ouvrir la liste) ;
 - sorties provisoires en cours et retours en retard ;
 - stocks sous le seuil d'alerte ;
@@ -27,8 +27,9 @@ Filtrez par région, département, structure et exercice. Les indicateurs prése
 1. Ouvrez le module (par exemple **Opérations d'entrée**) et choisissez l'opération (Réception, Don, Transfert…).
 2. Renseignez la structure, la nature, la date, la pièce de référence (facture, bon de livraison, décision) et le tiers.
 3. Ajoutez les lignes : compte de la nomenclature, désignation, unité, quantité, prix unitaire. Pour les mouvements internes et les sorties, sélectionnez le bien dans l'existant.
-   Pour une réception, listez les **documents de vérification** (facture, bon de livraison, marché…) avec leur référence : **+ Ajouter** ou **✕** pour retirer. Ils figurent sur le PV (modèle n°1) et restent modifiables depuis la fiche de l'opération tant que le PV est en brouillon et non signé.
+   Les pièces justificatives de la réception (facture, bon de livraison, marché…) sont jointes au scan du document signé, importé dans le circuit.
 4. **Enregistrer et générer la pièce** : l'opération est créée et la pièce réglementaire (modèle n°1 à n°8) est générée en brouillon.
+5. Pour corriger une erreur de saisie, le comptable ouvre l'opération et clique **Modifier les lignes** (ajout, modification ou suppression de lignes). C'est possible tant que la pièce est en brouillon et non signée ; le montant et le besoin de commission sont recalculés et la modification est tracée. Après la première signature, les lignes sont figées : rejeter la pièce ou annuler l'opération, puis ressaisir ; après validation, passer une écriture inverse.
 
 Règles appliquées :
 - à partir de **600 000 FCFA** (services centraux) ou **300 000 FCFA** (services déconcentrés), la réception est prononcée par la commission complète, avec visa du CBM (central) ou du CRF (déconcentré) ;
@@ -63,6 +64,8 @@ Un retour ne peut porter que sur les biens de la sortie d'origine et ne peut exc
 
 Sortie définitive (modèle n°3) : le comptable saisit le **nom du réceptionnaire**, signe, enregistre le visa du réceptionnaire, importe le scan signé et visé ; l'**ordonnateur délégué** valide.
 
+Bordereau d'affectation (modèle n°7) et autres pièces signées par le **détenteur** : le détenteur n'a pas besoin de compte. Le comptable imprime la pièce, le détenteur la signe sur papier, puis le comptable clique **Signer** au titre « Détenteur » (la signature est enregistrée au nom du détenteur de l'opération) et importe le scan signé.
+
 Ouvrez la pièce depuis **Circuits de validation** ou depuis l'opération. Le bandeau d'étapes indique l'état et l'encadré **Conditions de passage** liste ce qui reste à faire.
 
 | Étape | Action | Acteur |
@@ -90,7 +93,7 @@ L'écran **Existant** présente chaque bien : quantités en attente d'affectatio
 ## 7. États et reddition
 
 - **Livre-journal et balance** : consultation par structure et exercice, export Excel, édition PDF des modèles n°10 et n°22. La balance signale tout déséquilibre (existant début + entrées − sorties ≠ existant fin).
-- **Modèles réglementaires** : téléchargement des 26 modèles, vierges ou pré-remplis pour les états calculés. Le **grand-livre (modèle n°12)** est tenu matière par matière : une ligne par article (compte et désignation), sans cumuler des articles différents d'un même compte (par exemple véhicules et matériel informatique).
+- **Modèles réglementaires** : téléchargement des 26 modèles, vierges ou pré-remplis pour les états calculés. Le **grand-livre (modèle n°12)** est tenu matière par matière, comme le classeur GrandLivre : une page par matière (compte et désignation), avec en tête la nature de l'unité, le compte et l'intitulé, puis l'existant au 1er janvier, chaque entrée et sortie définitive avec l'existant courant, les sorties provisoires pour mémoire avec leur date de retour, et les totaux. Des articles différents d'un même compte (par exemple véhicules et matériel informatique) ne sont jamais cumulés. Le livre-journal (modèle n°11) et le grand-livre ne portent pas de cadre de signature. Les en-têtes des 26 modèles portent leur numéro (« Modèle N° … ») sans références d'articles de l'Instruction.
 - **Reddition des comptes** : préparez le compte de gestion (modèle n°24), le compte central (n°25), le bordereau de centralisation (n°23) ou le compte administratif (n°26). La pièce générée suit le circuit de validation jusqu'au dépôt, au plus tard le **30 juin N+1**.
 
 ## 8. Référentiels

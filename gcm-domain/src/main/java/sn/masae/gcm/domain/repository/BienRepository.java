@@ -17,4 +17,6 @@ public interface BienRepository extends JpaRepository<Bien, Long> {
     long countByStructureId(Long structureId);
     @Query("select b from Bien b where b.structure.id in :ids and b.seuilAlerte is not null and (b.qteAttente + b.qteService) <= b.seuilAlerte")
     List<Bien> findSousSeuil(@Param("ids") Collection<Long> structureIds);
+
+    boolean existsByCompteId(Long compteId);
 }

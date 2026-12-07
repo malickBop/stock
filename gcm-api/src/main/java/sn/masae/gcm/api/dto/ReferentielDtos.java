@@ -34,17 +34,18 @@ public final class ReferentielDtos {
     }
 
     public record CompteDto(Long id, String numeroComplet, Integer groupe, String comptePrincipal, String compteSecondaire,
-                            String compteDivisionnaire, String sousCompte, String libelle, String natureUnite) {
+                            String compteDivisionnaire, String sousCompte, String libelle, String natureUnite, boolean actif) {
         public static CompteDto of(CompteNomenclature c) {
             return new CompteDto(c.getId(), c.getNumeroComplet(), c.getGroupe(), c.getComptePrincipal(), c.getCompteSecondaire(),
-                    c.getCompteDivisionnaire(), c.getSousCompte(), c.getLibelle(), c.getNatureUnite());
+                    c.getCompteDivisionnaire(), c.getSousCompte(), c.getLibelle(), c.getNatureUnite(), c.isActif());
         }
     }
 
     public record CompteRequest(@NotNull @Min(1) @Max(2) Integer groupe, @NotBlank @Pattern(regexp = "\\d{2}") String comptePrincipal,
                                 @NotBlank @Pattern(regexp = "\\d{3}") String compteSecondaire,
                                 @NotBlank @Pattern(regexp = "\\d{4}") String compteDivisionnaire,
-                                @NotBlank @Pattern(regexp = "\\d{4}") String sousCompte, @NotBlank String libelle, String natureUnite) {
+                                @NotBlank @Pattern(regexp = "\\d{4}") String sousCompte, @NotBlank String libelle, String natureUnite,
+                                Boolean actif) {
     }
 
     public record SeuilDto(Long id, String code, String libelle, TypeService typeService, BigDecimal montant, String referenceTexte) {
@@ -93,17 +94,17 @@ public final class ReferentielDtos {
     }
 
     public record CommissionDto(Long id, Long structureId, String structureCode, Integer exercice, String referenceDecision,
-                                LocalDate dateDecision, boolean complete, List<MembreDto> membres) {
+                                LocalDate dateDecision, String decisionNomFichier, boolean complete, List<MembreDto> membres) {
         public static CommissionDto of(Commission c, boolean complete) {
             return new CommissionDto(c.getId(), c.getStructure().getId(), c.getStructure().getCode(), c.getExercice().getAnnee(),
-                    c.getReferenceDecision(), c.getDateDecision(), complete, c.getMembres().stream().map(MembreDto::of).toList());
+                    c.getReferenceDecision(), c.getDateDecision(), c.getDecisionNomFichier(), complete, c.getMembres().stream().map(MembreDto::of).toList());
         }
     }
 
     public record MembreRequest(@NotNull Long acteurId, @NotNull RoleCommission roleCommission) {
     }
 
-    public record CommissionRequest(@NotNull Long structureId, @NotNull Integer exercice, String referenceDecision, LocalDate dateDecision,
-                                    @NotNull @Size(min = 4, max = 4, message = "la commission comprend exactement 4 membres") List<@jakarta.validation.Valid MembreRequest> membres) {
+    public record CommissionRequest(@NotNull Long structureId, Integer exercice, String referenceDecision, LocalDate dateDecision,
+                                    @NotNull @Size(min = 3, max = 3, message = "la commission comprend exactement 3 membres") List<@jakarta.validation.Valid MembreRequest> membres) {
     }
 }
