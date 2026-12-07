@@ -34,10 +34,12 @@ public class ReferentielService {
     private final AuditService audit;
     private final BienRepository biens;
     private final EcritureJournalRepository ecritures;
+    private final LigneMouvementRepository lignes;
+    private final ImmeubleRepository immeubles;
 
     public ReferentielService(StructureRepository structures, ExerciceRepository exercices, CompteNomenclatureRepository comptes,
                               SeuilReglementaireRepository seuils, SecuriteService securite, AuditService audit, BienRepository biens,
-                              EcritureJournalRepository ecritures) {
+                              EcritureJournalRepository ecritures, LigneMouvementRepository lignes, ImmeubleRepository immeubles) {
         this.structures = structures;
         this.exercices = exercices;
         this.comptes = comptes;
@@ -46,6 +48,8 @@ public class ReferentielService {
         this.audit = audit;
         this.biens = biens;
         this.ecritures = ecritures;
+        this.lignes = lignes;
+        this.immeubles = immeubles;
     }
 
     // ---- Structures -------------------------------------------------------------------------
@@ -212,6 +216,10 @@ public class ReferentielService {
         audit.tracer("SUPPRESSION", "Compte", id, null, c.getNumeroComplet() + " " + c.getLibelle());
     }
 
+    private boolean compteUtilise(Long id) {
+        return biens.existsByCompteId(id) || ecritures.existsByCompteId(id) || lignes.existsByCompteId(id) || immeubles.existsByCompteId(id);
+    }
+
     private void appliquer(CompteNomenclature c, CompteRequest r) {
         String numero = r.groupe() + "-" + r.comptePrincipal() + "-" + r.compteSecondaire() + "-" + r.compteDivisionnaire() + "-" + r.sousCompte();
         if (!r.comptePrincipal().startsWith(r.groupe() == 1 ? "2" : "3")) {
@@ -220,9 +228,9 @@ public class ReferentielService {
         comptes.findByNumeroComplet(numero).filter(x -> !x.getId().equals(c.getId())).ifPresent(x -> {
             throw new BusinessException(ErrorCode.CONFLIT, "Le compte " + numero + " existe déjà");
         });
-        if (c.getId() != null && !numero.equals(c.getNumeroComplet()) && (biens.existsByCompteId(c.getId()) || ecritures.existsByCompteId(c.getId()))) {
+        if (c.getId() != null && !numero.equals(c.getNumeroComplet()) && compteUtilise(c.getId())) {
             throw new BusinessException(ErrorCode.CONFLIT, "Le compte " + c.getNumeroComplet()
-                    + " porte déjà des biens : seuls le libellé, l'unité et l'activité peuvent être modifiés");
+                    + " est déjà utilisé (biens, mouvements, écritures ou immeubles) : seuls le libellé, l'unité et l'activité peuvent être modifiés");
         }
         c.setNumeroComplet(numero);
         c.setGroupe(r.groupe());
