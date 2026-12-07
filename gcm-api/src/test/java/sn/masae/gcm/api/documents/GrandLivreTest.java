@@ -67,7 +67,20 @@ class GrandLivreTest {
         assertThat(s.lignes().get(1).get(6)).isEqualTo(Montants.quantite(new BigDecimal(12)));
         assertThat(s.lignes().get(2)).containsSubsequence("SP-1", "Atelier");
         assertThat(s.lignes().get(2).get(8)).isEqualTo(Montants.quantite(new BigDecimal(2)));
-        assertThat(s.lignes().get(2).get(9)).isEqualTo("30/03/2026");
+        assertThat(s.lignes().get(2).get(9)).isEqualTo("Prévu le 30/03/2026");
+        assertThat(s.lignes().get(1).get(2)).isEqualTo("Entrée (ACHAT) — Fournisseur SA");
+
+        Mouvement retour = new Mouvement();
+        retour.setTypeMouvement(TypeMouvement.RETOUR);
+        retour.setMouvementOrigine(sp);
+        retour.setDateMouvement(JOUR.plusDays(25));
+        LigneMouvement lr = new LigneMouvement();
+        lr.setBien(chaise);
+        lr.setQuantite(new BigDecimal(2));
+        retour.getLignes().add(lr);
+        Section rendu = GenerationService.grandLivreParMatiere(List.of(chaise), List.of(ecriture("INV-9", 4, 0, 50_000)), List.of(),
+                List.of(sp, retour), 2026, true).get(0);
+        assertThat(rendu.lignes().get(2).get(9)).isEqualTo("04/04/2026");
     }
 
     @Test
@@ -99,7 +112,7 @@ class GrandLivreTest {
     }
 
     private static EcritureDto ecriture(String inv, int entree, int sortie, long pu) {
-        return new EcritureDto(null, "STR-001", 1L, JOUR, "2-4-1-1-01", "Achat", "PV-1", inv,
-                new BigDecimal(entree), new BigDecimal((long) entree * pu), new BigDecimal(sortie), new BigDecimal((long) sortie * pu));
+        return new EcritureDto(null, "STR-001", 1L, JOUR, "2-4-1-1-01", "Entrée (ACHAT) — x", "PV-1", inv,
+                new BigDecimal(entree), new BigDecimal((long) entree * pu), new BigDecimal(sortie), new BigDecimal((long) sortie * pu), "Fournisseur SA");
     }
 }

@@ -367,7 +367,8 @@ public class GenerationService {
             case 12 -> {
                 Set<Long> perimetre = Set.copyOf(securite.perimetre(s.getId()));
                 List<Mouvement> sorties = mouvements.findByStructureIdInAndExerciceIdOrderByDateMouvementDescIdDesc(perimetre, e.getId()).stream()
-                        .filter(m -> m.getTypeMouvement() == TypeMouvement.SORTIE_PROVISOIRE && m.getStatut() == StatutMouvement.VALIDE).toList();
+                        .filter(m -> m.getStatut() == StatutMouvement.VALIDE
+                                && (m.getTypeMouvement() == TypeMouvement.SORTIE_PROVISOIRE || m.getTypeMouvement() == TypeMouvement.RETOUR)).toList();
                 List<Bien> bs = biens.findByStructureIdOrderByNumeroInventaireAsc(s.getId());
                 sections = grandLivreParMatiere(bs, etats.livreJournal(s.getId(), annee),
                         soldes.findByExerciceIdAndBienStructureId(e.getId(), s.getId()), sorties, annee, !e.isCloture());
@@ -544,12 +545,12 @@ public class GenerationService {
     /**
      * Grand-livre (modèle n°12) : un grand-livre par matière (compte + désignation), sur sa propre page, comme le classeur GrandLivre.
      * Chaque page retrace l'existant au 1er janvier, les entrées et sorties définitives du journal avec l'existant courant,
-     * et pour mémoire les sorties provisoires avec leur date de retour.
+     * et pour mémoire les sorties provisoires avec leur date de retour effective (ou prévue tant qu'elles ne sont pas rentrées).
      * Sans report à nouveau enregistré, l'existant au 1er janvier n'est déduit de l'existant actuel que pour un exercice ouvert :
      * pour un exercice clôturé, l'existant actuel inclut des mouvements postérieurs.
      */
     static List<DocumentModele.Section> grandLivreParMatiere(List<Bien> biensStructure, List<EcritureDto> journal, List<SoldeOuverture> ouvertures,
-                                                            List<Mouvement> sortiesProvisoires, int annee, boolean deduireOuverture) {
+                                                            List<Mouvement> sortiesEtRetours, int annee, boolean deduireOuverture) {
         Function<Bien, String> cle = b -> b.getCompte().getNumeroComplet() + "\u0000"
                 + nz(b.getDesignation()).trim().replaceAll("\\s+", " ").toLowerCase(Locale.FRENCH);
         Map<String, List<Bien>> parMatiere = biensStructure.stream()
@@ -559,16 +560,30 @@ public class GenerationService {
         Map<String, List<EcritureDto>> j = journal.stream().filter(x -> parInventaire.containsKey(x.numeroInventaire()))
                 .collect(Collectors.groupingBy(x -> cle.apply(parInventaire.get(x.numeroInventaire()))));
         Map<Bien, SoldeOuverture> soldeDuBien = ouvertures.stream().collect(Collectors.toMap(SoldeOuverture::getBien, o -> o, (x, y) -> x));
-        record Sp(LocalDate date, String bon, String destination, BigDecimal qte, BigDecimal pu, LocalDate retour) {
+        record Sp(LocalDate date, String bon, String destination, BigDecimal qte, BigDecimal pu, String retour) {
+        }
+        record Rendu(BigDecimal qte, LocalDate date) {
+        }
+        Map<List<Object>, Rendu> rendus = new HashMap<>();
+        for (Mouvement r : sortiesEtRetours) {
+            if (r.getTypeMouvement() != TypeMouvement.RETOUR || r.getMouvementOrigine() == null) continue;
+            for (LigneMouvement l : r.getLignes()) {
+                if (l.getBien() == null) continue;
+                rendus.merge(List.of(cleMouvement(r.getMouvementOrigine()), l.getBien().getNumeroInventaire()), new Rendu(l.getQuantite(), r.getDateMouvement()),
+                        (a, b) -> new Rendu(a.qte().add(b.qte()), a.date().isAfter(b.date()) ? a.date() : b.date()));
+            }
         }
         Map<String, List<Sp>> sp = new HashMap<>();
-        for (Mouvement m : sortiesProvisoires) {
-            String dest = m.getDetenteurDestination() != null ? m.getDetenteurDestination().getNomComplet()
-                    : m.getStructureDestination() != null ? m.getStructureDestination().getCode() : nz(m.getTiers());
+        for (Mouvement m : sortiesEtRetours) {
+            if (m.getTypeMouvement() != TypeMouvement.SORTIE_PROVISOIRE) continue;
             for (LigneMouvement l : m.getLignes()) {
                 if (l.getBien() == null || !parInventaire.containsKey(l.getBien().getNumeroInventaire())) continue;
+                Rendu rendu = rendus.get(List.of(cleMouvement(m), l.getBien().getNumeroInventaire()));
+                String prevu = m.getDateRetourPrevue() == null ? "" : "Prévu le " + date(m.getDateRetourPrevue());
+                String retour = rendu == null ? prevu : rendu.qte().compareTo(l.getQuantite()) >= 0 ? date(rendu.date())
+                        : "Partiel (" + q(rendu.qte()) + ") le " + date(rendu.date()) + (prevu.isEmpty() ? "" : " ; " + prevu.toLowerCase(Locale.FRENCH));
                 sp.computeIfAbsent(cle.apply(l.getBien()), k -> new ArrayList<>())
-                        .add(new Sp(m.getDateMouvement(), nz(m.getNumero()), dest, l.getQuantite(), l.getPrixUnitaire(), m.getDateRetourPrevue()));
+                        .add(new Sp(m.getDateMouvement(), nz(m.getNumero()), nz(EcritureDto.contrepartie(m)), l.getQuantite(), l.getPrixUnitaire(), retour));
             }
         }
         List<DocumentModele.Section> sections = new ArrayList<>();
@@ -609,12 +624,12 @@ public class GenerationService {
                     ts = ts.add(x.quantiteSortie());
                     qte = qte.add(x.quantiteEntree()).subtract(x.quantiteSortie());
                     val = val.add(x.montantEntree()).subtract(x.montantSortie());
-                    lignes.add(List.of(date(x.date()), nz(x.referencePiece()), nz(x.libelle()), entree ? q(qm) : "", entree ? "" : q(qm),
+                    lignes.add(List.of(date(x.date()), nz(x.referencePiece()), origine(x), entree ? q(qm) : "", entree ? "" : q(qm),
                             pu(mm, qm), q(qte), f(val), "", ""));
                 } else {
                     Sp s = ev.s();
                     tsp = tsp.add(s.qte());
-                    lignes.add(List.of(date(s.date()), s.bon(), s.destination(), "", "", f(s.pu()), "", "", q(s.qte()), date(s.retour())));
+                    lignes.add(List.of(date(s.date()), s.bon(), s.destination(), "", "", f(s.pu()), "", "", q(s.qte()), s.retour()));
                 }
             }
             Bien b0 = bs.get(0);
@@ -625,6 +640,18 @@ public class GenerationService {
                     List.of("TOTAUX", "", "", q(te), q(ts), pu(val, qte), q(qte), f(val), q(tsp), "")));
         });
         return sections;
+    }
+
+    private static Object cleMouvement(Mouvement m) {
+        return m.getId() != null ? m.getId() : m;
+    }
+
+    /** Nature de l'opération (sans la désignation, déjà en tête de page) et fournisseur ou destinataire. */
+    private static String origine(EcritureDto x) {
+        String nature = nz(x.libelle());
+        int i = nature.indexOf(" — ");
+        if (i > 0) nature = nature.substring(0, i);
+        return x.contrepartie() == null ? nature : nature + " — " + x.contrepartie();
     }
 
     private static String pu(BigDecimal montant, BigDecimal qte) {
