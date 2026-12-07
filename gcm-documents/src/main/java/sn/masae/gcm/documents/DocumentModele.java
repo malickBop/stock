@@ -18,10 +18,25 @@ import java.util.List;
  * @param mentions        paragraphes réglementaires (certifications, arrêtés, récépissés, conclusions)
  * @param cadres          cadres de signature et de visa
  * @param filigrane       mention de statut (ex. « BROUILLON ») ou {@code null}
+ * @param sections        tableaux répétés page par page (ex. un grand-livre par matière) ; s'il y en a, ils remplacent {@code lignes}
  */
 public record DocumentModele(int numero, String titre, String articles, String ministere, String structure, String reference,
                              List<Champ> champs, List<String> colonnes, List<List<String>> lignes, List<String> totaux,
-                             List<String> mentions, List<Cadre> cadres, String filigrane) {
+                             List<String> mentions, List<Cadre> cadres, String filigrane, List<Section> sections) {
+
+    public DocumentModele(int numero, String titre, String articles, String ministere, String structure, String reference,
+                          List<Champ> champs, List<String> colonnes, List<List<String>> lignes, List<String> totaux,
+                          List<String> mentions, List<Cadre> cadres, String filigrane) {
+        this(numero, titre, articles, ministere, structure, reference, champs, colonnes, lignes, totaux, mentions, cadres, filigrane, List.of());
+    }
+
+    /** Une page du document : zones propres (ex. compte et intitulé de la matière), lignes et totaux du tableau. */
+    public record Section(List<Champ> champs, List<List<String>> lignes, List<String> totaux) {
+    }
+
+    public List<Section> pages() {
+        return sections == null || sections.isEmpty() ? List.of(new Section(List.of(), lignes, totaux)) : sections;
+    }
 
     public record Champ(String libelle, String valeur) {
     }

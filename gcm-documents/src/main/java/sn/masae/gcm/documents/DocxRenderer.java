@@ -42,23 +42,23 @@ public class DocxRenderer implements DocumentRenderer {
             for (var setter : List.<java.util.function.Consumer<BigInteger>>of(mar::setTop, mar::setBottom, mar::setLeft, mar::setRight)) {
                 setter.accept(BigInteger.valueOf(720));
             }
-            entete(doc, d);
-            XWPFParagraph t = doc.createParagraph();
-            t.setAlignment(ParagraphAlignment.CENTER);
-            texte(t, d.titre(), true, 14, VERT);
-            if (d.filigrane() != null) texte(doc.createParagraph(), "[" + d.filigrane() + "]", true, 9, "9E9E9E");
-            if (d.reference() != null) {
-                XWPFParagraph r = doc.createParagraph();
-                r.setAlignment(ParagraphAlignment.CENTER);
-                texte(r, "N° " + d.reference(), true, 10, null);
+            List<DocumentModele.Section> pages = d.pages();
+            for (int i = 0; i < pages.size(); i++) {
+                if (i > 0) doc.createParagraph().setPageBreak(true);
+                entete(doc, d);
+                XWPFParagraph t = doc.createParagraph();
+                t.setAlignment(ParagraphAlignment.CENTER);
+                texte(t, d.titre(), true, 14, VERT);
+                if (d.filigrane() != null) texte(doc.createParagraph(), "[" + d.filigrane() + "]", true, 9, "9E9E9E");
+                if (d.reference() != null) {
+                    XWPFParagraph r = doc.createParagraph();
+                    r.setAlignment(ParagraphAlignment.CENTER);
+                    texte(r, "N° " + d.reference(), true, 10, null);
+                }
+                champs(doc, d.champs());
+                champs(doc, pages.get(i).champs());
+                tableau(doc, d.colonnes(), pages.get(i));
             }
-            for (DocumentModele.Champ c : d.champs()) {
-                XWPFParagraph p = doc.createParagraph();
-                p.setSpacingAfter(40);
-                texte(p, c.libelle() + " : ", true, 10, null);
-                texte(p, PdfRenderer.nz(c.valeur()).isEmpty() ? "........................................" : c.valeur(), false, 10, null);
-            }
-            tableau(doc, d);
             for (String m : d.mentions()) {
                 XWPFParagraph p = doc.createParagraph();
                 p.setAlignment(ParagraphAlignment.BOTH);
@@ -89,16 +89,25 @@ public class DocxRenderer implements DocumentRenderer {
         }
     }
 
-    private void tableau(XWPFDocument doc, DocumentModele d) {
-        if (d.colonnes() == null || d.colonnes().isEmpty()) return;
-        List<List<String>> lignes = d.lignes().isEmpty() ? List.of(List.of()) : d.lignes();
-        int n = d.colonnes().size();
-        XWPFTable t = doc.createTable(1 + lignes.size() + (d.totaux() == null ? 0 : 1), n);
+    private void champs(XWPFDocument doc, List<DocumentModele.Champ> champs) {
+        for (DocumentModele.Champ c : champs) {
+            XWPFParagraph p = doc.createParagraph();
+            p.setSpacingAfter(40);
+            texte(p, c.libelle() + " : ", true, 10, null);
+            texte(p, PdfRenderer.nz(c.valeur()).isEmpty() ? "........................................" : c.valeur(), false, 10, null);
+        }
+    }
+
+    private void tableau(XWPFDocument doc, List<String> colonnes, DocumentModele.Section s) {
+        if (colonnes == null || colonnes.isEmpty()) return;
+        List<List<String>> lignes = s.lignes().isEmpty() ? List.of(List.of()) : s.lignes();
+        int n = colonnes.size();
+        XWPFTable t = doc.createTable(1 + lignes.size() + (s.totaux() == null ? 0 : 1), n);
         t.setWidth("100%");
         for (int i = 0; i < n; i++) {
             XWPFTableCell c = t.getRow(0).getCell(i);
             c.setColor(VERT);
-            texte(c.getParagraphs().get(0), d.colonnes().get(i), true, 8, "FFFFFF");
+            texte(c.getParagraphs().get(0), colonnes.get(i), true, 8, "FFFFFF");
         }
         t.getRow(0).setRepeatHeader(true);
         for (int r = 0; r < lignes.size(); r++) {
@@ -109,10 +118,10 @@ public class DocxRenderer implements DocumentRenderer {
                 texte(p, v, false, 8, null);
             }
         }
-        if (d.totaux() != null) {
+        if (s.totaux() != null) {
             XWPFTableRow row = t.getRow(lignes.size() + 1);
             for (int i = 0; i < n; i++) {
-                String v = i < d.totaux().size() ? PdfRenderer.nz(d.totaux().get(i)) : "";
+                String v = i < s.totaux().size() ? PdfRenderer.nz(s.totaux().get(i)) : "";
                 row.getCell(i).setColor(VERT_CLAIR);
                 texte(row.getCell(i).getParagraphs().get(0), v, true, 8, null);
             }

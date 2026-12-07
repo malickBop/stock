@@ -47,20 +47,25 @@ public class PdfRenderer implements DocumentRenderer {
         doc.addTitle("Modèle N° " + d.numero() + " — " + d.titre());
         doc.addCreator("GCM MASAE");
         doc.open();
-        entete(doc, d);
-        Paragraph t = new Paragraph(d.titre(), F_TITRE);
-        t.setAlignment(Element.ALIGN_CENTER);
-        t.setSpacingBefore(10);
-        t.setSpacingAfter(4);
-        doc.add(t);
-        if (d.reference() != null) {
-            Paragraph r = new Paragraph("N° " + d.reference(), F_GRAS);
-            r.setAlignment(Element.ALIGN_CENTER);
-            r.setSpacingAfter(8);
-            doc.add(r);
+        List<DocumentModele.Section> pages = d.pages();
+        for (int i = 0; i < pages.size(); i++) {
+            if (i > 0) doc.newPage();
+            entete(doc, d);
+            Paragraph t = new Paragraph(d.titre(), F_TITRE);
+            t.setAlignment(Element.ALIGN_CENTER);
+            t.setSpacingBefore(10);
+            t.setSpacingAfter(4);
+            doc.add(t);
+            if (d.reference() != null) {
+                Paragraph r = new Paragraph("N° " + d.reference(), F_GRAS);
+                r.setAlignment(Element.ALIGN_CENTER);
+                r.setSpacingAfter(8);
+                doc.add(r);
+            }
+            champs(doc, d.champs());
+            champs(doc, pages.get(i).champs());
+            tableau(doc, d.colonnes(), pages.get(i));
         }
-        champs(doc, d.champs());
-        tableau(doc, d);
         for (String m : d.mentions()) {
             Paragraph p = new Paragraph(m, F_NORMAL);
             p.setSpacingBefore(6);
@@ -103,13 +108,13 @@ public class PdfRenderer implements DocumentRenderer {
         doc.add(t);
     }
 
-    private void tableau(Document doc, DocumentModele d) {
-        if (d.colonnes() == null || d.colonnes().isEmpty()) return;
-        PdfPTable t = new PdfPTable(d.colonnes().size());
+    private void tableau(Document doc, List<String> colonnes, DocumentModele.Section s) {
+        if (colonnes == null || colonnes.isEmpty()) return;
+        PdfPTable t = new PdfPTable(colonnes.size());
         t.setWidthPercentage(100);
         t.setHeaderRows(1);
         t.setSpacingAfter(8);
-        for (String c : d.colonnes()) {
+        for (String c : colonnes) {
             PdfPCell h = new PdfPCell(new Phrase(c, F_ENTETE_TABLE));
             h.setBackgroundColor(VERT);
             h.setHorizontalAlignment(Element.ALIGN_CENTER);
@@ -117,9 +122,9 @@ public class PdfRenderer implements DocumentRenderer {
             h.setPadding(4);
             t.addCell(h);
         }
-        List<List<String>> lignes = d.lignes().isEmpty() ? List.of(List.of()) : d.lignes();
+        List<List<String>> lignes = s.lignes().isEmpty() ? List.of(List.of()) : s.lignes();
         for (List<String> l : lignes) {
-            for (int i = 0; i < d.colonnes().size(); i++) {
+            for (int i = 0; i < colonnes.size(); i++) {
                 String v = i < l.size() ? nz(l.get(i)) : "";
                 PdfPCell c = new PdfPCell(new Phrase(v, F_PETIT));
                 c.setPadding(3);
@@ -128,9 +133,9 @@ public class PdfRenderer implements DocumentRenderer {
                 t.addCell(c);
             }
         }
-        if (d.totaux() != null) {
-            for (int i = 0; i < d.colonnes().size(); i++) {
-                String v = i < d.totaux().size() ? nz(d.totaux().get(i)) : "";
+        if (s.totaux() != null) {
+            for (int i = 0; i < colonnes.size(); i++) {
+                String v = i < s.totaux().size() ? nz(s.totaux().get(i)) : "";
                 PdfPCell c = new PdfPCell(new Phrase(v, F_GRAS));
                 c.setBackgroundColor(VERT_CLAIR);
                 c.setPadding(3);

@@ -200,6 +200,16 @@ class ParcoursCompletIntegrationTest {
         for (int n : new int[]{9, 10, 11, 12, 22}) {
             mvc.perform(get("/api/etats/modeles/" + n + "?structureId=1&format=docx").header("Authorization", c)).andExpect(status().isOk());
         }
+        for (int n : new int[]{11, 12}) {
+            byte[] registre = mvc.perform(get("/api/etats/modeles/" + n + "?structureId=1&format=docx").header("Authorization", c))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+            try (var w = new org.apache.poi.xwpf.extractor.XWPFWordExtractor(
+                    new org.apache.poi.xwpf.usermodel.XWPFDocument(new java.io.ByteArrayInputStream(registre)))) {
+                assertThat(w.getText()).contains("Modèle N° " + n).doesNotContain("Date et signature").doesNotContain("Le Comptable des matières")
+                        .doesNotContain("Art. 14c");
+                if (n == 12) assertThat(w.getText()).contains("Intitulé").contains("Compte N°").contains("TOTAUX");
+            }
+        }
         mvc.perform(get("/api/exports/livre-journal?structureId=1&format=xlsx").header("Authorization", c)).andExpect(status().isOk());
     }
 
@@ -437,6 +447,35 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(delete("/api/referentiels/structures/" + id).header("Authorization", admin)).andExpect(status().isOk());
         long dage = jdbc.queryForObject("SELECT id FROM structure WHERE code = 'STR-001'", Long.class);
         mvc.perform(delete("/api/referentiels/structures/" + dage).header("Authorization", admin)).andExpect(status().isConflict());
+    }
+
+    @Test
+    @Order(112)
+    void miseAJourDeLaNomenclatureDesComptes() throws Exception {
+        String admin = token("admin");
+        String compte = "{\"groupe\":1,\"comptePrincipal\":\"24\",\"compteSecondaire\":\"249\",\"compteDivisionnaire\":\"2499\","
+                + "\"sousCompte\":\"%s\",\"libelle\":\"%s\",\"natureUnite\":\"Unité\",\"actif\":%s}";
+        JsonNode cree = send(post("/api/referentiels/comptes"), admin, compte.formatted("0001", "Compte test", true));
+        long id = cree.path("id").asLong();
+        assertThat(cree.path("numeroComplet").asText()).isEqualTo("1-24-249-2499-0001");
+        mvc.perform(post("/api/referentiels/comptes").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                .content(compte.formatted("0001", "Doublon", true))).andExpect(status().isConflict());
+        mvc.perform(put("/api/referentiels/comptes/" + id).header("Authorization", token("comptable")).contentType(MediaType.APPLICATION_JSON)
+                .content(compte.formatted("0002", "Compte test", true))).andExpect(status().isForbidden());
+        JsonNode modifie = send(put("/api/referentiels/comptes/" + id), admin, compte.formatted("0002", "Compte modifie", false));
+        assertThat(modifie.path("numeroComplet").asText()).isEqualTo("1-24-249-2499-0002");
+        assertThat(modifie.path("actif").asBoolean()).isFalse();
+        assertThat(lire("/api/referentiels/comptes", admin).toString()).doesNotContain("Compte modifie");
+        assertThat(lire("/api/referentiels/comptes?inactifs=true", admin).toString()).contains("Compte modifie");
+        mvc.perform(delete("/api/referentiels/comptes/" + id).header("Authorization", admin)).andExpect(status().isOk());
+
+        JsonNode utilise = lire("/api/referentiels/comptes", admin).get(0);
+        mvc.perform(delete("/api/referentiels/comptes/" + utilise.path("id").asLong()).header("Authorization", admin)).andExpect(status().isConflict());
+        String renumerote = "{\"groupe\":%d,\"comptePrincipal\":\"%s\",\"compteSecondaire\":\"%s\",\"compteDivisionnaire\":\"%s\",\"sousCompte\":\"9999\",\"libelle\":\"x\"}"
+                .formatted(utilise.path("groupe").asInt(), utilise.path("comptePrincipal").asText(), utilise.path("compteSecondaire").asText(),
+                        utilise.path("compteDivisionnaire").asText());
+        mvc.perform(put("/api/referentiels/comptes/" + utilise.path("id").asLong()).header("Authorization", admin)
+                .contentType(MediaType.APPLICATION_JSON).content(renumerote)).andExpect(status().isConflict());
     }
 
     @Test

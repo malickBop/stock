@@ -4,12 +4,13 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { DateFrPipe, FcfaPipe } from '../core/format.pipes';
 import { Dashboard } from '../core/models';
+import { PaginationComponent, tranche } from '../core/pagination.component';
 import { ReferentielStore } from '../core/referentiel.store';
 
 @Component({
   selector: 'app-tableau-bord',
   standalone: true,
-  imports: [FormsModule, RouterLink, FcfaPipe, DateFrPipe],
+  imports: [FormsModule, RouterLink, FcfaPipe, DateFrPipe, PaginationComponent],
   template: `
   <h1>Tableau de bord</h1>
   <p class="sous-titre">Situation consolidée du patrimoine mobilier et des circuits de validation</p>
@@ -51,10 +52,11 @@ import { ReferentielStore } from '../core/referentiel.store';
     </div>
     <div class="grille-2" style="margin-top:1rem">
       <div class="carte"><h3>Alertes</h3>
-        @for (a of d.alertes; track $index) {
+        @for (a of alertesPage(); track $index) {
           <div class="alerte-ligne {{ a.niveau }}" [style.cursor]="a.lien ? 'pointer' : ''" (click)="a.lien && router.navigateByUrl(a.lien)">
             @if (a.structureCode) { <strong>{{ a.structureCode }} · </strong> }{{ a.message }}</div>
         } @empty { <div class="vide">Aucune alerte</div> }
+        <app-pagination [total]="d.alertes.length" [taille]="TAILLE_ALERTES" [(page)]="pageAlertes" />
       </div>
       <div class="carte"><h3>Répartition de l'existant par compte</h3>
         @for (r of d.repartition; track r.compte) {
@@ -67,12 +69,13 @@ import { ReferentielStore } from '../core/referentiel.store';
     <div class="table-defile"><table class="donnees">
       <thead><tr><th>Structure</th><th class="masquer-mobile">Région</th><th class="num">Biens</th><th class="num">Valeur existant</th>
         <th class="num">Docs en circuit</th><th class="num">Sorties prov.</th><th>Compte de gestion</th></tr></thead>
-      <tbody>@for (s of d.structures; track s.structureId) {
+      <tbody>@for (s of structuresPage(); track s.structureId) {
         <tr class="cliquable" (click)="structureId = s.structureId; charger()"><td><strong>{{ s.code }}</strong> {{ s.libelle }}</td>
           <td class="masquer-mobile">{{ s.region }}</td><td class="num">{{ s.nbBiens }}</td><td class="num">{{ s.valeurExistant | fcfa }}</td>
           <td class="num">{{ s.documentsEnCircuit }}</td><td class="num">{{ s.sortiesProvisoires }}</td>
           <td><span class="badge {{ s.statutCompteGestion }}">{{ s.statutCompteGestion }}</span></td></tr>
       }</tbody></table></div>
+    <app-pagination [total]="d.structures.length" [taille]="TAILLE_STRUCTURES" [(page)]="pageStructures" />
   }`,
   styles: [`a.kpi { text-decoration: none; color: inherit; display: block; } a.kpi:hover { box-shadow: 0 2px 8px rgba(0,0,0,.18); }
     .barre { display: grid; grid-template-columns: 1fr 120px 130px; gap: .5rem; align-items: center; font-size: .8rem; margin: .3rem 0; }
@@ -88,6 +91,12 @@ export class TableauBordComponent {
   departement = '';
   structureId: number | null = null;
   exercice: number | null = null;
+  readonly TAILLE_ALERTES = 8;
+  readonly TAILLE_STRUCTURES = 10;
+  pageAlertes = signal(1);
+  pageStructures = signal(1);
+  alertesPage = computed(() => tranche(this.d()?.alertes ?? [], this.pageAlertes(), this.TAILLE_ALERTES));
+  structuresPage = computed(() => tranche(this.d()?.structures ?? [], this.pageStructures(), this.TAILLE_STRUCTURES));
   max = computed(() => Math.max(0, ...(this.d()?.repartition ?? []).map(r => r.valeur)));
 
   structuresFiltrees() {
@@ -98,6 +107,6 @@ export class TableauBordComponent {
 
   charger() {
     this.api.get<Dashboard>('/dashboard', { structureId: this.structureId, region: this.region, departement: this.departement, exercice: this.exercice })
-      .subscribe(d => this.d.set(d));
+      .subscribe(d => { this.d.set(d); this.pageAlertes.set(1); this.pageStructures.set(1); });
   }
 }

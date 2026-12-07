@@ -15,7 +15,7 @@ Les données affichées sont limitées à votre périmètre (votre structure et 
 
 ## 2. Tableau de bord
 
-Filtrez par région, département, structure et exercice. Les indicateurs présentent la valeur de l'existant, les entrées et sorties de l'exercice et les alertes :
+Filtrez par région, département, structure et exercice. Les listes « Alertes » et « Situation par structure » sont paginées (boutons Précédent / Suivant). Les indicateurs présentent la valeur de l'existant, les entrées et sorties de l'exercice et les alertes :
 - pièces en attente de visa externe, de scan ou de validation finale (cliquez pour ouvrir la liste) ;
 - sorties provisoires en cours et retours en retard ;
 - stocks sous le seuil d'alerte ;
@@ -93,7 +93,7 @@ L'écran **Existant** présente chaque bien : quantités en attente d'affectatio
 ## 7. États et reddition
 
 - **Livre-journal et balance** : consultation par structure et exercice, export Excel, édition PDF des modèles n°10 et n°22. La balance signale tout déséquilibre (existant début + entrées − sorties ≠ existant fin).
-- **Modèles réglementaires** : téléchargement des 26 modèles, vierges ou pré-remplis pour les états calculés. Le **grand-livre (modèle n°12)** est tenu matière par matière : une ligne par article (compte et désignation), sans cumuler des articles différents d'un même compte (par exemple véhicules et matériel informatique).
+- **Modèles réglementaires** : téléchargement des 26 modèles, vierges ou pré-remplis pour les états calculés. Le **grand-livre (modèle n°12)** est tenu matière par matière, comme le classeur GrandLivre : une page par matière (compte et désignation), avec en tête la nature de l'unité, le compte et l'intitulé, puis l'existant au 1er janvier, chaque entrée et sortie définitive avec l'existant courant, les sorties provisoires pour mémoire avec leur date de retour, et les totaux. Des articles différents d'un même compte (par exemple véhicules et matériel informatique) ne sont jamais cumulés. Le livre-journal (modèle n°11) et le grand-livre ne portent pas de cadre de signature.
 - **Reddition des comptes** : préparez le compte de gestion (modèle n°24), le compte central (n°25), le bordereau de centralisation (n°23) ou le compte administratif (n°26). La pièce générée suit le circuit de validation jusqu'au dépôt, au plus tard le **30 juin N+1**.
 
 ## 8. Référentiels

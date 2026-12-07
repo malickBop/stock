@@ -32,15 +32,20 @@ public class ReferentielService {
     private final SeuilReglementaireRepository seuils;
     private final SecuriteService securite;
     private final AuditService audit;
+    private final BienRepository biens;
+    private final EcritureJournalRepository ecritures;
 
     public ReferentielService(StructureRepository structures, ExerciceRepository exercices, CompteNomenclatureRepository comptes,
-                              SeuilReglementaireRepository seuils, SecuriteService securite, AuditService audit) {
+                              SeuilReglementaireRepository seuils, SecuriteService securite, AuditService audit, BienRepository biens,
+                              EcritureJournalRepository ecritures) {
         this.structures = structures;
         this.exercices = exercices;
         this.comptes = comptes;
         this.seuils = seuils;
         this.securite = securite;
         this.audit = audit;
+        this.biens = biens;
+        this.ecritures = ecritures;
     }
 
     // ---- Structures -------------------------------------------------------------------------
@@ -167,16 +172,58 @@ public class ReferentielService {
         return comptes.findById(id).orElseThrow(() -> new NotFoundException("Compte", id));
     }
 
+    /** Nomenclature complète, comptes désactivés compris (écran d'administration). */
+    @Transactional(readOnly = true)
+    public List<CompteDto> tousLesComptes() {
+        securite.exiger(Role.ADMIN, Role.COMPTABLE_ORDRE, Role.COMPTABLE_PRINCIPAL);
+        return comptes.findAllByOrderByNumeroCompletAsc().stream().map(CompteDto::of).toList();
+    }
+
     public CompteDto creerCompte(CompteRequest r) {
         securite.exiger(Role.ADMIN, Role.COMPTABLE_ORDRE, Role.COMPTABLE_PRINCIPAL);
+        CompteNomenclature c = new CompteNomenclature();
+        appliquer(c, r);
+        comptes.save(c);
+        audit.tracer("CREATION", "Compte", c.getId(), null, c.getNumeroComplet());
+        return CompteDto.of(c);
+    }
+
+    public CompteDto modifierCompte(Long id, CompteRequest r) {
+        securite.exiger(Role.ADMIN);
+        CompteNomenclature c = compte(id);
+        String avant = c.getNumeroComplet() + " " + c.getLibelle() + (c.isActif() ? "" : " (inactif)");
+        appliquer(c, r);
+        audit.tracer("MODIFICATION", "Compte", c.getId(), null,
+                avant + " -> " + c.getNumeroComplet() + " " + c.getLibelle() + (c.isActif() ? "" : " (inactif)"));
+        return CompteDto.of(c);
+    }
+
+    /** Suppression d'un compte jamais utilisé ; sinon il faut le désactiver pour préserver les écritures et l'historique. */
+    public void supprimerCompte(Long id) {
+        securite.exiger(Role.ADMIN);
+        CompteNomenclature c = compte(id);
+        try {
+            comptes.delete(c);
+            comptes.flush();
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            throw new BusinessException(ErrorCode.CONFLIT, "Le compte " + c.getNumeroComplet()
+                    + " est déjà utilisé (biens, mouvements, écritures ou immeubles) : désactivez-le au lieu de le supprimer");
+        }
+        audit.tracer("SUPPRESSION", "Compte", id, null, c.getNumeroComplet() + " " + c.getLibelle());
+    }
+
+    private void appliquer(CompteNomenclature c, CompteRequest r) {
         String numero = r.groupe() + "-" + r.comptePrincipal() + "-" + r.compteSecondaire() + "-" + r.compteDivisionnaire() + "-" + r.sousCompte();
         if (!r.comptePrincipal().startsWith(r.groupe() == 1 ? "2" : "3")) {
             throw new BusinessException(ErrorCode.VALIDATION, "Le compte principal ne correspond pas au groupe (groupe 1 : 2x, groupe 2 : 3x)");
         }
-        comptes.findByNumeroComplet(numero).ifPresent(c -> {
+        comptes.findByNumeroComplet(numero).filter(x -> !x.getId().equals(c.getId())).ifPresent(x -> {
             throw new BusinessException(ErrorCode.CONFLIT, "Le compte " + numero + " existe déjà");
         });
-        CompteNomenclature c = new CompteNomenclature();
+        if (c.getId() != null && !numero.equals(c.getNumeroComplet()) && (biens.existsByCompteId(c.getId()) || ecritures.existsByCompteId(c.getId()))) {
+            throw new BusinessException(ErrorCode.CONFLIT, "Le compte " + c.getNumeroComplet()
+                    + " porte déjà des biens : seuls le libellé, l'unité et l'activité peuvent être modifiés");
+        }
         c.setNumeroComplet(numero);
         c.setGroupe(r.groupe());
         c.setComptePrincipal(r.comptePrincipal());
@@ -185,9 +232,7 @@ public class ReferentielService {
         c.setSousCompte(r.sousCompte());
         c.setLibelle(r.libelle());
         c.setNatureUnite(r.natureUnite());
-        comptes.save(c);
-        audit.tracer("CREATION", "Compte", c.getId(), null, numero);
-        return CompteDto.of(c);
+        if (r.actif() != null) c.setActif(r.actif());
     }
 
     // ---- Seuils ----------------------------------------------------------------------------

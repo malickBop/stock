@@ -9,7 +9,7 @@ export interface Structure {
 export interface Exercice { id: number; annee: number; statut: string; dateCloture?: string; echeanceReddition: string; }
 export interface Compte {
   id: number; numeroComplet: string; groupe: number; comptePrincipal: string; compteSecondaire: string; compteDivisionnaire: string; sousCompte: string;
-  libelle: string; natureUnite?: string;
+  libelle: string; natureUnite?: string; actif?: boolean;
 }
 export interface Seuil { id: number; code: string; libelle: string; typeService: string; montant: number; referenceTexte?: string; }
 export interface Fonction { id: number; fonction: string; structureId: number; structureCode: string; referenceActe?: string; dateNomination?: string; actif: boolean; }

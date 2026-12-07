@@ -55,11 +55,13 @@ public class GenerationService {
     private final ActeurRepository acteurRepo;
     private final StructureRepository structures;
     private final UtilisateurRepository utilisateurs;
+    private final MouvementRepository mouvements;
+    private final SoldeOuvertureRepository soldes;
 
     public GenerationService(WorkflowService workflow, EtatService etats, RedditionService redditions, ReferentielService referentiel,
                              ActeurService acteurs, CommissionService commissions, SecuriteService securite, BienRepository biens,
                              ImmeubleRepository immeubles, ActeurRepository acteurRepo, StructureRepository structures,
-                             UtilisateurRepository utilisateurs) {
+                             UtilisateurRepository utilisateurs, MouvementRepository mouvements, SoldeOuvertureRepository soldes) {
         this.workflow = workflow;
         this.etats = etats;
         this.redditions = redditions;
@@ -72,6 +74,8 @@ public class GenerationService {
         this.acteurRepo = acteurRepo;
         this.structures = structures;
         this.utilisateurs = utilisateurs;
+        this.mouvements = mouvements;
+        this.soldes = soldes;
     }
 
     public record Fichier(String nom, String contentType, byte[] contenu) {
@@ -319,6 +323,7 @@ public class GenerationService {
         List<List<String>> lignes = new ArrayList<>();
         List<String> totaux = null;
         List<Champ> champs = new ArrayList<>();
+        List<DocumentModele.Section> sections = List.of();
         Integer annee = e.getAnnee();
         switch (n) {
             case 9, 10, 15 -> {
@@ -359,7 +364,14 @@ public class GenerationService {
                 }
                 totaux = List.of("TOTAUX", "", "", "", "", "", "E : " + f(te) + " / S : " + f(ts), "");
             }
-            case 12 -> lignes.addAll(grandLivreParMatiere(biens.findByStructureIdOrderByNumeroInventaireAsc(s.getId()), etats.livreJournal(s.getId(), annee)));
+            case 12 -> {
+                Set<Long> perimetre = Set.copyOf(securite.perimetre(s.getId()));
+                List<Mouvement> sorties = mouvements.findByStructureIdInAndExerciceIdOrderByDateMouvementDescIdDesc(perimetre, e.getId()).stream()
+                        .filter(m -> m.getTypeMouvement() == TypeMouvement.SORTIE_PROVISOIRE && m.getStatut() == StatutMouvement.VALIDE).toList();
+                List<Bien> bs = biens.findByStructureIdOrderByNumeroInventaireAsc(s.getId());
+                sections = grandLivreParMatiere(bs, etats.livreJournal(s.getId(), annee),
+                        soldes.findByExerciceIdAndBienStructureId(e.getId(), s.getId()), sorties, annee);
+            }
             case 14 -> {
                 Acteur a = cibleId == null ? null : acteurRepo.findById(cibleId).orElse(null);
                 List<Bien> bs = a == null ? List.of() : biens.findByDetenteurId(a.getId()).stream()
@@ -417,12 +429,13 @@ public class GenerationService {
         }
         champs.add(0, new Champ("Exercice", String.valueOf(annee)));
         return new DocumentModele(n, sp.titre(), sp.articles(), MINISTERE, s.getCode() + " — " + s.getLibelle(), null, champs, cols, lignes, totaux,
-                mentions(sp).stream().map(x -> controle(x, s)).toList(), cadres(n, null, s, e), e.isCloture() ? null : "PROVISOIRE");
+                mentions(sp).stream().map(x -> controle(x, s)).toList(), cadres(n, null, s, e), e.isCloture() ? null : "PROVISOIRE", sections);
     }
 
     // ------------------------------------------------------------------ outils
 
     private List<Cadre> cadres(int n, DocumentReglementaire d, Structure s, Exercice e) {
+        if (SANS_SIGNATURE.contains(n)) return List.of();
         Circuit brut = d == null ? Circuits.pour(n) : Circuits.pour(d);
         Circuit c = brut.signaturesInternes().isEmpty() && brut.visasExternes().isEmpty() ? null : brut;
         List<Cadre> cadres = new ArrayList<>();
@@ -452,6 +465,9 @@ public class GenerationService {
         }
         return cadres;
     }
+
+    /** Livre-journal et grand-livre : registres tenus par le comptable, sans cadre de signature. */
+    private static final Set<Integer> SANS_SIGNATURE = Set.of(11, 12);
 
     /** PV de réception sous le seuil : signé par le comptable des matières, validé par l'ordonnateur délégué, sans commission ni contrôle. */
     private static boolean receptionSousSeuil(DocumentReglementaire d) {
@@ -526,29 +542,91 @@ public class GenerationService {
     }
 
     /**
-     * Grand-livre (modèle n°12) tenu matière par matière : une ligne par article (compte + désignation),
-     * sans jamais cumuler des articles différents relevant d'un même compte.
+     * Grand-livre (modèle n°12) : un grand-livre par matière (compte + désignation), sur sa propre page, comme le classeur GrandLivre.
+     * Chaque page retrace l'existant au 1er janvier, les entrées et sorties définitives du journal avec l'existant courant,
+     * et pour mémoire les sorties provisoires avec leur date de retour.
      */
-    static List<List<String>> grandLivreParMatiere(List<Bien> biensStructure, List<EcritureDto> journal) {
+    static List<DocumentModele.Section> grandLivreParMatiere(List<Bien> biensStructure, List<EcritureDto> journal, List<SoldeOuverture> ouvertures,
+                                                            List<Mouvement> sortiesProvisoires, int annee) {
         Function<Bien, String> cle = b -> b.getCompte().getNumeroComplet() + "\u0000"
                 + nz(b.getDesignation()).trim().replaceAll("\\s+", " ").toLowerCase(Locale.FRENCH);
         Map<String, List<Bien>> parMatiere = biensStructure.stream()
                 .collect(Collectors.groupingBy(cle, TreeMap::new, Collectors.toList()));
-        Map<String, String> matiereDuBien = biensStructure.stream()
-                .collect(Collectors.toMap(Bien::getNumeroInventaire, cle, (x, y) -> x));
-        Map<String, List<EcritureDto>> j = journal.stream().filter(x -> matiereDuBien.containsKey(x.numeroInventaire()))
-                .collect(Collectors.groupingBy(x -> matiereDuBien.get(x.numeroInventaire())));
-        List<List<String>> lignes = new ArrayList<>();
+        Map<String, Bien> parInventaire = biensStructure.stream()
+                .collect(Collectors.toMap(Bien::getNumeroInventaire, b -> b, (x, y) -> x));
+        Map<String, List<EcritureDto>> j = journal.stream().filter(x -> parInventaire.containsKey(x.numeroInventaire()))
+                .collect(Collectors.groupingBy(x -> cle.apply(parInventaire.get(x.numeroInventaire()))));
+        Map<Bien, SoldeOuverture> soldeDuBien = ouvertures.stream().collect(Collectors.toMap(SoldeOuverture::getBien, o -> o, (x, y) -> x));
+        record Sp(LocalDate date, String bon, String destination, BigDecimal qte, BigDecimal pu, LocalDate retour) {
+        }
+        Map<String, List<Sp>> sp = new HashMap<>();
+        for (Mouvement m : sortiesProvisoires) {
+            String dest = m.getDetenteurDestination() != null ? m.getDetenteurDestination().getNomComplet()
+                    : m.getStructureDestination() != null ? m.getStructureDestination().getCode() : nz(m.getTiers());
+            for (LigneMouvement l : m.getLignes()) {
+                if (l.getBien() == null || !parInventaire.containsKey(l.getBien().getNumeroInventaire())) continue;
+                sp.computeIfAbsent(cle.apply(l.getBien()), k -> new ArrayList<>())
+                        .add(new Sp(m.getDateMouvement(), nz(m.getNumero()), dest, l.getQuantite(), l.getPrixUnitaire(), m.getDateRetourPrevue()));
+            }
+        }
+        List<DocumentModele.Section> sections = new ArrayList<>();
         parMatiere.forEach((k, bs) -> {
             List<EcritureDto> xs = j.getOrDefault(k, List.of());
-            BigDecimal qte = bs.stream().map(Bien::getExistant).reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal val = bs.stream().map(Bien::getValeurExistant).reduce(BigDecimal.ZERO, BigDecimal::add);
-            String retour = bs.stream().filter(b -> b.getQteSortieProvisoire().signum() > 0).map(Bien::getNumeroInventaire).collect(Collectors.joining(", "));
-            lignes.add(List.of(bs.get(0).getCompte().getNumeroComplet(), nz(bs.get(0).getDesignation()), q(somme(xs, EcritureDto::quantiteEntree)),
-                    q(somme(xs, EcritureDto::quantiteSortie)), qte.signum() == 0 ? "" : f(val.divide(qte, 0, RoundingMode.HALF_UP)), q(qte), f(val),
-                    retour.isEmpty() ? "" : "SP : " + retour));
+            List<Sp> sps = sp.getOrDefault(k, List.of());
+            BigDecimal qte = BigDecimal.ZERO, val = BigDecimal.ZERO;
+            for (Bien b : bs) {
+                SoldeOuverture o = soldeDuBien.get(b);
+                if (o != null) {
+                    qte = qte.add(o.getQuantite());
+                    val = val.add(o.getMontant());
+                } else {
+                    List<EcritureDto> eb = xs.stream().filter(x -> b.getNumeroInventaire().equals(x.numeroInventaire())).toList();
+                    qte = qte.add(b.getExistant().subtract(somme(eb, EcritureDto::quantiteEntree)).add(somme(eb, EcritureDto::quantiteSortie)));
+                    val = val.add(b.getValeurExistant().subtract(somme(eb, EcritureDto::montantEntree)).add(somme(eb, EcritureDto::montantSortie)));
+                }
+            }
+            if (qte.signum() == 0 && xs.isEmpty() && sps.isEmpty()) return;
+            List<List<String>> lignes = new ArrayList<>();
+            if (qte.signum() != 0) {
+                lignes.add(List.of(date(LocalDate.of(annee, 1, 1)), "", "Existant au 1er janvier", "", "", pu(val, qte), q(qte), f(val), "", ""));
+            }
+            record Evt(LocalDate date, int ordre, EcritureDto e, Sp s) {
+            }
+            List<Evt> evts = new ArrayList<>();
+            for (int i = 0; i < xs.size(); i++) evts.add(new Evt(xs.get(i).date(), i, xs.get(i), null));
+            for (int i = 0; i < sps.size(); i++) evts.add(new Evt(sps.get(i).date(), xs.size() + i, null, sps.get(i)));
+            evts.sort(Comparator.comparing(Evt::date, Comparator.nullsFirst(Comparator.naturalOrder())).thenComparingInt(Evt::ordre));
+            BigDecimal te = BigDecimal.ZERO, ts = BigDecimal.ZERO, tsp = BigDecimal.ZERO;
+            for (Evt ev : evts) {
+                if (ev.e() != null) {
+                    EcritureDto x = ev.e();
+                    boolean entree = x.quantiteEntree().signum() > 0;
+                    BigDecimal qm = entree ? x.quantiteEntree() : x.quantiteSortie();
+                    BigDecimal mm = entree ? x.montantEntree() : x.montantSortie();
+                    te = te.add(x.quantiteEntree());
+                    ts = ts.add(x.quantiteSortie());
+                    qte = qte.add(x.quantiteEntree()).subtract(x.quantiteSortie());
+                    val = val.add(x.montantEntree()).subtract(x.montantSortie());
+                    lignes.add(List.of(date(x.date()), nz(x.referencePiece()), nz(x.libelle()), entree ? q(qm) : "", entree ? "" : q(qm),
+                            pu(mm, qm), q(qte), f(val), "", ""));
+                } else {
+                    Sp s = ev.s();
+                    tsp = tsp.add(s.qte());
+                    lignes.add(List.of(date(s.date()), s.bon(), s.destination(), "", "", f(s.pu()), "", "", q(s.qte()), date(s.retour())));
+                }
+            }
+            Bien b0 = bs.get(0);
+            String unite = b0.getNatureUnite() != null ? b0.getNatureUnite() : nz(b0.getCompte().getNatureUnite());
+            sections.add(new DocumentModele.Section(List.of(new Champ("Nature de l'unité", unite),
+                    new Champ("Compte N°", b0.getCompte().getNumeroComplet() + " — " + nz(b0.getCompte().getLibelle())),
+                    new Champ("Intitulé", nz(b0.getDesignation()))), lignes,
+                    List.of("TOTAUX", "", "", q(te), q(ts), pu(val, qte), q(qte), f(val), q(tsp), "")));
         });
-        return lignes;
+        return sections;
+    }
+
+    private static String pu(BigDecimal montant, BigDecimal qte) {
+        return qte.signum() == 0 ? "" : f(montant.divide(qte, 0, RoundingMode.HALF_UP));
     }
 
     private static BigDecimal somme(List<EcritureDto> xs, Function<EcritureDto, BigDecimal> f) {

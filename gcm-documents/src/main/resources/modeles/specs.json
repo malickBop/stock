@@ -240,7 +240,6 @@
  },
  "11": {
   "titre": "LIVRE-JOURNAL DES MATIÈRES",
-  "articles": "Art. 14c, 58a, 58b, 58c, 70b, 76a, 78a2",
   "champs": [],
   "colonnes": [
    "N° d'ordre",
@@ -257,17 +256,22 @@
  },
  "12": {
   "titre": "GRAND-LIVRE DES COMPTES",
-  "articles": "Art. 14c, 58a, 58b1, 58c, 70b, 76a2, 78a2",
-  "champs": [],
+  "champs": [
+   "Nature de l'unité",
+   "Compte N°",
+   "Intitulé"
+  ],
   "colonnes": [
-   "N° compte",
-   "Désignation",
-   "Entrées (qté)",
-   "Sorties (qté)",
-   "Prix unitaire moyen",
-   "Existant (qté)",
-   "Montant existant",
-   "Date retour sorties provisoires"
+   "Date",
+   "N° bon",
+   "Origine des entrées et destinations des sorties",
+   "Entrées",
+   "Sorties définitives",
+   "Prix unitaire",
+   "Existant",
+   "Montant de l'existant",
+   "Pour mémoire sorties provisoires",
+   "Date de retour des matières sorties provisoirement"
   ],
   "mentions": [],
   "entete": false

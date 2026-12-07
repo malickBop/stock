@@ -5,7 +5,7 @@ import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { DateFrPipe, FcfaPipe, LibellePipe } from '../core/format.pipes';
 import { FONCTIONS, ROLES, ROLES_COMMISSION } from '../core/libelles';
-import { Commission, Seuil, Structure, Utilisateur } from '../core/models';
+import { Commission, Compte, Seuil, Structure, Utilisateur } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
 
@@ -64,9 +64,9 @@ import { ReferentielStore } from '../core/referentiel.store';
           <span class="badge {{ c.complete ? 'VALIDE' : 'CRITIQUE' }}">{{ c.complete ? 'Complète' : 'Incomplète' }}</span><small>{{ c.dateDecision | dateFr }}</small>
             @if (c.decisionNomFichier) { <a href="" (click)="$event.preventDefault(); voirDecision(c)">Décision : {{ c.decisionNomFichier }}</a> } @else { <small>Décision de nomination non jointe</small> }</div>
           @for (m of c.membres; track m.id) { <div>{{ m.roleCommission | lib: rolesCommission }} : {{ m.nomComplet }}</div> }
-          @if (gestionCommission && !c.complete) { <button class="secondaire petit" (click)="reconstituer(c)">Reconstituer avec 3 membres</button> }</div>
+          @if (gestionCommission) { <button [class]="c.complete ? 'secondaire petit' : 'petit'" (click)="reconstituer(c)">{{ c.complete ? 'Modifier la composition' : 'Reconstituer avec 3 membres' }}</button> }</div>
       } @empty { <div class="vide">Aucune commission</div> }
-      @if (gestionCommission) { <div class="carte"><h3>Constituer la commission annuelle (3 membres : président, comptable des matières, personne ressource)</h3>
+      @if (gestionCommission) { <div class="carte" id="form-commission"><h3>Constituer la commission annuelle (3 membres : président, comptable des matières, personne ressource)</h3>
         <div class="ligne"><label class="champ">Structure <select [(ngModel)]="c.structureId">@for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }}</option> }</select></label>
           <label class="champ">Décision de nomination (PDF, JPEG, PNG) <input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="choisirDecision($event)"></label><label class="champ">Date <input type="date" [(ngModel)]="c.dateDecision"></label></div>
         <div class="ligne">@for (m of c.membres; track $index; let i = $index) {
@@ -74,8 +74,23 @@ import { ReferentielStore } from '../core/referentiel.store';
         <button (click)="enregistrerCommission()">Enregistrer</button></div> }
     }
     @case ('comptes') {
-      <div class="table-defile"><table class="donnees"><thead><tr><th>Numéro</th><th>Groupe</th><th>Libellé</th><th>Unité</th></tr></thead>
-        <tbody>@for (c of ref.comptes(); track c.id) { <tr><td>{{ c.numeroComplet }}</td><td>{{ c.groupe }}</td><td>{{ c.libelle }}</td><td>{{ c.natureUnite }}</td></tr> }</tbody></table></div>
+      @if (admin) {
+        @if (cp) { <div class="carte"><h3>{{ cp.id ? 'Modifier le compte ' + cp.numeroComplet : 'Nouveau compte' }}</h3><div class="ligne">
+          <label class="champ">Groupe <select name="cpg" [(ngModel)]="cp.groupe"><option [ngValue]="1">1 — Matériel et mobilier (2x)</option><option [ngValue]="2">2 — Matières consommables (3x)</option></select></label>
+          <label class="champ">Principal <input name="cpp" [(ngModel)]="cp.comptePrincipal" maxlength="2" placeholder="24" style="width:70px"></label>
+          <label class="champ">Secondaire <input name="cps" [(ngModel)]="cp.compteSecondaire" maxlength="3" placeholder="241" style="width:80px"></label>
+          <label class="champ">Divisionnaire <input name="cpd" [(ngModel)]="cp.compteDivisionnaire" maxlength="4" placeholder="2411" style="width:90px"></label>
+          <label class="champ">Sous-compte <input name="cpsc" [(ngModel)]="cp.sousCompte" maxlength="4" placeholder="0001" style="width:90px"></label>
+          <label class="champ">Libellé <input name="cpl" [(ngModel)]="cp.libelle"></label>
+          <label class="champ">Unité <input name="cpu" [(ngModel)]="cp.natureUnite" placeholder="Unité"></label>
+          <label class="champ">Actif <input type="checkbox" name="cpa" [(ngModel)]="cp.actif"></label></div>
+          <div class="ligne"><button (click)="enregistrerCompte()" [disabled]="!cp.libelle || !cp.comptePrincipal || !cp.compteSecondaire || !cp.compteDivisionnaire || !cp.sousCompte">Enregistrer</button>
+            <button class="secondaire" (click)="cp = null">Annuler</button></div></div>
+        } @else { <div class="ligne" style="margin-bottom:.5rem"><span class="espace"></span><button (click)="cp = {groupe: 1, actif: true}">+ Nouveau compte</button></div> }
+      }
+      <div class="table-defile"><table class="donnees"><thead><tr><th>Numéro</th><th>Groupe</th><th>Libellé</th><th>Unité</th>@if (admin) { <th>Actif</th><th></th> }</tr></thead>
+        <tbody>@for (c of (admin ? comptes() : ref.comptes()); track c.id) { <tr><td>{{ c.numeroComplet }}</td><td>{{ c.groupe }}</td><td>{{ c.libelle }}</td><td>{{ c.natureUnite }}</td>
+          @if (admin) { <td>{{ c.actif ? 'Oui' : 'Non' }}</td><td><button class="petit" (click)="editerCompte(c)">Modifier</button> <button class="petit danger" (click)="supprimerCompte(c)">Supprimer</button></td> }</tr> }</tbody></table></div>
     }
     @case ('seuils') {
       <table class="donnees"><thead><tr><th>Seuil</th><th>Service</th><th class="num">Montant</th><th>Référence</th><th></th></tr></thead>
@@ -121,6 +136,9 @@ export class ReferentielsComponent {
   aujourdhui = new Date().toISOString().slice(0, 10);
   commissions = signal<Commission[]>([]);
   seuils = signal<Seuil[]>([]);
+  comptes = signal<Compte[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  cp: any = null;
   utilisateurs = signal<Utilisateur[]>([]);
   rolesCommission = ROLES_COMMISSION;
   nouvelExercice = new Date().getFullYear() + 1;
@@ -134,6 +152,7 @@ export class ReferentielsComponent {
 
   charger(o: string) {
     if (o === 'commissions') this.api.get<Commission[]>('/referentiels/commissions').subscribe(c => this.commissions.set(c));
+    if (o === 'comptes' && this.admin) this.api.get<Compte[]>('/referentiels/comptes', { inactifs: true }).subscribe(c => this.comptes.set(c));
     if (o === 'seuils') this.api.get<Seuil[]>('/referentiels/seuils').subscribe(s => this.seuils.set(s));
     if (o === 'utilisateurs' && this.admin) this.api.get<Utilisateur[]>('/admin/utilisateurs').subscribe(u => this.utilisateurs.set(u));
   }
@@ -149,6 +168,7 @@ export class ReferentielsComponent {
   reconstituer(c: Commission) {
     this.c = { structureId: c.structureId, referenceDecision: c.referenceDecision ?? '', dateDecision: c.dateDecision ?? this.aujourdhui,
       membres: this.c.membres.map(m => ({ ...m, acteurId: c.membres.find(x => x.roleCommission === m.roleCommission)?.acteurId ?? null })) };
+    document.getElementById('form-commission')?.scrollIntoView({ behavior: 'smooth' });
   }
   choisirDecision(e: Event) { this.decision = (e.target as HTMLInputElement).files?.[0] ?? null; }
   voirDecision(c: Commission) { this.api.telecharger('/referentiels/commissions/' + c.id + '/decision'); }
@@ -171,6 +191,15 @@ export class ReferentielsComponent {
   supprimerStructure(s: Structure) {
     if (confirm(`Supprimer le service ${s.code} — ${s.libelle} ?`))
       this.api.delete('/referentiels/structures/' + s.id).subscribe(() => this.ok('Service supprimé'));
+  }
+  editerCompte(c: Compte) { this.cp = { ...c }; }
+  enregistrerCompte() {
+    const r = this.cp.id ? this.api.put('/referentiels/comptes/' + this.cp.id, this.cp) : this.api.post('/referentiels/comptes', this.cp);
+    r.subscribe(() => { this.cp = null; this.ok('Compte enregistré'); });
+  }
+  supprimerCompte(c: Compte) {
+    if (confirm(`Supprimer le compte ${c.numeroComplet} — ${c.libelle} ?`))
+      this.api.delete('/referentiels/comptes/' + c.id).subscribe(() => this.ok('Compte supprimé'));
   }
   editer(x: Utilisateur) { this.u = { ...x, motDePasse: '' }; }
   enregistrerUtilisateur() {

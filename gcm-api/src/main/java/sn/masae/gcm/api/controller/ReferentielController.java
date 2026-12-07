@@ -63,13 +63,23 @@ public class ReferentielController {
     }
 
     @GetMapping("/comptes")
-    public List<CompteDto> comptes() {
-        return referentiel.comptes();
+    public List<CompteDto> comptes(@RequestParam(defaultValue = "false") boolean inactifs) {
+        return inactifs ? referentiel.tousLesComptes() : referentiel.comptes();
     }
 
     @PostMapping("/comptes")
     public CompteDto creerCompte(@Valid @RequestBody CompteRequest r) {
         return referentiel.creerCompte(r);
+    }
+
+    @PutMapping("/comptes/{id}")
+    public CompteDto modifierCompte(@PathVariable Long id, @Valid @RequestBody CompteRequest r) {
+        return referentiel.modifierCompte(id, r);
+    }
+
+    @DeleteMapping("/comptes/{id}")
+    public void supprimerCompte(@PathVariable Long id) {
+        referentiel.supprimerCompte(id);
     }
 
     @GetMapping("/seuils")
