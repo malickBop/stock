@@ -81,6 +81,14 @@ class GrandLivreTest {
         Section rendu = GenerationService.grandLivreParMatiere(List.of(chaise), List.of(ecriture("INV-9", 4, 0, 50_000)), List.of(),
                 List.of(sp, retour), 2026, true).get(0);
         assertThat(rendu.lignes().get(2).get(9)).isEqualTo("04/04/2026");
+        LigneMouvement doublon = new LigneMouvement();
+        doublon.setBien(chaise);
+        doublon.setQuantite(new BigDecimal(2));
+        sp.getLignes().add(doublon);
+        List<List<String>> deux = GenerationService.grandLivreParMatiere(List.of(chaise), List.of(ecriture("INV-9", 4, 0, 50_000)), List.of(),
+                List.of(sp, retour), 2026, true).get(0).lignes();
+        assertThat(deux.stream().map(x -> x.get(9)).filter(x -> !x.isEmpty()).toList())
+                .containsExactly("04/04/2026", "Prévu le 30/03/2026");
     }
 
     @Test

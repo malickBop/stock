@@ -578,7 +578,14 @@ public class GenerationService {
             if (m.getTypeMouvement() != TypeMouvement.SORTIE_PROVISOIRE) continue;
             for (LigneMouvement l : m.getLignes()) {
                 if (l.getBien() == null || !parInventaire.containsKey(l.getBien().getNumeroInventaire())) continue;
-                Rendu rendu = rendus.get(List.of(cleMouvement(m), l.getBien().getNumeroInventaire()));
+                List<Object> cleRendu = List.of(cleMouvement(m), l.getBien().getNumeroInventaire());
+                Rendu disponible = rendus.get(cleRendu);
+                Rendu rendu = null;
+                if (disponible != null && disponible.qte().signum() > 0) {
+                    BigDecimal impute = disponible.qte().min(l.getQuantite());
+                    rendu = new Rendu(impute, disponible.date());
+                    rendus.put(cleRendu, new Rendu(disponible.qte().subtract(impute), disponible.date()));
+                }
                 String prevu = m.getDateRetourPrevue() == null ? "" : "Prévu le " + date(m.getDateRetourPrevue());
                 String retour = rendu == null ? prevu : rendu.qte().compareTo(l.getQuantite()) >= 0 ? date(rendu.date())
                         : "Partiel (" + q(rendu.qte()) + ") le " + date(rendu.date()) + (prevu.isEmpty() ? "" : " ; " + prevu.toLowerCase(Locale.FRENCH));
