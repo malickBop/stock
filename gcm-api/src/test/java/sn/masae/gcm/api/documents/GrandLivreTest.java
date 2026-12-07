@@ -30,7 +30,7 @@ class GrandLivreTest {
 
         List<Section> pages = GenerationService.grandLivreParMatiere(List.of(voiture, ordinateur, ordinateur2), List.of(
                 ecriture("INV-1", 2, 0, 15_000_000), ecriture("INV-2", 5, 0, 600_000), ecriture("INV-3", 4, 1, 600_000)),
-                List.of(), List.of(), 2026);
+                List.of(), List.of(), 2026, true);
 
         assertThat(pages).hasSize(2);
         Section pc = page(pages, "Ordinateur portable");
@@ -59,7 +59,7 @@ class GrandLivreTest {
         l.setPrixUnitaire(new BigDecimal(50_000));
         sp.getLignes().add(l);
 
-        Section s = GenerationService.grandLivreParMatiere(List.of(chaise), List.of(ecriture("INV-9", 4, 0, 50_000)), List.of(), List.of(sp), 2026).get(0);
+        Section s = GenerationService.grandLivreParMatiere(List.of(chaise), List.of(ecriture("INV-9", 4, 0, 50_000)), List.of(), List.of(sp), 2026, true).get(0);
 
         assertThat(s.lignes()).hasSize(3);
         assertThat(s.lignes().get(0).get(2)).isEqualTo("Existant au 1er janvier");
@@ -68,6 +68,13 @@ class GrandLivreTest {
         assertThat(s.lignes().get(2)).containsSubsequence("SP-1", "Atelier");
         assertThat(s.lignes().get(2).get(8)).isEqualTo(Montants.quantite(new BigDecimal(2)));
         assertThat(s.lignes().get(2).get(9)).isEqualTo("30/03/2026");
+    }
+
+    @Test
+    void exerciceClotureSansReportNeDeduitPasLOuvertureDeLExistantActuel() {
+        Bien achatPosterieur = bien("INV-7", "Bureau", compte("2-4-1-1-03"), 4, 100_000);
+        assertThat(GenerationService.grandLivreParMatiere(List.of(achatPosterieur), List.of(), List.of(), List.of(), 2025, false)).isEmpty();
+        assertThat(GenerationService.grandLivreParMatiere(List.of(achatPosterieur), List.of(), List.of(), List.of(), 2026, true)).hasSize(1);
     }
 
     private static Section page(List<Section> pages, String intitule) {

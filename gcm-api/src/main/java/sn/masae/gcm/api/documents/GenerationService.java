@@ -370,7 +370,7 @@ public class GenerationService {
                         .filter(m -> m.getTypeMouvement() == TypeMouvement.SORTIE_PROVISOIRE && m.getStatut() == StatutMouvement.VALIDE).toList();
                 List<Bien> bs = biens.findByStructureIdOrderByNumeroInventaireAsc(s.getId());
                 sections = grandLivreParMatiere(bs, etats.livreJournal(s.getId(), annee),
-                        soldes.findByExerciceIdAndBienStructureId(e.getId(), s.getId()), sorties, annee);
+                        soldes.findByExerciceIdAndBienStructureId(e.getId(), s.getId()), sorties, annee, !e.isCloture());
             }
             case 14 -> {
                 Acteur a = cibleId == null ? null : acteurRepo.findById(cibleId).orElse(null);
@@ -545,9 +545,11 @@ public class GenerationService {
      * Grand-livre (modèle n°12) : un grand-livre par matière (compte + désignation), sur sa propre page, comme le classeur GrandLivre.
      * Chaque page retrace l'existant au 1er janvier, les entrées et sorties définitives du journal avec l'existant courant,
      * et pour mémoire les sorties provisoires avec leur date de retour.
+     * Sans report à nouveau enregistré, l'existant au 1er janvier n'est déduit de l'existant actuel que pour un exercice ouvert :
+     * pour un exercice clôturé, l'existant actuel inclut des mouvements postérieurs.
      */
     static List<DocumentModele.Section> grandLivreParMatiere(List<Bien> biensStructure, List<EcritureDto> journal, List<SoldeOuverture> ouvertures,
-                                                            List<Mouvement> sortiesProvisoires, int annee) {
+                                                            List<Mouvement> sortiesProvisoires, int annee, boolean deduireOuverture) {
         Function<Bien, String> cle = b -> b.getCompte().getNumeroComplet() + "\u0000"
                 + nz(b.getDesignation()).trim().replaceAll("\\s+", " ").toLowerCase(Locale.FRENCH);
         Map<String, List<Bien>> parMatiere = biensStructure.stream()
@@ -579,7 +581,7 @@ public class GenerationService {
                 if (o != null) {
                     qte = qte.add(o.getQuantite());
                     val = val.add(o.getMontant());
-                } else {
+                } else if (deduireOuverture) {
                     List<EcritureDto> eb = xs.stream().filter(x -> b.getNumeroInventaire().equals(x.numeroInventaire())).toList();
                     qte = qte.add(b.getExistant().subtract(somme(eb, EcritureDto::quantiteEntree)).add(somme(eb, EcritureDto::quantiteSortie)));
                     val = val.add(b.getValeurExistant().subtract(somme(eb, EcritureDto::montantEntree)).add(somme(eb, EcritureDto::montantSortie)));
