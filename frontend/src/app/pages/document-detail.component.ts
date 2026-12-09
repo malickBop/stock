@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
 import { DateFrPipe, FcfaPipe, LibellePipe } from '../core/format.pipes';
 import { ACTIONS, ETAPES_WORKFLOW, ROLES_SIGNATURE, STATUTS_WORKFLOW, TYPES_VISA, ROLES_COMMISSION } from '../core/libelles';
 import { Commission, DocumentReglementaire, Historique } from '../core/models';
@@ -18,6 +19,10 @@ import { NotificationService } from '../core/notification.service';
       @if (d.montantTotal) { · {{ d.montantTotal | fcfa }} }</p>
     <div class="etapes">@for (e of etapes; track e; let i = $index) {
       <div class="etape" [class.faite]="i < rang()" [class.courante]="i === rang()">{{ e | lib: statuts }}</div> }</div>
+    @if (signatureCommissionHorsCompte(d)) {
+      <div class="alerte-ligne ATTENTION">Votre compte n'est rattaché à aucun membre de la commission {{ d.structureCode }} {{ d.exercice }} qui doit encore signer.
+        L'administrateur doit rattacher votre compte au membre désigné (Référentiels › Utilisateurs › Acteur rattaché),
+        ou le comptable des matières enregistre votre signature papier.</div> }
     @if (d.statut === 'REJETE') { <div class="alerte-ligne CRITIQUE">Rejeté : {{ d.motifRejet }}</div> }
     <div class="ligne" style="margin-bottom:1rem">
       <button class="secondaire" (click)="api.telecharger('/documents/' + d.id + '/fichier', {format: 'pdf'})">Télécharger PDF</button>
@@ -60,11 +65,11 @@ import { NotificationService } from '../core/notification.service';
       <h2>{{ m | lib: actions }}</h2>
       @switch (m) {
         @case ('SIGNER') {
-          <label class="champ">Qualité du signataire <select name="r" [(ngModel)]="f.roleSignature" required>
-            @for (r of rolesSigOptions; track r) { <option [value]="r">{{ r | lib: rolesSig }}</option> }</select></label>
+          <label class="champ">Qualité du signataire <select name="r" [(ngModel)]="f.roleSignature" (ngModelChange)="choisirQualite($event)" required>
+            @for (r of d()?.qualitesSignables ?? []; track r) { <option [value]="r">{{ r | lib: rolesSig }}</option> }</select></label>
           @if (f.roleSignature?.includes('COMMISSION')) {
             <label class="champ">Membre de la commission <select name="a" [(ngModel)]="f.acteurId" required>
-              @for (x of membres(); track x.id) { <option [ngValue]="x.acteurId">{{ x.nomComplet }} ({{ x.roleCommission | lib: rolesCommission }})</option> }</select></label>
+              @for (x of membresPour(f.roleSignature); track x.id) { <option [ngValue]="x.acteurId">{{ x.nomComplet }} ({{ x.roleCommission | lib: rolesCommission }})</option> }</select></label>
             <p class="sous-titre">Enregistrement de la signature apposée sur l'original papier.</p> }
         }
         @case ('ENREGISTRER_VISA') {
@@ -88,6 +93,7 @@ import { NotificationService } from '../core/notification.service';
 export class DocumentDetailComponent {
   api = inject(ApiService);
   private notif = inject(NotificationService);
+  private auth = inject(AuthService);
   id = input.required<string>();
   d = signal<DocumentReglementaire | null>(null);
   historique = signal<Historique[]>([]);
@@ -98,7 +104,6 @@ export class DocumentDetailComponent {
   fichier: File | null = null;
   etapes = ETAPES_WORKFLOW; statuts = STATUTS_WORKFLOW; actions = ACTIONS; rolesSig = ROLES_SIGNATURE; typesVisa = TYPES_VISA;
   rolesCommission = ROLES_COMMISSION;
-  rolesSigOptions = Object.keys(ROLES_SIGNATURE); 
   rang = computed(() => ETAPES_WORKFLOW.indexOf(this.d()?.statut ?? ''));
 
   constructor() { effect(() => this.charger(this.id())); }
@@ -114,12 +119,35 @@ export class DocumentDetailComponent {
 
   /** Visas externes encore attendus (CBM en service central, CRF en service déconcentré, DGB, réceptionnaire…). */
   visasAttendus(d: DocumentReglementaire | null): string[] {
-    const types = (d?.exigences ?? []).filter(x => x.libelle.startsWith('Visa externe ')).flatMap(x => x.libelle.slice(13).split(' ou '));
-    return types.length ? types : Object.keys(TYPES_VISA);
+    const types = (d?.exigences ?? []).filter(x => x.libelle.startsWith('Visa externe ') && !x.satisfaite).flatMap(x => x.libelle.slice(13).split(' ou '));
+    const controleSeul = this.auth.a('CONTROLE') && !this.auth.estComptable() && !this.auth.estOrdonnateur();
+    return (types.length ? types : Object.keys(TYPES_VISA)).filter(t => !controleSeul || t !== 'RECEPTIONNAIRE');
+  }
+
+  /** Membres pouvant encore signer en cette qualité ; hors comptable, le signataire ne peut choisir que lui-même. */
+  membresPour(qualite: string): Commission['membres'] {
+    const roles = (q: string) => q === 'PRESIDENT_COMMISSION' ? ['PRESIDENT'] : ['COMPTABLE_MATIERES', 'PERSONNE_RESSOURCE'];
+    const aSigne = (m: Commission['membres'][number]) => (this.d()?.signatures ?? [])
+      .some(s => s.roleSignature.includes('COMMISSION') && s.acteurId === m.acteurId && roles(s.roleSignature).includes(m.roleCommission));
+    const moi = this.auth.utilisateur()?.acteurId;
+    return this.membres().filter(m => roles(qualite).includes(m.roleCommission) && !aSigne(m)
+      && (this.auth.estComptable() || m.acteurId === moi));
+  }
+
+  choisirQualite(qualite: string) {
+    const possibles = qualite?.includes('COMMISSION') ? this.membresPour(qualite) : [];
+    this.f.acteurId = possibles.length === 1 ? possibles[0].acteurId : null;
+  }
+
+  signatureCommissionHorsCompte(d: DocumentReglementaire): boolean {
+    return d.statut === 'BROUILLON' && this.auth.a('MEMBRE_COMMISSION') && !this.auth.estComptable()
+      && !d.qualitesSignables.some(q => q.includes('COMMISSION'))
+      && d.exigences.some(x => !x.satisfaite && x.libelle.includes('de la commission'));
   }
 
   action(a: string) {
-    this.f = { dateVisa: new Date().toISOString().slice(0, 10), typeVisa: this.visasAttendus(this.d())[0], roleSignature: 'COMPTABLE' };
+    this.f = { dateVisa: new Date().toISOString().slice(0, 10), typeVisa: this.visasAttendus(this.d())[0], roleSignature: this.d()?.qualitesSignables[0] };
+    if (a === 'SIGNER') this.choisirQualite(this.f.roleSignature);
     this.fichier = null;
     if (a === 'ARCHIVER' || a === 'TRANSMETTRE' || a === 'REPRENDRE') { this.executer(a); return; }
     this.modale.set(a);
