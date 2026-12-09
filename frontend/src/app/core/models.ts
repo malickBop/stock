@@ -46,7 +46,7 @@ export interface SortieProvisoire {
   id: number; numero: string; structureId: number; structureCode: string; sousType: string; receptionnaire: string; dateMouvement: string;
   dateRetourPrevue: string; joursRetard: number; etat: string; montantTotal: number; retourEnAttenteId?: number; lignes: LigneSuivi[];
 }
-export interface Signature { id: number; roleSignature: string; signataireNom: string; dateSignature: string; }
+export interface Signature { id: number; roleSignature: string; acteurId?: number; signataireNom: string; dateSignature: string; }
 export interface Visa { id: number; typeVisa: string; autorite?: string; referenceVisa?: string; dateVisa: string; pieceJointeId?: number; }
 export interface Piece { id: number; typePiece: string; nomFichier: string; contentType: string; taille: number; sha256: string; dateDepot: string; deposePar: string; }
 export interface Historique { ancienStatut?: string; nouveauStatut: string; action: string; utilisateur: string; commentaire?: string; date: string; }

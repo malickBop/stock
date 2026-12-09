@@ -178,15 +178,16 @@ public class WorkflowService {
         if (d.getStatut() != BROUILLON) return List.of();
         boolean admin = u.a(Role.ADMIN);
         Optional<Commission> c = commissions.commission(d.getStructure(), d.getExercice());
+        List<DocumentSignature> valides = d.getSignatures().stream().filter(s -> !signaturePerimee(s, c.orElse(null))).toList();
         List<RoleSignature> l = new ArrayList<>();
         for (RoleSignature r : signaturesRequises(d)) {
             long attendu = r == RoleSignature.MEMBRE_COMMISSION ? 2 : 1;
-            if (d.getSignatures().stream().filter(s -> s.getRoleSignature() == r).count() >= attendu) continue;
+            if (valides.stream().filter(s -> s.getRoleSignature() == r).count() >= attendu) continue;
             boolean peut = switch (r) {
                 case PRESIDENT_COMMISSION, MEMBRE_COMMISSION, SUPPLEANT_COMMISSION -> admin || u.estComptable() || u.acteurId() != null
                         && c.map(x -> x.getMembres().stream().anyMatch(m -> rolesCommission(r).contains(m.getRoleCommission())
                                 && m.getActeur().getId().equals(u.acteurId()))).orElse(false)
-                        && d.getSignatures().stream().noneMatch(s -> s.getActeur() != null && s.getActeur().getId().equals(u.acteurId())
+                        && valides.stream().noneMatch(s -> s.getActeur() != null && s.getActeur().getId().equals(u.acteurId())
                                 && Circuits.signatureCommission(s.getRoleSignature()));
                 case COMPTABLE -> admin || u.estComptable();
                 case ORDONNATEUR -> admin || u.estOrdonnateur();
@@ -317,12 +318,15 @@ public class WorkflowService {
      * Une pièce en brouillon ne réunit les signatures de la commission que d'une seule composition :
      * celles des membres remplacés depuis (reconstitution de la commission) sont retirées et doivent être apposées à nouveau.
      */
+    /** Signature de commission d'un acteur qui n'occupe plus ce rôle dans la commission actuelle (remplacé ou permuté). */
+    private boolean signaturePerimee(DocumentSignature s, Commission c) {
+        return Circuits.signatureCommission(s.getRoleSignature()) && (c == null || s.getActeur() == null || c.getMembres().stream().noneMatch(m ->
+                rolesCommission(s.getRoleSignature()).contains(m.getRoleCommission()) && m.getActeur().getId().equals(s.getActeur().getId())));
+    }
+
     private void retirerSignaturesDeMembresRemplaces(DocumentReglementaire d) {
         Commission c = commissions.commission(d.getStructure(), d.getExercice()).orElse(null);
-        List<DocumentSignature> perimees = d.getSignatures().stream().filter(s -> Circuits.signatureCommission(s.getRoleSignature()))
-                .filter(s -> c == null || s.getActeur() == null || c.getMembres().stream().noneMatch(m ->
-                        rolesCommission(s.getRoleSignature()).contains(m.getRoleCommission()) && m.getActeur().getId().equals(s.getActeur().getId())))
-                .toList();
+        List<DocumentSignature> perimees = d.getSignatures().stream().filter(s -> signaturePerimee(s, c)).toList();
         for (DocumentSignature s : perimees) {
             d.getSignatures().remove(s);
             tracer(d, d.getStatut(), d.getStatut(), "SIGNATURE_RETIREE",

@@ -126,10 +126,11 @@ export class DocumentDetailComponent {
 
   /** Membres pouvant encore signer en cette qualité ; hors comptable, le signataire ne peut choisir que lui-même. */
   membresPour(qualite: string): Commission['membres'] {
-    const roles = qualite === 'PRESIDENT_COMMISSION' ? ['PRESIDENT'] : ['COMPTABLE_MATIERES', 'PERSONNE_RESSOURCE'];
-    const signes = new Set((this.d()?.signatures ?? []).filter(s => s.roleSignature.includes('COMMISSION')).map(s => s.signataireNom));
+    const roles = (q: string) => q === 'PRESIDENT_COMMISSION' ? ['PRESIDENT'] : ['COMPTABLE_MATIERES', 'PERSONNE_RESSOURCE'];
+    const aSigne = (m: Commission['membres'][number]) => (this.d()?.signatures ?? [])
+      .some(s => s.roleSignature.includes('COMMISSION') && s.acteurId === m.acteurId && roles(s.roleSignature).includes(m.roleCommission));
     const moi = this.auth.utilisateur()?.acteurId;
-    return this.membres().filter(m => roles.includes(m.roleCommission) && !signes.has(m.nomComplet)
+    return this.membres().filter(m => roles(qualite).includes(m.roleCommission) && !aSigne(m)
       && (this.auth.estComptable() || m.acteurId === moi));
   }
 

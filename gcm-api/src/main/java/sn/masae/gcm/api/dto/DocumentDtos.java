@@ -16,9 +16,9 @@ public final class DocumentDtos {
     private DocumentDtos() {
     }
 
-    public record SignatureDto(Long id, RoleSignature roleSignature, String signataireNom, Instant dateSignature) {
+    public record SignatureDto(Long id, RoleSignature roleSignature, Long acteurId, String signataireNom, Instant dateSignature) {
         public static SignatureDto of(DocumentSignature s) {
-            return new SignatureDto(s.getId(), s.getRoleSignature(), s.getSignataireNom(), s.getDateSignature());
+            return new SignatureDto(s.getId(), s.getRoleSignature(), s.getActeur() != null ? s.getActeur().getId() : null, s.getSignataireNom(), s.getDateSignature());
         }
     }
 

@@ -4,11 +4,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { DocumentDetailComponent } from './document-detail.component';
 import { sessionDeTest } from '../../testing/session';
+import { Signature } from '../core/models';
 
 const pv = {
   id: 35, modele: 1, numero: 'M01-STR-001-2026-00019', titre: 'Procès-verbal de réception', structureId: 1, structureCode: 'STR-001', exercice: 2026,
   statut: 'BROUILLON', requiertCommission: true, numeroVersion: 1, dateCreation: '2026-12-09T11:00:00Z', auteur: 'comptable',
-  signatures: [{ id: 1, roleSignature: 'COMPTABLE', signataireNom: 'Comptable', dateSignature: '2026-12-09T11:41:00Z' }], visas: [], pieces: [],
+  signatures: [{ id: 1, roleSignature: 'COMPTABLE', signataireNom: 'Comptable', dateSignature: '2026-12-09T11:41:00Z' }] as Signature[], visas: [], pieces: [],
   exigences: [{ libelle: 'Signature Président de la commission', satisfaite: false }, { libelle: 'Visa externe CBM', satisfaite: false }],
   actionsPossibles: ['REJETER'], qualitesSignables: [] as string[]
 };
@@ -55,6 +56,13 @@ describe('DocumentDetailComponent — signatures', () => {
 
   it('laisse le comptable choisir le membre dont il enregistre la signature papier', () => {
     const { c } = afficher(['COMPTABLE_PRINCIPAL'], { ...pv, actionsPossibles: ['SIGNER'], qualitesSignables: ['PRESIDENT_COMMISSION', 'MEMBRE_COMMISSION'] }, 11);
+    expect(c.membresPour('MEMBRE_COMMISSION').map(m => m.acteurId)).toEqual([11, 12]);
+  });
+
+  it('repère les membres ayant signé par acteur et par rôle actuel (homonymes, permutations)', () => {
+    const { c } = afficher(['COMPTABLE_PRINCIPAL'], { ...pv, actionsPossibles: ['SIGNER'], qualitesSignables: ['PRESIDENT_COMMISSION', 'MEMBRE_COMMISSION'],
+      signatures: [{ id: 2, roleSignature: 'PRESIDENT_COMMISSION', acteurId: 12, signataireNom: 'Comptable', dateSignature: '2026-12-09T11:41:00Z' }] }, 11);
+    expect(c.membresPour('PRESIDENT_COMMISSION').map(m => m.acteurId)).toEqual([10]);
     expect(c.membresPour('MEMBRE_COMMISSION').map(m => m.acteurId)).toEqual([11, 12]);
   });
 
