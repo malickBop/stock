@@ -110,6 +110,7 @@ public class WorkflowService {
 
     public DocumentDto dto(DocumentReglementaire d) {
         UtilisateurCourant u = securite.courant();
+        List<RoleSignature> qualites = qualitesSignables(d, u);
         return new DocumentDto(d.getId(), d.getModele(), d.getNumero(), d.getTitre(), d.getStructure().getId(), d.getStructure().getCode(),
                 d.getExercice().getAnnee(), d.getStatut(), d.isRequiertCommission(), d.getMontantTotal(), d.getNumeroVersion(),
                 d.getMouvement() == null ? null : d.getMouvement().getId(), d.getRecensement() == null ? null : d.getRecensement().getId(),
@@ -117,7 +118,7 @@ public class WorkflowService {
                 d.getCreatedAt(), d.getCreatedBy(), d.getDateValidationFinale(), d.getValidePar(), d.getMotifRejet(),
                 d.getSignatures().stream().map(SignatureDto::of).toList(), d.getVisas().stream().map(VisaDto::of).toList(),
                 pieces.findByDocumentIdOrderByCreatedAtAsc(d.getId()).stream().map(PieceDto::of).toList(),
-                exigences(d), actionsPossibles(d, u));
+                exigences(d), actionsPossibles(d, u, qualites), qualites);
     }
 
     @Transactional(readOnly = true)
@@ -162,13 +163,53 @@ public class WorkflowService {
         return d.getVisas().stream().anyMatch(v -> groupe.contains(v.getTypeVisa()));
     }
 
-    private List<String> actionsPossibles(DocumentReglementaire d, UtilisateurCourant u) {
+    /** Visas qu'un compte de contrôle (CBM, CRF, inspection) peut enregistrer lui-même. */
+    private static final Set<TypeVisa> VISAS_CONTROLE = EnumSet.of(TypeVisa.CBM, TypeVisa.CRF, TypeVisa.DGB, TypeVisa.INSPECTEUR_VERIFICATEUR);
+
+    private static boolean gestionnaire(UtilisateurCourant u) {
+        return u.estComptable() || u.estOrdonnateur() || u.a(Role.ADMIN);
+    }
+
+    /**
+     * Qualités dans lesquelles l'utilisateur peut encore signer ce brouillon : le comptable (ou l'administrateur) enregistre
+     * les signatures papier des membres de la commission ; un membre ne signe qu'en son nom, dans le rôle où il est désigné.
+     */
+    private List<RoleSignature> qualitesSignables(DocumentReglementaire d, UtilisateurCourant u) {
+        if (d.getStatut() != BROUILLON) return List.of();
+        boolean admin = u.a(Role.ADMIN);
+        Optional<Commission> c = commissions.commission(d.getStructure(), d.getExercice());
+        List<RoleSignature> l = new ArrayList<>();
+        for (RoleSignature r : signaturesRequises(d)) {
+            long attendu = r == RoleSignature.MEMBRE_COMMISSION ? 2 : 1;
+            if (d.getSignatures().stream().filter(s -> s.getRoleSignature() == r).count() >= attendu) continue;
+            boolean peut = switch (r) {
+                case PRESIDENT_COMMISSION, MEMBRE_COMMISSION, SUPPLEANT_COMMISSION -> admin || u.estComptable() || u.acteurId() != null
+                        && c.map(x -> x.getMembres().stream().anyMatch(m -> rolesCommission(r).contains(m.getRoleCommission())
+                                && m.getActeur().getId().equals(u.acteurId()))).orElse(false)
+                        && d.getSignatures().stream().noneMatch(s -> s.getActeur() != null && s.getActeur().getId().equals(u.acteurId())
+                                && Circuits.signatureCommission(s.getRoleSignature()));
+                case COMPTABLE -> admin || u.estComptable();
+                case ORDONNATEUR -> admin || u.estOrdonnateur();
+                case MAGASINIER -> admin || u.estComptable() || u.a(Role.MAGASINIER);
+                case DETENTEUR -> admin || u.estComptable() || u.a(Role.DETENTEUR);
+                default -> admin || u.estComptable();
+            };
+            if (peut) l.add(r);
+        }
+        return l;
+    }
+
+    private List<String> actionsPossibles(DocumentReglementaire d, UtilisateurCourant u, List<RoleSignature> qualites) {
         List<String> a = new ArrayList<>();
-        boolean gestionnaire = u.estComptable() || u.estOrdonnateur() || u.a(Role.ADMIN);
+        boolean gestionnaire = gestionnaire(u);
         switch (d.getStatut()) {
-            case BROUILLON -> a.add("SIGNER");
+            case BROUILLON -> { if (!qualites.isEmpty()) a.add("SIGNER"); }
             case SIGNE_COMMISSION -> { if (gestionnaire) a.add("TRANSMETTRE"); }
-            case EN_ATTENTE_VISA_EXTERNE -> { if (gestionnaire) { a.add("ENREGISTRER_VISA"); a.add("IMPORTER_SCAN"); } }
+            case EN_ATTENTE_VISA_EXTERNE -> {
+                if (gestionnaire) { a.add("ENREGISTRER_VISA"); a.add("IMPORTER_SCAN"); }
+                else if (u.a(Role.CONTROLE) && Circuits.visasExternes(d).stream()
+                        .anyMatch(g -> !visaPresent(d, g) && g.stream().anyMatch(VISAS_CONTROLE::contains))) a.add("ENREGISTRER_VISA");
+            }
             case SCAN_IMPORTE -> { if (u.a(Role.ADMIN) || u.roles().stream().anyMatch(Circuits.pour(d).validateurs()::contains)) a.add("VALIDER"); }
             case VALIDATION_FINALE -> { if (gestionnaire) a.add("ARCHIVER"); }
             case REJETE -> { if (u.estComptable() || u.a(Role.ADMIN)) a.add("REPRENDRE"); }
@@ -228,7 +269,11 @@ public class WorkflowService {
             Set<RoleCommission> attendu = rolesCommission(role);
             Long acteurId = r.acteurId() != null ? r.acteurId() : u.acteurId();
             if (!Objects.equals(acteurId, u.acteurId()) && !u.estComptable() && !u.a(Role.ADMIN)) {
-                throw new AccessDeniedBusinessException("Seul le comptable des matières peut enregistrer la signature d'un autre membre de la commission");
+                throw new AccessDeniedBusinessException(u.acteurId() == null
+                        ? "Votre compte n'est rattaché à aucun acteur : l'administrateur doit le rattacher au membre désigné de la commission, "
+                          + "ou le comptable des matières enregistre la signature papier"
+                        : "Vous ne pouvez signer qu'en votre nom (" + acteurs.acteur(u.acteurId()).getNomComplet() + ") : "
+                          + "seul le comptable des matières enregistre la signature papier d'un autre membre de la commission");
             }
             return c.getMembres().stream().filter(m -> attendu.contains(m.getRoleCommission()) && m.getActeur().getId().equals(acteurId))
                     .map(CommissionMembre::getActeur).findFirst()
@@ -310,7 +355,10 @@ public class WorkflowService {
         exigerStatut(d, EN_ATTENTE_VISA_EXTERNE);
         verifierExercice(d);
         securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE, Role.ORDONNATEUR_PRINCIPAL,
-                Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
+                Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE, Role.CONTROLE);
+        if (!gestionnaire(securite.courant()) && !VISAS_CONTROLE.contains(type)) {
+            throw new AccessDeniedBusinessException("Le visa " + type + " est enregistré par le comptable des matières");
+        }
         if (Circuits.visasExternes(d).stream().noneMatch(g -> g.contains(type))) {
             throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE, "Le visa " + type + " n'est pas prévu pour le modèle " + d.getModele()
                     + " dans un service " + (d.getStructure().getTypeService() == sn.masae.gcm.domain.enums.TypeService.DECONCENTRE ? "déconcentré (visa CRF)" : "central (visa CBM)"));

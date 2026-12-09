@@ -56,6 +56,7 @@ export interface DocumentReglementaire {
   requiertCommission: boolean; montantTotal?: number; numeroVersion: number; mouvementId?: number; recensementId?: number; reformeId?: number;
   certificatId?: number; dateCreation: string; auteur: string; dateValidationFinale?: string; validePar?: string; motifRejet?: string;
   signatures: Signature[]; visas: Visa[]; pieces: Piece[]; exigences: Exigence[]; actionsPossibles: string[];
+  qualitesSignables: string[];
 }
 export interface DocumentResume {
   id: number; modele: number; numero: string; titre: string; structureCode: string; statut: string; montantTotal?: number; dateCreation: string; auteur: string;

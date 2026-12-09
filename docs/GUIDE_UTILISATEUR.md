@@ -70,9 +70,9 @@ Ouvrez la pièce depuis **Circuits de validation** ou depuis l'opération. Le ba
 
 | Étape | Action | Acteur |
 |---|---|---|
-| Brouillon | Télécharger le PDF/DOCX, imprimer, faire signer ; **Signer** pour enregistrer chaque signature (membres de commission, comptable) | Comptable, membres de la commission |
+| Brouillon | Télécharger le PDF/DOCX, imprimer, faire signer ; **Signer** pour enregistrer chaque signature (membres de commission, comptable). La liste « Qualité du signataire » ne propose que les qualités encore attendues que l'utilisateur peut signer : un membre de la commission ne signe qu'en son nom, dans le rôle où il est désigné (son compte doit être rattaché à cet acteur) ; le comptable enregistre les signatures papier des autres membres | Comptable, membres de la commission |
 | Signé (commission) | **Transmettre pour visa** | Comptable |
-| En attente de visa externe | **Enregistrer un visa** (CBM pour un service central, CRF pour un service déconcentré, DGB…) avec référence, date et scan éventuel | Comptable / contrôle |
+| En attente de visa externe | **Enregistrer un visa** (CBM pour un service central, CRF pour un service déconcentré, DGB…) avec référence, date et scan éventuel. Le compte de contrôle enregistre lui-même son visa CBM ou CRF ; le visa du réceptionnaire reste saisi par le comptable | Comptable / contrôle |
 | — | **Importer le scan** de la pièce signée et visée (PDF ou image) | Comptable |
 | Scan importé | **Validation finale** : l'opération impacte le stock et le livre-journal | Ordonnateur |
 | Validé | **Archiver** | Comptable / ordonnateur |

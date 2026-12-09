@@ -139,6 +139,11 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(multipart("/api/referentiels/commissions").file(corps).file(pdf()).header("Authorization", token("admin")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.referenceDecision").value("D-4"))
                 .andExpect(jsonPath("$.decisionNomFichier").value("scan.pdf"));
+        String controle = token("controle");
+        JsonNode vuControle = lire("/api/documents/" + documentId, controle);
+        assertThat(vuControle.path("qualitesSignables")).isEmpty();
+        assertThat(vuControle.path("actionsPossibles").toString()).doesNotContain("SIGNER");
+        assertThat(lire("/api/documents/" + documentId, c).path("qualitesSignables").toString()).contains("PRESIDENT_COMMISSION", "MEMBRE_COMMISSION");
         String[] roles = {"PRESIDENT_COMMISSION", "MEMBRE_COMMISSION", "MEMBRE_COMMISSION"};
         JsonNode d = null;
         for (int i = 0; i < 3; i++) d = signer(c, roles[i], membres.get(i).path("acteurId").asLong());
@@ -150,8 +155,10 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(multipart("/api/documents/" + documentId + "/scan").file(pdf()).header("Authorization", c))
                 .andExpect(status().isUnprocessableEntity());
 
+        assertThat(lire("/api/documents/" + documentId, controle).path("actionsPossibles").toString()).contains("ENREGISTRER_VISA");
         mvc.perform(multipart("/api/documents/" + documentId + "/visas").file(pdf()).param("typeVisa", "CBM").param("autorite", "CBM Dakar")
-                .param("reference", "V-1").param("dateVisa", LocalDate.now().toString()).header("Authorization", c)).andExpect(status().isOk());
+                .param("reference", "V-1").param("dateVisa", LocalDate.now().toString()).header("Authorization", controle)).andExpect(status().isOk());
+        assertThat(lire("/api/documents/" + documentId, controle).path("actionsPossibles").toString()).doesNotContain("ENREGISTRER_VISA");
         mvc.perform(multipart("/api/documents/" + documentId + "/scan").file(pdf()).header("Authorization", c))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.statut").value("SCAN_IMPORTE"));
         mvc.perform(post("/api/documents/" + documentId + "/valider").header("Authorization", c)).andExpect(status().isForbidden());

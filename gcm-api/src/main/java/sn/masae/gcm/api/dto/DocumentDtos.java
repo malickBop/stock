@@ -54,7 +54,7 @@ public final class DocumentDtos {
                               Long mouvementId, Long recensementId, Long reformeId, Long certificatId, Instant dateCreation,
                               String auteur, Instant dateValidationFinale, String validePar, String motifRejet,
                               List<SignatureDto> signatures, List<VisaDto> visas, List<PieceDto> pieces, List<Exigence> exigences,
-                              List<String> actionsPossibles) {
+                              List<String> actionsPossibles, List<RoleSignature> qualitesSignables) {
     }
 
     public record DocumentResume(Long id, Integer modele, String numero, String titre, String structureCode, StatutWorkflow statut,
