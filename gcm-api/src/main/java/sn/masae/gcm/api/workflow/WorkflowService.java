@@ -163,9 +163,6 @@ public class WorkflowService {
         return d.getVisas().stream().anyMatch(v -> groupe.contains(v.getTypeVisa()));
     }
 
-    /** Visas qu'un compte de contrôle (CBM, CRF, inspection) peut enregistrer lui-même. */
-    private static final Set<TypeVisa> VISAS_CONTROLE = EnumSet.of(TypeVisa.CBM, TypeVisa.CRF, TypeVisa.DGB, TypeVisa.INSPECTEUR_VERIFICATEUR);
-
     private static boolean gestionnaire(UtilisateurCourant u) {
         return u.estComptable() || u.estOrdonnateur() || u.a(Role.ADMIN);
     }
@@ -206,18 +203,14 @@ public class WorkflowService {
         switch (d.getStatut()) {
             case BROUILLON -> { if (!qualites.isEmpty()) a.add("SIGNER"); }
             case SIGNE_COMMISSION -> { if (gestionnaire) a.add("TRANSMETTRE"); }
-            case EN_ATTENTE_VISA_EXTERNE -> {
-                if (gestionnaire) { a.add("ENREGISTRER_VISA"); a.add("IMPORTER_SCAN"); }
-                else if (u.a(Role.CONTROLE) && Circuits.visasExternes(d).stream()
-                        .anyMatch(g -> !visaPresent(d, g) && g.stream().anyMatch(VISAS_CONTROLE::contains))) a.add("ENREGISTRER_VISA");
-            }
+            case EN_ATTENTE_VISA_EXTERNE -> { if (gestionnaire) { a.add("ENREGISTRER_VISA"); a.add("IMPORTER_SCAN"); } }
             case SCAN_IMPORTE -> { if (u.a(Role.ADMIN) || u.roles().stream().anyMatch(Circuits.pour(d).validateurs()::contains)) a.add("VALIDER"); }
             case VALIDATION_FINALE -> { if (gestionnaire) a.add("ARCHIVER"); }
             case REJETE -> { if (u.estComptable() || u.a(Role.ADMIN)) a.add("REPRENDRE"); }
             default -> { }
         }
         if (EnumSet.of(BROUILLON, SIGNE_COMMISSION, EN_ATTENTE_VISA_EXTERNE, SCAN_IMPORTE).contains(d.getStatut())
-                && (u.estComptable() || u.estOrdonnateur() || u.a(Role.CONTROLE, Role.ADMIN))) a.add("REJETER");
+                && (u.estComptable() || u.estOrdonnateur() || u.a(Role.ADMIN))) a.add("REJETER");
         return a;
     }
 
@@ -359,10 +352,7 @@ public class WorkflowService {
         exigerStatut(d, EN_ATTENTE_VISA_EXTERNE);
         verifierExercice(d);
         securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE, Role.ORDONNATEUR_PRINCIPAL,
-                Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE, Role.CONTROLE);
-        if (!gestionnaire(securite.courant()) && !VISAS_CONTROLE.contains(type)) {
-            throw new AccessDeniedBusinessException("Le visa " + type + " est enregistré par le comptable des matières");
-        }
+                Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
         if (Circuits.visasExternes(d).stream().noneMatch(g -> g.contains(type))) {
             throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE, "Le visa " + type + " n'est pas prévu pour le modèle " + d.getModele()
                     + " dans un service " + (d.getStructure().getTypeService() == sn.masae.gcm.domain.enums.TypeService.DECONCENTRE ? "déconcentré (visa CRF)" : "central (visa CBM)"));
@@ -443,7 +433,7 @@ public class WorkflowService {
             throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE, "Un document validé ne peut plus être rejeté");
         }
         securite.exiger(Role.ORDONNATEUR_PRINCIPAL, Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE, Role.COMPTABLE_PRINCIPAL,
-                Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE, Role.CONTROLE);
+                Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE);
         d.setMotifRejet(motif);
         changer(d, REJETE, "REJET", motif);
         return dto(d);
