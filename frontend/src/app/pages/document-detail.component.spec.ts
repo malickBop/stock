@@ -66,9 +66,9 @@ describe('DocumentDetailComponent — signatures', () => {
     expect(c.membresPour('MEMBRE_COMMISSION').map(m => m.acteurId)).toEqual([11, 12]);
   });
 
-  it('ne propose au contrôleur que les visas de contrôle restant à apposer', () => {
-    const { c } = afficher(['CONTROLE'], { ...pv, statut: 'EN_ATTENTE_VISA_EXTERNE',
-      exigences: [{ libelle: 'Visa externe CBM', satisfaite: false }, { libelle: 'Visa externe RECEPTIONNAIRE', satisfaite: false }] });
-    expect(c.visasAttendus(c.d())).toEqual(['CBM']);
+  it('ne laisse au contrôleur aucune action : il signe le PV papier, le comptable enregistre son visa', () => {
+    const { texte } = afficher(['CONTROLE'], { ...pv, statut: 'EN_ATTENTE_VISA_EXTERNE', actionsPossibles: [] });
+    expect(texte).not.toContain('Enregistrer un visa');
+    expect(texte).not.toContain('Rejeter');
   });
 });

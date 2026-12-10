@@ -155,10 +155,13 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(multipart("/api/documents/" + documentId + "/scan").file(pdf()).header("Authorization", c))
                 .andExpect(status().isUnprocessableEntity());
 
-        assertThat(lire("/api/documents/" + documentId, controle).path("actionsPossibles").toString()).contains("ENREGISTRER_VISA");
+        assertThat(lire("/api/documents/" + documentId, controle).path("actionsPossibles")).isEmpty();
         mvc.perform(multipart("/api/documents/" + documentId + "/visas").file(pdf()).param("typeVisa", "CBM").param("autorite", "CBM Dakar")
-                .param("reference", "V-1").param("dateVisa", LocalDate.now().toString()).header("Authorization", controle)).andExpect(status().isOk());
-        assertThat(lire("/api/documents/" + documentId, controle).path("actionsPossibles").toString()).doesNotContain("ENREGISTRER_VISA");
+                .param("reference", "V-1").param("dateVisa", LocalDate.now().toString()).header("Authorization", controle)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/documents/" + documentId + "/rejeter").contentType(MediaType.APPLICATION_JSON).content("{\"motif\":\"x\"}")
+                .header("Authorization", controle)).andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/documents/" + documentId + "/visas").file(pdf()).param("typeVisa", "CBM").param("autorite", "CBM Dakar")
+                .param("reference", "V-1").param("dateVisa", LocalDate.now().toString()).header("Authorization", c)).andExpect(status().isOk());
         mvc.perform(multipart("/api/documents/" + documentId + "/scan").file(pdf()).header("Authorization", c))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.statut").value("SCAN_IMPORTE"));
         mvc.perform(post("/api/documents/" + documentId + "/valider").header("Authorization", c)).andExpect(status().isForbidden());
