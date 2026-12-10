@@ -146,7 +146,9 @@ class ParcoursCompletIntegrationTest {
         assertThat(lire("/api/documents/" + documentId, c).path("qualitesSignables").toString()).contains("PRESIDENT_COMMISSION", "MEMBRE_COMMISSION");
         String[] roles = {"PRESIDENT_COMMISSION", "MEMBRE_COMMISSION", "MEMBRE_COMMISSION"};
         JsonNode d = null;
-        for (int i = 0; i < 3; i++) d = signer(c, roles[i], membres.get(i).path("acteurId").asLong());
+        String delegue = token("ordonnateur.delegue");
+        assertThat(lire("/api/documents/" + documentId, delegue).path("qualitesSignables").toString()).contains("PRESIDENT_COMMISSION");
+        for (int i = 0; i < 3; i++) d = signer(i == 0 ? delegue : c, roles[i], membres.get(i).path("acteurId").asLong());
         assertThat(d.path("statut").asText()).isEqualTo("SIGNE_COMMISSION");
 
         assertThat(send(post("/api/documents/" + documentId + "/transmettre"), c, null).path("statut").asText()).isEqualTo("EN_ATTENTE_VISA_EXTERNE");

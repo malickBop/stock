@@ -211,7 +211,7 @@ public class ReferentielSeeder implements ApplicationRunner {
         return t;
     }
 
-    /** Comptes de démonstration (un par rôle) et commission de démonstration de la structure principale. */
+    /** Comptes de démonstration (un par rôle) et commission de démonstration de la structure principale, présidée par l'ordonnateur délégué (même compte). */
     private void creerDemo(Map<String, Structure> ss, Exercice exercice, Map<FonctionActeur, Acteur> t) {
         Structure dage = ss.get("STR-001");
         Structure bfpa = ss.get("STR-005");
@@ -233,7 +233,7 @@ public class ReferentielSeeder implements ApplicationRunner {
         c.setReferenceDecision("Décision de démonstration n°001/" + exercice.getAnnee());
         c.setDateDecision(ReferentielService.aujourdHui().withDayOfYear(1));
         RoleCommission[] roles = {RoleCommission.PRESIDENT, RoleCommission.COMPTABLE_MATIERES, RoleCommission.PERSONNE_RESSOURCE};
-        Acteur[] membres = {acteur("Représentant de l'ordonnateur délégué DÉMO", null, null), t.get(FonctionActeur.COMPTABLE_PRINCIPAL),
+        Acteur[] membres = {t.get(FonctionActeur.ORDONNATEUR_DELEGUE), t.get(FonctionActeur.COMPTABLE_PRINCIPAL),
                 acteur("Personne ressource DÉMO", null, null)};
         for (int i = 0; i < 3; i++) {
             CommissionMembre m = new CommissionMembre();
@@ -242,7 +242,6 @@ public class ReferentielSeeder implements ApplicationRunner {
             m.setRoleCommission(roles[i]);
             m.setRang(i + 1);
             c.getMembres().add(m);
-            if (i == 0) utilisateur("commission", "Président de commission (DAGE)", dage, m.getActeur(), Role.MEMBRE_COMMISSION);
         }
         commissions.save(c);
     }

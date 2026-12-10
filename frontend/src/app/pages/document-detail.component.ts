@@ -140,9 +140,10 @@ export class DocumentDetailComponent {
   }
 
   signatureCommissionHorsCompte(d: DocumentReglementaire): boolean {
-    return d.statut === 'BROUILLON' && this.auth.a('MEMBRE_COMMISSION') && !this.auth.estComptable()
-      && !d.qualitesSignables.some(q => q.includes('COMMISSION'))
-      && d.exigences.some(x => !x.satisfaite && x.libelle.includes('de la commission'));
+    if (d.statut !== 'BROUILLON' || this.auth.estComptable() || d.qualitesSignables.some(q => q.includes('COMMISSION'))) return false;
+    const manquantes = d.exigences.filter(x => !x.satisfaite && x.libelle.includes('de la commission'));
+    if (this.auth.a('MEMBRE_COMMISSION')) return manquantes.length > 0;
+    return this.auth.a('ORDONNATEUR_DELEGUE', 'ORDONNATEUR_SECONDAIRE') && manquantes.some(x => x.libelle.includes('Président'));
   }
 
   action(a: string) {

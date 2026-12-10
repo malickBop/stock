@@ -113,7 +113,7 @@ public class RecensementService implements ImpactHandler {
 
     /** Saisie des quantités physiques constatées par la commission. */
     public RecensementDto saisirComptages(Long id, List<ComptageRequest> comptages) {
-        securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.MEMBRE_COMMISSION);
+        securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.MEMBRE_COMMISSION, Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
         Recensement r = recensement(id);
         if (r.getStatut() != StatutOperation.EN_COURS) {
             throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE, "Le recensement n'est plus modifiable");

@@ -67,7 +67,7 @@ import { ReferentielStore } from '../core/referentiel.store';
           @if (gestionCommission) { <button [class]="c.complete ? 'secondaire petit' : 'petit'" (click)="reconstituer(c)">{{ c.complete ? 'Modifier la composition' : 'Reconstituer avec 3 membres' }}</button> }</div>
       } @empty { <div class="vide">Aucune commission</div> }
       @if (gestionCommission) { <div class="carte" id="form-commission"><h3>Constituer la commission annuelle (3 membres : président, comptable des matières, personne ressource)</h3>
-        <div class="ligne"><label class="champ">Structure <select [(ngModel)]="c.structureId">@for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }}</option> }</select></label>
+        <div class="ligne"><label class="champ">Structure <select [(ngModel)]="c.structureId" (ngModelChange)="proposerPresident()">@for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }}</option> }</select></label>
           <label class="champ">Décision de nomination (PDF, JPEG, PNG) <input id="fichier-decision" type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="choisirDecision($event)"></label><label class="champ">Date <input type="date" [(ngModel)]="c.dateDecision"></label></div>
         <div class="ligne">@for (m of c.membres; track $index; let i = $index) {
           <label class="champ">{{ m.roleCommission | lib: rolesCommission }} <select [(ngModel)]="m.acteurId">@for (a of ref.acteurs(); track a.id) { <option [ngValue]="a.id">{{ a.nomComplet }}</option> }</select></label> }</div>
@@ -168,8 +168,16 @@ export class ReferentielsComponent {
   reconstituer(c: Commission) {
     this.c = { structureId: c.structureId, referenceDecision: c.referenceDecision ?? '', dateDecision: c.dateDecision ?? this.aujourdhui,
       membres: this.c.membres.map(m => ({ ...m, acteurId: c.membres.find(x => x.roleCommission === m.roleCommission)?.acteurId ?? null })) };
+    this.proposerPresident();
     this.oublierDecision();
     document.getElementById('form-commission')?.scrollIntoView({ behavior: 'smooth' });
+  }
+  /** La commission est présidée par l'ordonnateur délégué ou secondaire du service : même acteur, même compte. */
+  proposerPresident() {
+    const president = this.c.membres.find(m => m.roleCommission === 'PRESIDENT');
+    const ordonnateur = this.ref.acteurs().find(a => a.fonctions.some(f => f.actif && f.structureId === this.c.structureId
+      && (f.fonction === 'ORDONNATEUR_DELEGUE' || f.fonction === 'ORDONNATEUR_SECONDAIRE')));
+    if (president && ordonnateur) president.acteurId = ordonnateur.id;
   }
   /** Un scan choisi pour une commission ne doit jamais être joint à une autre. */
   private oublierDecision() {
