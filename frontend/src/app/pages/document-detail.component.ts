@@ -120,8 +120,7 @@ export class DocumentDetailComponent {
   /** Visas externes encore attendus (CBM en service central, CRF en service déconcentré, DGB, réceptionnaire…). */
   visasAttendus(d: DocumentReglementaire | null): string[] {
     const types = (d?.exigences ?? []).filter(x => x.libelle.startsWith('Visa externe ') && !x.satisfaite).flatMap(x => x.libelle.slice(13).split(' ou '));
-    const controleSeul = this.auth.a('CONTROLE') && !this.auth.estComptable() && !this.auth.estOrdonnateur();
-    return (types.length ? types : Object.keys(TYPES_VISA)).filter(t => !controleSeul || t !== 'RECEPTIONNAIRE');
+    return types.length ? types : Object.keys(TYPES_VISA);
   }
 
   /** Membres pouvant encore signer en cette qualité ; hors comptable, le signataire ne peut choisir que lui-même. */
