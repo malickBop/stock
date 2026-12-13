@@ -155,6 +155,7 @@ public class RepriseLecteurTest {
         Sheet s = wb.createSheet("Entrées");
         ligne(s, 0, "Code", "Désignation", "Quantité", "Prix unitaire");
         ligne(s, 1, "TOTAL-DE-001", "Chaise", 3, 25000);
+        ligne(s, 2, null, "Total pour 2024", 3, 25000);
         TableauDetecte t = RepriseLecteur.analyser(wb).get(0);
         assertThat(RepriseLecteur.lire(wb, t.tableau(), new ArrayList<>())).hasSize(1);
     }
