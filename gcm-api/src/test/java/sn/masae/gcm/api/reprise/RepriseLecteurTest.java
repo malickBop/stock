@@ -30,6 +30,7 @@ public class RepriseLecteurTest {
         ligne(e, 7, null, null, null, null, null, "Total Quartz 9000 (bidon 5 L)", 2, 15000, 30000, null);
         ligne(e, 8, "TOTAL", null, null, null, null, null, 327, null, 89790890, null);
         ligne(e, 9, null, null, null, null, null, "Total général 2022", 327, null, 89790890, null);
+        ligne(e, 10, null, null, null, null, null, "Total du mois de mars", 327, 1, 89790890, null);
         Sheet s = wb.createSheet("Sorties des immo");
         ligne(s, 0, "Sorties immobilisation");
         ligne(s, 1, "N° Bon de Sortie Définitif (BSD)", "Détenteur Final", "Observation /mouvement", "libellé du matériel en mouvement",

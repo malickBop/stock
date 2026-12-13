@@ -283,9 +283,9 @@ public final class RepriseLecteur {
         return !v.isEmpty() && v.equals(normaliser(texte(entete.getCell(c))));
     }
 
-    private static final Pattern TOTAL = Pattern.compile("(sous )?(total|totaux)( general| generale)?( des)?( entrees| sorties| acquisitions)?( [0-9 ]*)?");
+    private static final Pattern TOTAL = Pattern.compile("(sous )?(total|totaux)( general| generale)?( (du|de|des|de la|par|pour|au|aux) .*| entrees| sorties| acquisitions)?( [0-9 ]*)?");
 
-    /** Ligne de total (« TOTAL », « Total général 2022 »…), sans confondre un article dont le nom commence par « Total ». */
+    /** Ligne de total (« TOTAL », « Total général 2022 », « Total du mois »…), sans confondre un article dont le nom commence par « Total ». */
     private static boolean ligneTotal(Row row, Tableau t) {
         for (int c = t.premiereColonne(); c <= Math.min(t.premiereColonne() + 1, t.derniereColonne()); c++) {
             if (TOTAL.matcher(normaliser(texte(row.getCell(c)))).matches()) return true;
