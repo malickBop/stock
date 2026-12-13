@@ -314,16 +314,9 @@ Communiquez ensuite aux agents l'adresse `http://192.168.1.50`, leur identifiant
 
 ### A.10.4 Séance de test à plusieurs : limite des connexions
 
-Pour se protéger des essais de mots de passe, l'interface accepte au plus 10 tentatives de connexion par minute (avec 5 d'avance) **par adresse IP**. Sous Docker Desktop, toutes les connexions des agents arrivent avec la même adresse interne. Si plus de 5 agents se connectent dans la même minute, certains reçoivent une erreur 429 « Too Many Requests » et doivent réessayer une minute plus tard.
+La plateforme se protège des essais de mots de passe **compte par compte** : après 5 mots de passe erronés en 15 minutes, le compte concerné est bloqué 15 minutes et l'écran de connexion affiche « Trop d'échecs de connexion pour ce compte ». Les autres agents continuent de se connecter normalement, même s'ils passent tous par le même ordinateur hôte. Pour débloquer plus tôt un agent qui a oublié son mot de passe, l'administrateur lui en donne un nouveau (**Référentiels › Utilisateurs**) : le blocage est levé aussitôt. Un redémarrage de l'API lève aussi tous les blocages.
 
-Pour une séance de formation avec beaucoup d'agents, relâchez la limite avant le démarrage :
-
-1. Ouvrez `C:\GCM\stock\frontend\nginx.conf` avec le Bloc-notes.
-2. Sur la première ligne, remplacez `rate=10r/m` par `rate=120r/m`.
-3. Sur la ligne `limit_req zone=gcm_login burst=5 nodelay;`, remplacez `burst=5` par `burst=50`.
-4. Enregistrez puis reconstruisez l'interface : `docker compose up -d --build web`.
-
-Cette modification locale sera à reporter après chaque mise à jour (A.11.3) ; `git stash` puis `git stash pop` la mettent de côté pendant le `git pull`.
+L'interface limite aussi chaque adresse IP à 60 tentatives de connexion par minute (30 d'avance), contre les envois massifs. Sous Docker Desktop, tous les agents partagent la même adresse : cette limite ne gêne pas une séance de formation ordinaire, et aucune modification n'est nécessaire.
 
 ## A.11 Exploitation au quotidien
 
@@ -734,17 +727,7 @@ Si le reverse proxy ou pare-feu applicatif de SENUM termine le HTTPS et transmet
 
 ### B.7.3 Limite des tentatives de connexion derrière un reverse proxy
 
-Derrière un reverse proxy, l'interface voit toutes les connexions avec l'adresse du proxy. La limite de 10 tentatives de connexion par minute (voir A.10.4) s'applique alors à l'ensemble des agents, au lieu de chaque poste. Pour retrouver l'adresse réelle de chaque agent, ajoutez au début du bloc `server {` de `/opt/gcm/frontend/nginx.conf` :
-
-```nginx
-  set_real_ip_from 10.0.0.0/8;
-  set_real_ip_from 172.16.0.0/12;
-  set_real_ip_from 192.168.0.0/16;
-  real_ip_header X-Forwarded-For;
-  real_ip_recursive on;
-```
-
-puis reconstruisez l'interface : `gcm up -d --build web`. Dans le cas 2, ajoutez aussi l'adresse du reverse proxy de SENUM si elle n'est pas dans ces plages.
+Aucune modification n'est nécessaire. Le blocage après 5 échecs vise le compte et non l'adresse IP (voir A.10.4). L'interface retrouve l'adresse réelle de chaque agent dans l'en-tête `X-Forwarded-For` envoyé par le nginx du serveur (cas 1) ou par un reverse proxy SENUM d'adresse privée (cas 2). Si le reverse proxy de SENUM a une adresse publique, tous les agents partagent la limite de 60 tentatives par minute, ce qui reste suffisant en usage normal.
 
 ## B.8 Mise en service
 
@@ -828,7 +811,7 @@ gcm up -d --build
 gcm logs -f api
 ```
 
-Les migrations de la base s'appliquent automatiquement. Si vous avez modifié `frontend/nginx.conf` (B.7.3), faites `git stash` avant `git pull` et `git stash pop` après.
+Les migrations de la base s'appliquent automatiquement.
 
 **Mises à jour du système** : les correctifs de sécurité s'installent automatiquement. Une fois par mois, faites `sudo apt update && sudo apt full-upgrade -y`, puis `sudo reboot` si le fichier `/var/run/reboot-required` existe. Les conteneurs redémarrent seuls avec le serveur.
 
@@ -867,7 +850,7 @@ Docker Engine, nginx et certbot s'installent depuis les miroirs Ubuntu et Docker
 | Page blanche ou ancienne interface après mise à jour | Recharger avec Ctrl + F5 ; vérifier que `--build` a bien été utilisé |
 | 502 Bad Gateway | Conteneur `web` arrêté (`gcm ps`) ou mauvais port dans la configuration nginx |
 | 413 Request Entity Too Large à l'import d'un scan | `client_max_body_size 25m;` manquant dans nginx ou dans le reverse proxy de SENUM |
-| 429 Too Many Requests à la connexion | Limite des tentatives de connexion : voir A.10.4 ou B.7.3 |
+| « Trop d'échecs de connexion pour ce compte » ou « Trop de tentatives » | Compte bloqué 15 minutes après 5 échecs, ou plus de 60 connexions par minute depuis une même adresse : voir A.10.4 |
 | Tous les utilisateurs déconnectés | `GCM_JWT_SECRET` modifié ou session expirée (4 h en production) : se reconnecter |
 | Plateforme vide après une manipulation | `COMPOSE_PROJECT_NAME` modifié ou dossier renommé : remettre la valeur d'origine ; les volumes `gcm_pgdata` et `gcm_ged` sont toujours là (`docker volume ls`) |
 | Certificat expiré | `sudo certbot renew` puis `sudo systemctl reload nginx` |
