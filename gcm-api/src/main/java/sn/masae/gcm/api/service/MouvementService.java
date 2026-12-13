@@ -391,8 +391,8 @@ public class MouvementService implements ImpactHandler {
         if (r.detenteurDestinationId() != null) m.setDetenteurDestination(acteurs.acteur(r.detenteurDestinationId()));
         switch (r.typeMouvement()) {
             case SORTIE_PROVISOIRE -> {
-                if (r.dateRetourPrevue() == null || !r.dateRetourPrevue().isAfter(r.dateMouvement())) {
-                    throw new BusinessException(ErrorCode.VALIDATION, "Une sortie provisoire exige une date de retour prévue postérieure à la sortie");
+                if (r.dateRetourPrevue() != null && !r.dateRetourPrevue().isAfter(r.dateMouvement())) {
+                    throw new BusinessException(ErrorCode.VALIDATION, "La date de retour prévue doit être postérieure à la sortie");
                 }
                 if (r.receptionnaire() == null || r.receptionnaire().isBlank()) {
                     throw new BusinessException(ErrorCode.VALIDATION, "Le réceptionnaire de la sortie provisoire est obligatoire");

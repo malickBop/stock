@@ -32,7 +32,7 @@ import { ReferentielStore } from '../core/referentiel.store';
     <tbody>@for (s of sorties(); track s.id) { <tr>
       <td><a [routerLink]="['/mouvements', s.id]">{{ s.numero }}</a></td><td>{{ s.structureCode }}</td><td>{{ s.sousType | lib: sousTypes }}</td>
       <td>{{ s.receptionnaire }}</td><td>{{ s.dateMouvement | dateFr }}</td>
-      <td>{{ s.dateRetourPrevue | dateFr }}@if (s.joursRetard) { <br><small class="retard">{{ s.joursRetard }} j de retard</small> }</td>
+      <td>{{ s.dateRetourPrevue ? (s.dateRetourPrevue | dateFr) : 'Non fixée' }}@if (s.joursRetard) { <br><small class="retard">{{ s.joursRetard }} j de retard</small> }</td>
       <td>@for (l of s.lignes; track l.bienId) { <div>{{ l.numeroInventaire }} — {{ l.designation }} :
         {{ l.qteSortie | qte }} / {{ l.qteRetournee | qte }} / <strong>{{ l.reste | qte }}</strong></div> }</td>
       <td class="num">{{ s.montantTotal | fcfa }}</td>
