@@ -442,7 +442,15 @@ Cette variante gratuite remplace les étapes A.6.2 et A.10.1.
    ```powershell
    Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Allow
    ```
-5. Pour que la plateforme redémarre avec Windows, créez une tâche planifiée « À l'ouverture de session » qui exécute `wsl -d Ubuntu-24.04 --exec true`.
+5. Pour que la plateforme démarre avec Windows et reste en service, Ubuntu doit garder un processus actif : sinon WSL s'arrête après quelques secondes d'inactivité, Docker compris. Créez cette tâche planifiée (PowerShell en administrateur, session du compte qui ouvre Windows sur l'ordinateur hôte) :
+   ```powershell
+   $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-WindowStyle Hidden -Command wsl.exe -d Ubuntu-24.04 --exec sleep infinity"
+   $declencheur = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+   $reglages = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+   Register-ScheduledTask -TaskName "GCM MASAE - WSL" -Action $action -Trigger $declencheur -Settings $reglages
+   Start-ScheduledTask -TaskName "GCM MASAE - WSL"
+   ```
+   Vérifiez avec `wsl -l -v` : Ubuntu-24.04 doit rester à l'état `Running`. Comme pour Docker Desktop, une session Windows doit rester ouverte sur l'ordinateur hôte (verrouillée si besoin).
 
 ---
 
