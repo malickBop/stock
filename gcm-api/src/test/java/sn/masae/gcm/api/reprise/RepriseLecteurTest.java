@@ -150,6 +150,16 @@ public class RepriseLecteurTest {
     }
 
     @Test
+    void unCodeInventaireCommencantParTotalNEstPasUnTotal() {
+        Workbook wb = new XSSFWorkbook();
+        Sheet s = wb.createSheet("Entrées");
+        ligne(s, 0, "Code", "Désignation", "Quantité", "Prix unitaire");
+        ligne(s, 1, "TOTAL-DE-001", "Chaise", 3, 25000);
+        TableauDetecte t = RepriseLecteur.analyser(wb).get(0);
+        assertThat(RepriseLecteur.lire(wb, t.tableau(), new ArrayList<>())).hasSize(1);
+    }
+
+    @Test
     void litLeResultatDesFormules() {
         Workbook wb = new XSSFWorkbook();
         Sheet s = wb.createSheet("Entrées");
