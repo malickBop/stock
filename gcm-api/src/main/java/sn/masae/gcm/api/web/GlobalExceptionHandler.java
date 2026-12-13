@@ -29,6 +29,7 @@ public class GlobalExceptionHandler {
         HttpStatus status = switch (e.getCode()) {
             case RESSOURCE_INTROUVABLE -> HttpStatus.NOT_FOUND;
             case ACCES_REFUSE -> HttpStatus.FORBIDDEN;
+            case TROP_DE_TENTATIVES -> HttpStatus.TOO_MANY_REQUESTS;
             case CONFLIT -> HttpStatus.CONFLICT;
             case VALIDATION -> HttpStatus.BAD_REQUEST;
             default -> HttpStatus.UNPROCESSABLE_ENTITY;
