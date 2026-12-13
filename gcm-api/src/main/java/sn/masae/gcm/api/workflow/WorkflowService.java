@@ -200,10 +200,11 @@ public class WorkflowService {
     private List<String> actionsPossibles(DocumentReglementaire d, UtilisateurCourant u, List<RoleSignature> qualites) {
         List<String> a = new ArrayList<>();
         boolean gestionnaire = gestionnaire(u);
+        boolean comptable = u.estComptable() || u.a(Role.ADMIN);
         switch (d.getStatut()) {
             case BROUILLON -> { if (!qualites.isEmpty()) a.add("SIGNER"); }
-            case SIGNE_COMMISSION -> { if (gestionnaire) a.add("TRANSMETTRE"); }
-            case EN_ATTENTE_VISA_EXTERNE -> { if (gestionnaire) { a.add("ENREGISTRER_VISA"); a.add("IMPORTER_SCAN"); } }
+            case SIGNE_COMMISSION -> { if (comptable) a.add("TRANSMETTRE"); }
+            case EN_ATTENTE_VISA_EXTERNE -> { if (comptable) { a.add("ENREGISTRER_VISA"); a.add("IMPORTER_SCAN"); } }
             case SCAN_IMPORTE -> { if (u.a(Role.ADMIN) || u.roles().stream().anyMatch(Circuits.pour(d).validateurs()::contains)) a.add("VALIDER"); }
             case VALIDATION_FINALE -> { if (gestionnaire) a.add("ARCHIVER"); }
             case REJETE -> { if (u.estComptable() || u.a(Role.ADMIN)) a.add("REPRENDRE"); }
@@ -340,8 +341,7 @@ public class WorkflowService {
         DocumentReglementaire d = document(id);
         exigerStatut(d, SIGNE_COMMISSION);
         verifierExercice(d);
-        securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE, Role.ORDONNATEUR_PRINCIPAL,
-                Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
+        securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE);
         changer(d, EN_ATTENTE_VISA_EXTERNE, "TRANSMISSION_VISA", "Document imprimé et transmis pour visa/signature physique");
         return dto(d);
     }
@@ -351,8 +351,7 @@ public class WorkflowService {
         DocumentReglementaire d = document(id);
         exigerStatut(d, EN_ATTENTE_VISA_EXTERNE);
         verifierExercice(d);
-        securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE, Role.ORDONNATEUR_PRINCIPAL,
-                Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
+        securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE);
         if (Circuits.visasExternes(d).stream().noneMatch(g -> g.contains(type))) {
             throw new BusinessException(ErrorCode.WORKFLOW_TRANSITION_INVALIDE, "Le visa " + type + " n'est pas prévu pour le modèle " + d.getModele()
                     + " dans un service " + (d.getStructure().getTypeService() == sn.masae.gcm.domain.enums.TypeService.DECONCENTRE ? "déconcentré (visa CRF)" : "central (visa CBM)"));
@@ -382,8 +381,7 @@ public class WorkflowService {
         DocumentReglementaire d = document(id);
         exigerStatut(d, EN_ATTENTE_VISA_EXTERNE);
         verifierExercice(d);
-        securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE, Role.ORDONNATEUR_PRINCIPAL,
-                Role.ORDONNATEUR_DELEGUE, Role.ORDONNATEUR_SECONDAIRE);
+        securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE);
         List<String> manquants = Circuits.visasExternes(d).stream().filter(g -> !visaPresent(d, g))
                 .map(g -> "Visa " + String.join(" ou ", g.stream().map(Enum::name).sorted().toList())).toList();
         if (!manquants.isEmpty()) {

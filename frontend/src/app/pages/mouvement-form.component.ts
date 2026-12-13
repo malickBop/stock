@@ -42,11 +42,11 @@ import { ReferentielStore } from '../core/referentiel.store';
           <label class="champ">Nom du réceptionnaire <input name="rcd" [(ngModel)]="receptionnaire" [required]="sousType !== 'TRANSFERT_EMIS'"></label> }
         @if (o.type === 'SORTIE_PROVISOIRE') {
           <label class="champ">Réceptionnaire <input name="rc" [(ngModel)]="receptionnaire"></label>
-          <label class="champ">Retour prévu le <input type="date" name="rp" [(ngModel)]="dateRetourPrevue"></label> }
+          <label class="champ">Retour prévu le (facultatif) <input type="date" name="rp" [(ngModel)]="dateRetourPrevue"></label> }
         @if (o.type === 'RETOUR') {
           <label class="champ espace">Sortie provisoire d'origine <select name="mo" [(ngModel)]="mouvementOrigineId" (ngModelChange)="choisirOrigine()" required>
             <option [ngValue]="null">— choisir —</option>
-            @for (s of sortiesOuvertes(); track s.id) { <option [ngValue]="s.id">{{ s.numero }} — {{ s.structureCode }} — {{ s.receptionnaire }} (retour prévu le {{ s.dateRetourPrevue | dateFr }})</option> }
+            @for (s of sortiesOuvertes(); track s.id) { <option [ngValue]="s.id">{{ s.numero }} — {{ s.structureCode }} — {{ s.receptionnaire }} @if (s.dateRetourPrevue) { (retour prévu le {{ s.dateRetourPrevue | dateFr }}) }</option> }
           </select></label> }
       </div></fieldset>
       <h3>Désignation des matières</h3>

@@ -236,18 +236,25 @@ class ParcoursCompletIntegrationTest {
     void sortieProvisoireRetoursPartielsEtSolde() throws Exception {
         String c = token("comptable");
         String o = token("ordonnateur");
+        String delegue = token("ordonnateur.delegue");
         long bien = lire("/api/biens?structureId=1", c).get(0).path("id").asLong();
         JsonNode sp = send(post("/api/mouvements"), c, """
                 {"structureId":1,"typeMouvement":"SORTIE_PROVISOIRE","sousType":"LOCATION","dateMouvement":"%s","receptionnaire":"Atelier SA",
-                 "dateRetourPrevue":"%s","lignes":[{"bienId":%d,"quantite":3}]}""".formatted(LocalDate.now(), LocalDate.now().plusDays(30), bien));
+                 "lignes":[{"bienId":%d,"quantite":3}]}""".formatted(LocalDate.now(), bien));
+        assertThat(sp.hasNonNull("dateRetourPrevue")).isFalse();
         String doc = "/api/documents/" + sp.path("documentId").asLong();
         send(post(doc + "/signatures"), c, "{\"roleSignature\":\"COMPTABLE\"}");
         send(post(doc + "/signatures"), o, "{\"roleSignature\":\"ORDONNATEUR\"}");
+        assertThat(lire(doc, delegue).path("actionsPossibles").toString()).doesNotContain("TRANSMETTRE");
+        mvc.perform(post(doc + "/transmettre").header("Authorization", delegue)).andExpect(status().isForbidden());
         send(post(doc + "/transmettre"), c, null);
+        assertThat(lire(doc, delegue).path("actionsPossibles").toString()).doesNotContain("ENREGISTRER_VISA").doesNotContain("IMPORTER_SCAN");
+        mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", delegue)).andExpect(status().isForbidden());
         mvc.perform(multipart(doc + "/visas").file(pdf()).param("typeVisa", "RECEPTIONNAIRE").param("autorite", "Atelier SA")
                 .param("dateVisa", LocalDate.now().toString()).header("Authorization", c)).andExpect(status().isOk());
         mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
-        send(post(doc + "/valider"), c, null);
+        mvc.perform(post(doc + "/valider").header("Authorization", c)).andExpect(status().isForbidden());
+        send(post(doc + "/valider"), delegue, null);
 
         JsonNode suivi = lire("/api/sorties-provisoires?structureId=1", c).get(0);
         assertThat(suivi.path("etat").asText()).isEqualTo("EN_COURS");

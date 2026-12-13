@@ -44,7 +44,7 @@ export interface LigneSuivi {
 }
 export interface SortieProvisoire {
   id: number; numero: string; structureId: number; structureCode: string; sousType: string; receptionnaire: string; dateMouvement: string;
-  dateRetourPrevue: string; joursRetard: number; etat: string; montantTotal: number; retourEnAttenteId?: number; lignes: LigneSuivi[];
+  dateRetourPrevue?: string; joursRetard: number; etat: string; montantTotal: number; retourEnAttenteId?: number; lignes: LigneSuivi[];
 }
 export interface Signature { id: number; roleSignature: string; acteurId?: number; signataireNom: string; dateSignature: string; }
 export interface Visa { id: number; typeVisa: string; autorite?: string; referenceVisa?: string; dateVisa: string; pieceJointeId?: number; }
