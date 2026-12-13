@@ -167,7 +167,7 @@ export class ReprisesComponent {
   invalider() { this.apercu.set(null); }
 
   private config() {
-    const tableaux = (this.reprise()?.tableaux ?? []).map((t: TableauDetecte) => ({
+    const tableaux = (this.reprise()?.tableaux ?? []).filter((t: TableauDetecte) => t.tableau.nature !== 'IGNORER').map((t: TableauDetecte) => ({
       ...t.tableau, colonnes: Object.fromEntries(Object.entries(t.tableau.colonnes).filter(([, v]) => v !== null && v !== undefined))
     }));
     const comptes = Object.fromEntries(Object.entries(this.comptes).filter(([, v]) => v !== null));
