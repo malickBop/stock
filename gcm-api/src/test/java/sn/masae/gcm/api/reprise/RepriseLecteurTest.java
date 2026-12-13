@@ -122,6 +122,21 @@ public class RepriseLecteurTest {
     }
 
     @Test
+    void litLeResultatDesFormules() {
+        Workbook wb = new XSSFWorkbook();
+        Sheet s = wb.createSheet("Entrées");
+        ligne(s, 0, "Désignation", "Immatriculation", "Quantité", "PU");
+        ligne(s, 1, "Véhicule", null, 1, 100);
+        ligne(s, 2, "Véhicule", null, 1, 100);
+        s.getRow(1).createCell(1).setCellFormula("\"AD \"&\"7431\"");
+        s.getRow(2).createCell(1).setCellFormula("\"AD \"&\"7432\"");
+        wb.getCreationHelper().createFormulaEvaluator().evaluateAll();
+        TableauDetecte t = RepriseLecteur.analyser(wb).get(0);
+        List<LigneLue> lignes = RepriseLecteur.lire(wb, t.tableau(), new ArrayList<>());
+        assertThat(lignes).extracting(LigneLue::identifiant).containsExactly("AD 7431", "AD 7432");
+    }
+
+    @Test
     void imputeLaSortieSurLeBienDeMemeIdentifiant() {
         List<LigneLue> lignes = List.of(
                 new LigneLue("E", 2, Nature.ENTREES, "BE1", null, "Véhicule L200", BigDecimal.ONE, BigDecimal.TEN, null, null, null, "AD 7431"),

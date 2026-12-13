@@ -338,9 +338,19 @@ public final class RepriseLecteur {
         }
     }
 
+    /** Valeur affichée ; pour une formule, le dernier résultat enregistré par Excel (le classeur n'est pas recalculé). */
     private static String texte(Cell c) {
         if (c == null) return "";
         try {
+            if (c.getCellType() == CellType.FORMULA) {
+                return switch (c.getCachedFormulaResultType()) {
+                    case NUMERIC -> FORMAT.formatRawCellContents(c.getNumericCellValue(), c.getCellStyle().getDataFormat(),
+                            c.getCellStyle().getDataFormatString());
+                    case STRING -> c.getStringCellValue();
+                    case BOOLEAN -> String.valueOf(c.getBooleanCellValue());
+                    default -> "";
+                };
+            }
             return FORMAT.formatCellValue(c);
         } catch (RuntimeException e) {
             return c.toString();
