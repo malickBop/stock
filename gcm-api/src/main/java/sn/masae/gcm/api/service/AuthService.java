@@ -61,13 +61,9 @@ public class AuthService {
 
     public LoginResponse login(LoginRequest r) {
         String login = r.login().trim().toLowerCase();
-        protection.verifier(login);
-        Utilisateur u = utilisateurs.findByLogin(login)
-                .filter(Utilisateur::isActif)
-                .filter(x -> encoder.matches(r.motDePasse(), x.getMotDePasse()))
-                .orElse(null);
-        if (u == null) {
-            protection.echec(login);
+        Utilisateur u = utilisateurs.findByLogin(login).orElse(null);
+        if (u != null) protection.tentative(login);
+        if (u == null || !u.isActif() || !encoder.matches(r.motDePasse(), u.getMotDePasse())) {
             throw new AccessDeniedBusinessException("Identifiant ou mot de passe incorrect");
         }
         protection.succes(login);
