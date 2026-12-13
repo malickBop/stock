@@ -15,3 +15,5 @@ databaseChangeLog:
       file: db/changelog/sql/007-commission-trois-membres.sql
   - include:
       file: db/changelog/sql/008-commission-decision.sql
+  - include:
+      file: db/changelog/sql/009-retour-prevu-facultatif.sql
