@@ -384,20 +384,23 @@ schtasks /Create /SC DAILY /ST 13:00 /TN "GCM MASAE sauvegarde" /RU "NOM_DU_COMP
 
 Copiez régulièrement le dossier `C:\GCM\sauvegardes` sur un disque externe ou un partage réseau : une sauvegarde laissée sur le même disque est perdue avec lui.
 
-**Restauration** (remplace toutes les données actuelles par celles de la sauvegarde) :
+**Restauration** (remplace toutes les données actuelles par celles de la sauvegarde). La sauvegarde est d'abord restaurée dans une base temporaire `gcm_restaure` ; la base actuelle n'est supprimée que si cette restauration a réussi. De même, l'archive de la GED est d'abord décompressée à part :
 
 ```powershell
 cd C:\GCM\stock
 docker compose stop api web
 $db = (docker compose ps -q db).Trim()
 docker cp "C:\GCM\sauvegardes\gcm-base-AAAAMMJJ-HHMMSS.dump" "${db}:/tmp/restaure.dump"
-docker exec $db dropdb -U gcm gcm
-docker exec $db createdb -U gcm gcm
-docker exec $db pg_restore -U gcm -d gcm /tmp/restaure.dump
+docker exec $db sh -c 'set -e; U=$POSTGRES_USER; B=$POSTGRES_DB; dropdb -U $U --if-exists gcm_restaure; createdb -U $U gcm_restaure; pg_restore -U $U -d gcm_restaure --exit-on-error /tmp/restaure.dump; dropdb -U $U $B; echo ALTER DATABASE gcm_restaure RENAME TO $B | psql -U $U -d postgres; rm /tmp/restaure.dump; echo BASE RESTAUREE'
+```
+
+Ne continuez que si le message `BASE RESTAUREE` s'affiche. En cas d'erreur, la base actuelle est intacte : relancez simplement `docker compose start api web`.
+
+```powershell
 docker compose start api
 $api = (docker compose ps -q api).Trim()
 docker cp "C:\GCM\sauvegardes\gcm-ged-AAAAMMJJ-HHMMSS.tar.gz" "${api}:/tmp/ged.tar.gz"
-docker exec $api sh -c 'rm -rf /data/ged/* && tar -C /data -xzf /tmp/ged.tar.gz && rm /tmp/ged.tar.gz'
+docker exec $api sh -c 'set -e; rm -rf /tmp/ged-restaure; mkdir /tmp/ged-restaure; tar -C /tmp/ged-restaure -xzf /tmp/ged.tar.gz; test -d /tmp/ged-restaure/ged; find /data/ged -mindepth 1 -delete; cp -a /tmp/ged-restaure/ged/. /data/ged/; rm -rf /tmp/ged-restaure /tmp/ged.tar.gz; echo GED RESTAUREE'
 docker compose start web
 ```
 
@@ -776,17 +779,21 @@ Ajoutez la ligne :
 
 (après avoir installé la clé SSH du compte `admingcm` sur `serveur-sauvegarde`).
 
-**Restauration** (remplace toutes les données actuelles) :
+**Restauration** (remplace toutes les données actuelles). Comme en A.11.2, la base actuelle n'est supprimée qu'après la restauration réussie de la sauvegarde dans une base temporaire, et l'archive de la GED est décompressée à part avant de remplacer les fichiers :
 
 ```bash
 cd /opt/gcm
 gcm stop api web
 gcm cp /srv/gcmdata/sauvegardes/gcm-base-AAAAMMJJ-HHMMSS.dump db:/tmp/restaure.dump
-gcm exec db dropdb -U gcm gcm
-gcm exec db createdb -U gcm gcm
-gcm exec db pg_restore -U gcm -d gcm /tmp/restaure.dump
+gcm exec db sh -c 'set -e; U=$POSTGRES_USER; B=$POSTGRES_DB; dropdb -U $U --if-exists gcm_restaure; createdb -U $U gcm_restaure; pg_restore -U $U -d gcm_restaure --exit-on-error /tmp/restaure.dump; dropdb -U $U $B; echo ALTER DATABASE gcm_restaure RENAME TO $B | psql -U $U -d postgres; rm /tmp/restaure.dump; echo BASE RESTAUREE'
+```
+
+Ne continuez que si `BASE RESTAUREE` s'affiche ; sinon la base actuelle est intacte et `gcm start api web` remet la plateforme en service.
+
+```bash
 gcm start api
-gcm exec -T api sh -c 'rm -rf /data/ged/* && tar -C /data -xzf -' < /srv/gcmdata/sauvegardes/gcm-ged-AAAAMMJJ-HHMMSS.tar.gz
+gcm cp /srv/gcmdata/sauvegardes/gcm-ged-AAAAMMJJ-HHMMSS.tar.gz api:/tmp/ged.tar.gz
+gcm exec api sh -c 'set -e; rm -rf /tmp/ged-restaure; mkdir /tmp/ged-restaure; tar -C /tmp/ged-restaure -xzf /tmp/ged.tar.gz; test -d /tmp/ged-restaure/ged; find /data/ged -mindepth 1 -delete; cp -a /tmp/ged-restaure/ged/. /data/ged/; rm -rf /tmp/ged-restaure /tmp/ged.tar.gz; echo GED RESTAUREE'
 gcm start web
 ```
 
