@@ -149,6 +149,15 @@ public class RepriseLecteurTest {
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("AD 7431", 1), org.assertj.core.groups.Tuple.tuple("AD 7432", 0));
     }
 
+    @Test
+    void unIdentifiantVideNeRapprochePasDeuxBiens() {
+        List<LigneLue> lignes = List.of(
+                new LigneLue("E", 2, Nature.ENTREES, "BE1", null, "Imprimante", BigDecimal.ONE, BigDecimal.TEN, null, null, null, "-"),
+                new LigneLue("S", 2, Nature.SORTIES, "BSD1", null, "Moto Yamaha", BigDecimal.ONE, BigDecimal.ONE, null, null, null, "—"));
+        Consolidation c = RepriseLecteur.consolider(lignes);
+        assertThat(c.articles().get(0).reste().intValue()).isEqualTo(1);
+    }
+
     private static BigDecimal reste(Consolidation c, String designation) {
         return c.articles().stream().filter(a -> a.designation().equals(designation)).findFirst().orElseThrow().reste();
     }
