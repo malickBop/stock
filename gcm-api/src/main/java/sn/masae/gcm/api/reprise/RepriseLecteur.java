@@ -75,6 +75,7 @@ public final class RepriseLecteur {
 
     private static final DataFormatter FORMAT = new DataFormatter(Locale.FRANCE);
     private static final int LIGNES_EXPLOREES = 20;
+    private static final int MAX_COLONNE = 16383;
     private static final Pattern DATE_TEXTE = Pattern.compile("(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})");
 
     private RepriseLecteur() {
@@ -214,7 +215,10 @@ public final class RepriseLecteur {
      * (lignes de suite d'un même bon) ; les lignes de total et les lignes sans désignation ni quantité sont ignorées.
      */
     public static List<LigneLue> lire(Workbook wb, Tableau t, List<Anomalie> anomalies) {
-        Sheet sh = wb.getSheet(t.feuille());
+        Sheet sh = t.feuille() == null ? null : wb.getSheet(t.feuille());
+        if (t.premiereColonne() < 0 || t.derniereColonne() < t.premiereColonne() || t.derniereColonne() > MAX_COLONNE) {
+            throw new IllegalArgumentException("Plage de colonnes invalide pour la feuille " + t.feuille());
+        }
         if (sh == null) {
             anomalies.add(new Anomalie(t.feuille(), null, "Feuille introuvable dans le classeur"));
             return List.of();
@@ -287,7 +291,7 @@ public final class RepriseLecteur {
     }
 
     private static boolean vide(Row row, int debut, int fin) {
-        for (int c = debut; c <= fin; c++) {
+        for (int c = Math.max(debut, 0); c <= Math.min(fin, row.getLastCellNum()); c++) {
             if (!texte(row.getCell(c)).isBlank()) return false;
         }
         return true;

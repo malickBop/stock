@@ -2,6 +2,7 @@ package sn.masae.gcm.api.dto;
 
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import sn.masae.gcm.api.reprise.RepriseLecteur;
 import sn.masae.gcm.domain.entity.RepriseEtat;
 
@@ -28,7 +29,7 @@ public final class RepriseDtos {
     }
 
     /** Paramètres de lecture choisis à l'écran ; {@code comptes} associe la clé d'un article au compte retenu. */
-    public record RepriseConfig(@NotNull LocalDate dateReprise, @NotEmpty List<RepriseLecteur.Tableau> tableaux, Map<String, Long> comptes) {
+    public record RepriseConfig(@NotNull LocalDate dateReprise, @NotEmpty @Size(max = 50) List<RepriseLecteur.Tableau> tableaux, Map<String, Long> comptes) {
     }
 
     public record ArticleDto(String cle, String designation, String identifiant, BigDecimal prixUnitaire, BigDecimal quantiteEntree,
