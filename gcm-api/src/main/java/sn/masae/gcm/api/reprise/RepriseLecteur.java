@@ -87,15 +87,19 @@ public final class RepriseLecteur {
     public static List<TableauDetecte> analyser(Workbook wb) {
         List<TableauDetecte> res = new ArrayList<>();
         for (Sheet sh : wb) {
+            List<TableauDetecte> repli = List.of();
             for (int r = sh.getFirstRowNum(); r <= Math.min(sh.getLastRowNum(), sh.getFirstRowNum() + LIGNES_EXPLOREES); r++) {
                 Row row = sh.getRow(r);
                 if (row == null) continue;
                 List<int[]> blocs = blocs(row);
                 List<TableauDetecte> trouves = new ArrayList<>();
+                boolean complet = false;
                 for (int[] b : blocs) {
                     Map<Champ, Integer> cols = detecterColonnes(row, b[0], b[1]);
                     boolean minimal = cols.containsKey(Champ.DESIGNATION) && cols.containsKey(Champ.QUANTITE);
-                    if (minimal || cols.size() >= 3 && (cols.containsKey(Champ.QUANTITE) || cols.containsKey(Champ.MONTANT))) {
+                    boolean riche = cols.size() >= 3 && (cols.containsKey(Champ.QUANTITE) || cols.containsKey(Champ.MONTANT));
+                    complet |= riche;
+                    if (minimal || riche) {
                         String titre = titre(sh, r, b[0]);
                         Nature nature = nature(sh.getSheetName() + " " + titre);
                         Tableau t = new Tableau(sh.getSheetName(), nature, r + 1, b[0], b[1], cols,
@@ -103,11 +107,14 @@ public final class RepriseLecteur {
                         trouves.add(detecte(sh, t, titre));
                     }
                 }
-                if (!trouves.isEmpty()) {
-                    res.addAll(trouves);
+                // Un tableau Désignation / Quantité seul peut être un récapitulatif placé au-dessus du tableau détaillé.
+                if (complet) {
+                    repli = trouves;
                     break;
                 }
+                if (repli.isEmpty()) repli = trouves;
             }
+            res.addAll(repli);
         }
         return res;
     }

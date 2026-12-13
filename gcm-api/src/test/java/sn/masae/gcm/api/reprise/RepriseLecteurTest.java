@@ -125,6 +125,20 @@ public class RepriseLecteurTest {
     }
 
     @Test
+    void preferLeTableauDetailleAuRecapitulatifPlaceAuDessus() {
+        Workbook wb = new XSSFWorkbook();
+        Sheet s = wb.createSheet("Entrées 2024");
+        ligne(s, 0, "Désignation", "Quantité");
+        ligne(s, 1, "Chaises", 3);
+        ligne(s, 3, "Désignation", "Quantité", "Prix unitaire", "Date");
+        ligne(s, 4, "Chaise", 3, 25000, "12/01/2024");
+        List<TableauDetecte> t = RepriseLecteur.analyser(wb);
+        assertThat(t).hasSize(1);
+        assertThat(t.get(0).tableau().ligneEntete()).isEqualTo(4);
+        assertThat(t.get(0).tableau().colonnes()).containsKey(Champ.PRIX_UNITAIRE);
+    }
+
+    @Test
     void litLeResultatDesFormules() {
         Workbook wb = new XSSFWorkbook();
         Sheet s = wb.createSheet("Entrées");
