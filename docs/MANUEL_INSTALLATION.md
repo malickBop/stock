@@ -310,6 +310,8 @@ L'administrateur peut créer d'autres comptes pour les agents (**Référentiels 
 
 Communiquez ensuite aux agents l'adresse `http://192.168.1.50`, leur identifiant et leur mot de passe. Navigateurs conseillés : Chrome, Edge ou Firefox récents.
 
+> **Sécurité du réseau local** : l'accès par `http://` n'est pas chiffré. Une personne capable d'observer le trafic du réseau peut lire les mots de passe et les jetons de session. Réservez donc cette installation aux tests, sur le réseau interne du ministère, avec des données fictives. Donnez aux agents des mots de passe de test qui ne servent nulle part ailleurs, et ne réutilisez jamais ces mots de passe en production (partie B, accessible uniquement en HTTPS).
+
 ### A.10.4 Séance de test à plusieurs : limite des connexions
 
 Pour se protéger des essais de mots de passe, l'interface accepte au plus 10 tentatives de connexion par minute (avec 5 d'avance) **par adresse IP**. Sous Docker Desktop, toutes les connexions des agents arrivent avec la même adresse interne. Si plus de 5 agents se connectent dans la même minute, certains reçoivent une erreur 429 « Too Many Requests » et doivent réessayer une minute plus tard.
