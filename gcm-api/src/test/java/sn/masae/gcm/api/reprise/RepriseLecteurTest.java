@@ -110,6 +110,17 @@ public class RepriseLecteurTest {
         assertThat(RepriseLecteur.proposerCompte("Réfrigérateur 300L", comptes)).isNull();
     }
 
+    @Test
+    void imputeLaSortieSurLeBienDeMemeIdentifiant() {
+        List<LigneLue> lignes = List.of(
+                new LigneLue("E", 2, Nature.ENTREES, "BE1", null, "Véhicule L200", BigDecimal.ONE, BigDecimal.TEN, null, null, null, "AD 7431"),
+                new LigneLue("E", 3, Nature.ENTREES, "BE1", null, "Véhicule L200", BigDecimal.ONE, BigDecimal.TEN, null, null, null, "AD 7432"),
+                new LigneLue("S", 2, Nature.SORTIES, "BSD1", null, "Véhicule L200", BigDecimal.ONE, BigDecimal.TEN, null, null, null, "AD-7432"));
+        Consolidation c = RepriseLecteur.consolider(lignes);
+        assertThat(c.articles()).extracting(Article::identifiant, a -> a.reste().intValue())
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("AD 7431", 1), org.assertj.core.groups.Tuple.tuple("AD 7432", 0));
+    }
+
     private static BigDecimal reste(Consolidation c, String designation) {
         return c.articles().stream().filter(a -> a.designation().equals(designation)).findFirst().orElseThrow().reste();
     }

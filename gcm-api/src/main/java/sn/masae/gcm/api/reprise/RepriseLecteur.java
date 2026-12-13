@@ -407,6 +407,7 @@ public final class RepriseLecteur {
         for (Article a : articles) {
             if (a.reste().signum() <= 0) continue;
             int score = communs(mots, mots(a.designation())) * 10;
+            if (s.identifiant() != null && a.identifiant() != null && normaliser(s.identifiant()).equals(normaliser(a.identifiant()))) score += 100;
             if (score == 0) continue;
             if (s.prixUnitaire() != null && s.prixUnitaire().compareTo(a.prixUnitaire()) == 0) score += 5;
             if (score > meilleurScore) {
