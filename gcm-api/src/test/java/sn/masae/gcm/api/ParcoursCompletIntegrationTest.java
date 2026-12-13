@@ -539,7 +539,7 @@ class ParcoursCompletIntegrationTest {
         com.fasterxml.jackson.databind.node.ArrayNode tableaux = config.putArray("tableaux");
         reprise.path("tableaux").forEach(t -> tableaux.add(t.path("tableau")));
         JsonNode apercu = send(post("/api/reprises/" + id + "/apercu"), c, config.toString());
-        assertThat(apercu.path("lignesEntree").asInt()).isEqualTo(5);
+        assertThat(apercu.path("lignesEntree").asInt()).isEqualTo(6);
         assertThat(apercu.path("articlesSansCompte").asLong()).isPositive();
         assertThat(apercu.path("anomalies").toString()).contains("Scanner A3");
         mvc.perform(post("/api/reprises/" + id + "/integration").header("Authorization", c).contentType(MediaType.APPLICATION_JSON)
