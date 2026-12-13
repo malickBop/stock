@@ -17,6 +17,7 @@ export const routes: Routes = [
       { path: 'documents/:id', loadComponent: () => import('./pages/document-detail.component').then(m => m.DocumentDetailComponent) },
       { path: 'existant', loadComponent: () => import('./pages/biens.component').then(m => m.BiensComponent) },
       { path: 'autres/:onglet', loadComponent: () => import('./pages/autres.component').then(m => m.AutresComponent) },
+      { path: 'reprises', loadComponent: () => import('./pages/reprises.component').then(m => m.ReprisesComponent) },
       { path: 'etats/:onglet', loadComponent: () => import('./pages/etats.component').then(m => m.EtatsComponent) },
       { path: 'referentiels/:onglet', loadComponent: () => import('./pages/referentiels.component').then(m => m.ReferentielsComponent) },
       { path: '**', redirectTo: 'tableau-de-bord' }

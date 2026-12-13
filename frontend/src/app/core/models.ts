@@ -112,3 +112,21 @@ export interface Immeuble {
   observations?: string;
 }
 export interface ModeleInfo { numero: number; titre: string; etat: boolean; }
+export type ChampReprise = 'DESIGNATION' | 'QUANTITE' | 'PRIX_UNITAIRE' | 'MONTANT' | 'DATE' | 'NUMERO_BON' | 'TIERS' | 'REFERENCE' | 'OBSERVATION' | 'IDENTIFIANT';
+export interface TableauReprise {
+  feuille: string; nature: 'ENTREES' | 'SORTIES' | 'IGNORER'; ligneEntete: number; premiereColonne: number; derniereColonne: number;
+  colonnes: Partial<Record<ChampReprise, number | null>>; designationParDefaut?: string | null;
+}
+export interface TableauDetecte { tableau: TableauReprise; titre?: string; colonnes: { index: number; lettre: string; entete: string }[]; nbLignes: number; apercu: string[][]; }
+export interface Reprise {
+  id: number; structureId: number; structureCode: string; nomFichier: string; taille: number; statut: 'ANALYSE' | 'INTEGREE'; dateImport: string;
+  importePar?: string; mouvementId?: number; mouvementNumero?: string; nbArticles?: number; montantTotal?: number; tableaux?: TableauDetecte[];
+}
+export interface ArticleReprise {
+  cle: string; designation: string; identifiant?: string; prixUnitaire: number; quantiteEntree: number; quantiteSortie: number; reste: number;
+  montantReste: number; origine: string; dateAcquisition?: string; compteId?: number | null; sourceCompte?: 'CHOISI' | 'MEMORISE' | 'PROPOSE';
+}
+export interface ApercuReprise {
+  articles: ArticleReprise[]; anomalies: { feuille: string; ligne?: number; message: string }[]; lignesEntree: number; lignesSortie: number;
+  montantEntrees: number; montantSorties: number; montantReste: number; articlesSansCompte: number;
+}
