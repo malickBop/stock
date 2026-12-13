@@ -727,7 +727,7 @@ Si le reverse proxy ou pare-feu applicatif de SENUM termine le HTTPS et transmet
 
 ### B.7.3 Limite des tentatives de connexion derrière un reverse proxy
 
-Aucune modification n'est nécessaire. Le blocage après 5 échecs vise le compte et non l'adresse IP (voir A.10.4). L'interface retrouve l'adresse réelle de chaque agent dans l'en-tête `X-Forwarded-For` envoyé par le nginx du serveur (cas 1) ou par un reverse proxy SENUM d'adresse privée (cas 2). Si le reverse proxy de SENUM a une adresse publique, tous les agents partagent la limite de 60 tentatives par minute, ce qui reste suffisant en usage normal.
+Aucune modification n'est nécessaire. Le blocage après 5 échecs vise le compte et non l'adresse IP (voir A.10.4). Derrière le nginx du serveur ou le reverse proxy de SENUM, tous les agents partagent la limite de 60 tentatives de connexion par minute (30 d'avance), ce qui suffit en usage normal.
 
 ## B.8 Mise en service
 
