@@ -27,7 +27,9 @@ public class RepriseLecteurTest {
         ligne(e, 4, 7, "07/PCAE/22", "AAO", "CALYPSO", null, "Réfrigérateur 300L", 170, 187000, 31790000, "19/05/2022");
         ligne(e, 5, null, null, null, null, null, "Congélateur 500L", 110, 270599, 29765890, null);
         ligne(e, 6, 8, "08/B2/PCAE", "AAO", "CFAO", null, "Moto marque suzuki", 4, 2050000, 8200000, "20/09/2022");
-        ligne(e, 7, "TOTAL", null, null, null, null, null, 325, null, 89760890, null);
+        ligne(e, 7, null, null, null, null, null, "Total Quartz 9000 (bidon 5 L)", 2, 15000, 30000, null);
+        ligne(e, 8, "TOTAL", null, null, null, null, null, 327, null, 89790890, null);
+        ligne(e, 9, null, null, null, null, null, "Total général 2022", 327, null, 89790890, null);
         Sheet s = wb.createSheet("Sorties des immo");
         ligne(s, 0, "Sorties immobilisation");
         ligne(s, 1, "N° Bon de Sortie Définitif (BSD)", "Détenteur Final", "Observation /mouvement", "libellé du matériel en mouvement",
@@ -81,7 +83,7 @@ public class RepriseLecteurTest {
         List<Anomalie> anomalies = new ArrayList<>();
         List<LigneLue> lignes = new ArrayList<>();
         for (TableauDetecte t : RepriseLecteur.analyser(wb)) lignes.addAll(RepriseLecteur.lire(wb, t.tableau(), anomalies));
-        assertThat(lignes.stream().filter(l -> l.nature() == Nature.ENTREES)).hasSize(5);
+        assertThat(lignes.stream().filter(l -> l.nature() == Nature.ENTREES)).hasSize(6);
         LigneLue congelateur = lignes.stream().filter(l -> l.designation().startsWith("Congélateur")).findFirst().orElseThrow();
         assertThat(congelateur.numeroBon()).isEqualTo("07/PCAE/22");
         assertThat(congelateur.tiers()).isEqualTo("CALYPSO");
