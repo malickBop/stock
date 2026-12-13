@@ -139,6 +139,17 @@ public class RepriseLecteurTest {
     }
 
     @Test
+    void garderUnPetitTableauVoisinDuTableauDetaille() {
+        Workbook wb = new XSSFWorkbook();
+        Sheet s = wb.createSheet("Mouvements");
+        ligne(s, 0, "Désignation", "Quantité");
+        ligne(s, 1, "Chaise", 1);
+        ligne(s, 3, null, null, null, "Désignation", "Quantité", "Prix unitaire", "Date");
+        ligne(s, 4, null, null, null, "Chaise", 3, 25000, "12/01/2024");
+        assertThat(RepriseLecteur.analyser(wb)).extracting(d -> d.tableau().premiereColonne()).containsExactlyInAnyOrder(0, 3);
+    }
+
+    @Test
     void litLeResultatDesFormules() {
         Workbook wb = new XSSFWorkbook();
         Sheet s = wb.createSheet("Entrées");

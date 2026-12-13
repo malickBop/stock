@@ -109,6 +109,9 @@ public final class RepriseLecteur {
                 }
                 // Un tableau Désignation / Quantité seul peut être un récapitulatif placé au-dessus du tableau détaillé.
                 if (complet) {
+                    for (TableauDetecte d : repli) {
+                        if (trouves.stream().noneMatch(x -> chevauche(x.tableau(), d.tableau()))) trouves.add(d);
+                    }
                     repli = trouves;
                     break;
                 }
@@ -117,6 +120,10 @@ public final class RepriseLecteur {
             res.addAll(repli);
         }
         return res;
+    }
+
+    private static boolean chevauche(Tableau a, Tableau b) {
+        return a.premiereColonne() <= b.derniereColonne() && b.premiereColonne() <= a.derniereColonne();
     }
 
     private static TableauDetecte detecte(Sheet sh, Tableau t, String titre) {
