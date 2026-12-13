@@ -46,3 +46,4 @@ Interface : `http://localhost` (port `GCM_HTTP_PORT`). Documentation de l'API : 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Guide d'administration](docs/GUIDE_ADMINISTRATION.md)
 - [Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)
+- [Manuel d'installation (réseau local Windows, hébergement SENUM)](docs/MANUEL_INSTALLATION.md)
