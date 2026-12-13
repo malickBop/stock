@@ -30,3 +30,5 @@ CREATE TABLE reprise_correspondance (
     updated_at              TIMESTAMPTZ,
     updated_by              VARCHAR(100)
 );
+
+CREATE UNIQUE INDEX ux_reprise_integree ON reprise_etat (structure_id, sha256) WHERE statut = 'INTEGREE';

@@ -149,6 +149,7 @@ public class RepriseService {
         r.setMouvement(m);
         r.setNbArticles(retenus.size());
         r.setMontantTotal(m.getMontantTotal());
+        reprises.saveAndFlush(r);
         audit.tracer("INTEGRATION_REPRISE", "RepriseEtat", r.getId(), r.getStructure().getCode(), m.getNumero() + " : " + retenus.size()
                 + " article(s), " + Montants.fcfa(m.getMontantTotal()));
         return RepriseDto.of(r, null);
