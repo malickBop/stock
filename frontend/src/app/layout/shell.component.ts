@@ -93,7 +93,8 @@ export class ShellComponent {
     {
       titre: 'États', entrees: [
         { lien: '/etats/livre-journal', libelle: 'Livre-journal et balance' }, { lien: '/etats/modeles', libelle: 'Modèles réglementaires' },
-        { lien: '/etats/redditions', libelle: 'Reddition des comptes' }
+        { lien: '/etats/redditions', libelle: 'Reddition des comptes' },
+        { lien: '/reprises', libelle: 'Reprise des états antérieurs', roles: ['COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE', 'ADMIN'] }
       ]
     },
     {

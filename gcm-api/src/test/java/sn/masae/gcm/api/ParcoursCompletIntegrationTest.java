@@ -521,4 +521,59 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(post("/api/interop/structures").header("X-API-Key", cle)).andExpect(status().isMethodNotAllowed());
         mvc.perform(get("/api/mouvements").header("X-API-Key", cle)).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    @Order(130)
+    void repriseDesEtatsAnterieurs() throws Exception {
+        String c = token("comptable");
+        java.io.ByteArrayOutputStream xlsx = new java.io.ByteArrayOutputStream();
+        try (org.apache.poi.ss.usermodel.Workbook wb = sn.masae.gcm.api.reprise.RepriseLecteurTest.classeur()) {
+            wb.write(xlsx);
+        }
+        MockMultipartFile fichier = new MockMultipartFile("fichier", "fichier immo.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xlsx.toByteArray());
+        mvc.perform(multipart("/api/reprises").file(fichier).param("structureId", "1").header("Authorization", token("ordonnateur.delegue")))
+                .andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/reprises").file(pdf()).param("structureId", "1").header("Authorization", c))
+                .andExpect(status().isBadRequest());
+        JsonNode reprise = json.readTree(mvc.perform(multipart("/api/reprises").file(fichier).param("structureId", "1").header("Authorization", c))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        long id = reprise.path("id").asLong();
+        assertThat(reprise.path("tableaux")).hasSize(4);
+
+        com.fasterxml.jackson.databind.node.ObjectNode config = json.createObjectNode();
+        config.put("dateReprise", LocalDate.now().toString());
+        com.fasterxml.jackson.databind.node.ArrayNode tableaux = config.putArray("tableaux");
+        reprise.path("tableaux").forEach(t -> tableaux.add(t.path("tableau")));
+        JsonNode apercu = send(post("/api/reprises/" + id + "/apercu"), c, config.toString());
+        assertThat(apercu.path("lignesEntree").asInt()).isEqualTo(6);
+        assertThat(apercu.path("articlesSansCompte").asLong()).isPositive();
+        assertThat(apercu.path("anomalies").toString()).contains("Scanner A3");
+        mvc.perform(post("/api/reprises/" + id + "/integration").header("Authorization", c).contentType(MediaType.APPLICATION_JSON)
+                .content(config.toString())).andExpect(status().isBadRequest());
+
+        long compte = lire("/api/referentiels/comptes", c).get(0).path("id").asLong();
+        com.fasterxml.jackson.databind.node.ObjectNode comptes = config.putObject("comptes");
+        apercu.path("articles").forEach(a -> { if (!a.hasNonNull("compteId")) comptes.put(a.path("cle").asText(), compte); });
+        JsonNode integree = send(post("/api/reprises/" + id + "/integration"), c, config.toString());
+        assertThat(integree.path("statut").asText()).isEqualTo("INTEGREE");
+        JsonNode mvt = lire("/api/mouvements/" + integree.path("mouvementId").asLong(), c);
+        assertThat(mvt.path("statut").asText()).isEqualTo("VALIDE");
+        assertThat(mvt.path("sousType").asText()).isEqualTo("REPORT_A_NOUVEAU");
+        JsonNode congelateur = null;
+        for (JsonNode b : lire("/api/biens?structureId=1", c)) if (b.path("designation").asText().endsWith("lateur 500L")) congelateur = b;
+        assertThat(congelateur).isNotNull();
+        assertThat(congelateur.path("existant").decimalValue()).isEqualByComparingTo("110");
+        assertThat(congelateur.path("dateAcquisition").asText()).isEqualTo("2022-05-19");
+
+        mvc.perform(post("/api/reprises/" + id + "/integration").header("Authorization", c).contentType(MediaType.APPLICATION_JSON)
+                .content(config.toString())).andExpect(status().isConflict());
+        long autre = json.readTree(mvc.perform(multipart("/api/reprises").file(fichier).param("structureId", "1").header("Authorization", c))
+                .andReturn().getResponse().getContentAsString()).path("id").asLong();
+        mvc.perform(post("/api/reprises/" + autre + "/integration").header("Authorization", c).contentType(MediaType.APPLICATION_JSON)
+                .content(config.toString())).andExpect(status().isConflict());
+        mvc.perform(get("/api/reprises/" + id + "/fichier").header("Authorization", c))
+                .andExpect(status().isOk()).andExpect(header().exists("X-Content-SHA256"));
+        assertThat(lire("/api/reprises", c).toString()).contains("fichier immo.xlsx");
+    }
 }

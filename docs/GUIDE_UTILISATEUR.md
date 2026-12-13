@@ -83,6 +83,23 @@ Ouvrez la pièce depuis **Circuits de validation** ou depuis l'opération. Le ba
 
 L'écran **Existant** présente chaque bien : quantités en attente d'affectation, en service, en sortie provisoire, proposées à la réforme, valeur, détenteur et état. Cliquez sur un bien pour afficher sa **fiche de stock** et, si vous êtes comptable ou magasinier, définir son seuil d'alerte. Exports Excel et CSV disponibles.
 
+### Reprise des états antérieurs
+
+Menu États › Reprise des états antérieurs (comptable principal ou secondaire). Ce module intègre à l'existant un classeur Excel (.xlsx ou .xls) tenu avant la plateforme, par exemple une fiche des entrées et des sorties d'immobilisations.
+
+1. **Import** : choisir le service et le classeur, puis « Importer et analyser ». Le fichier original est conservé et reste téléchargeable depuis la liste des reprises.
+2. **Tableaux et colonnes** : la plateforme repère dans chaque feuille la ligne des titres. Deux tableaux côte à côte, séparés par une colonne vide, sont lus séparément. Pour chaque tableau, vérifier :
+   - la nature : entrées, sorties ou « ne pas reprendre » ;
+   - la colonne de chaque information : désignation, quantité, prix unitaire, valeur, date, n° de bon, fournisseur ou détenteur, référence, immatriculation ou n° de série ;
+   - la désignation par défaut, utilisée quand le tableau n'a pas de colonne de désignation (par exemple « MOTOCYCLETTES »).
+3. **Aperçu** : « Calculer l'aperçu » applique les règles suivantes.
+   - Les lignes sans n° de bon appartiennent au bon de la ligne du dessus.
+   - Les lignes de total et les titres répétés sont ignorés.
+   - Chaque sortie est déduite de l'entrée dont la désignation est la plus proche, de préférence au même prix unitaire.
+   - Les points à vérifier sont listés : sortie sans entrée correspondante, rapprochement par le seul prix, valeur différente de quantité × prix unitaire, ligne incomplète.
+4. **Comptes** : chaque article restant doit avoir un compte de la nomenclature. La plateforme en propose un d'après la désignation ou d'après une reprise précédente ; il reste modifiable.
+5. **Intégration** : choisir la date de reprise (dans l'exercice ouvert), puis « Intégrer à l'existant ». Les quantités restantes entrent dans l'existant du service par une entrée « report à nouveau », validée sans circuit de signature. Chaque bien garde la date d'acquisition d'origine, son immatriculation ou n° de série, et en observation le n° du bon d'entrée et le fournisseur. Un même classeur ne peut être intégré qu'une fois par service.
+
 ## 6. Autres opérations
 
 - **Recensement** : ouvrez un recensement (les quantités théoriques sont reprises de l'existant), saisissez les quantités physiques, enregistrez, puis clôturez. Les excédents deviennent des entrées et les manquants des sorties définitives après validation de la pièce.
