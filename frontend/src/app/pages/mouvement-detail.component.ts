@@ -21,7 +21,7 @@ import { NotificationService } from '../core/notification.service';
       <div><small>Tiers</small><div>{{ m.tiers || '—' }}</div></div><div><small>Montant</small><div><strong>{{ m.montantTotal | fcfa }}</strong></div></div>
       @if (m.detenteurDestination) { <div><small>Détenteur</small><div>{{ m.detenteurDestination }}</div></div> }
       @if (m.receptionnaire) { <div><small>Réceptionnaire</small><div>{{ m.receptionnaire }}</div></div> }
-      @if (m.dateRetourPrevue) { <div><small>Retour prévu le</small><div>{{ m.dateRetourPrevue | dateFr }} · <a routerLink="/sorties-provisoires">Suivi des retours</a></div></div> }
+      @if (m.typeMouvement === 'SORTIE_PROVISOIRE') { <div><small>Retour prévu le</small><div>{{ m.dateRetourPrevue ? (m.dateRetourPrevue | dateFr) : 'Non fixée' }} · <a routerLink="/sorties-provisoires">Suivi des retours</a></div></div> }
       @if (m.mouvementOrigineId && m.typeMouvement === 'RETOUR') { <div><small>Sortie provisoire d'origine</small><div><a [routerLink]="['/mouvements', m.mouvementOrigineId]">Ouvrir</a></div></div> }
       @if (m.structureDestination) { <div><small>Destination</small><div>{{ m.structureDestination }}</div></div> }
       @if (m.documentId) { <div><small>Pièce réglementaire</small><div><a [routerLink]="['/documents', m.documentId]">Ouvrir le circuit</a>
