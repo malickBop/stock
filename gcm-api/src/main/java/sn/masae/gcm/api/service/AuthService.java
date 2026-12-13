@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.masae.gcm.api.config.GcmProperties;
 import sn.masae.gcm.api.dto.AuthDtos.*;
+import sn.masae.gcm.api.security.ProtectionConnexion;
 import sn.masae.gcm.api.security.SecuriteService;
 import sn.masae.gcm.common.exception.AccessDeniedBusinessException;
 import sn.masae.gcm.common.exception.BusinessException;
@@ -41,9 +42,11 @@ public class AuthService {
     private final ReferentielService referentiel;
     private final ActeurService acteurs;
     private final AuditService audit;
+    private final ProtectionConnexion protection;
 
     public AuthService(UtilisateurRepository utilisateurs, ActeurFonctionRepository fonctions, PasswordEncoder encoder, JwtEncoder jwt,
-                       GcmProperties props, SecuriteService securite, ReferentielService referentiel, ActeurService acteurs, AuditService audit) {
+                       GcmProperties props, SecuriteService securite, ReferentielService referentiel, ActeurService acteurs, AuditService audit,
+                       ProtectionConnexion protection) {
         this.utilisateurs = utilisateurs;
         this.fonctions = fonctions;
         this.encoder = encoder;
@@ -53,13 +56,21 @@ public class AuthService {
         this.referentiel = referentiel;
         this.acteurs = acteurs;
         this.audit = audit;
+        this.protection = protection;
     }
 
     public LoginResponse login(LoginRequest r) {
-        Utilisateur u = utilisateurs.findByLogin(r.login().trim().toLowerCase())
+        String login = r.login().trim().toLowerCase();
+        protection.verifier(login);
+        Utilisateur u = utilisateurs.findByLogin(login)
                 .filter(Utilisateur::isActif)
                 .filter(x -> encoder.matches(r.motDePasse(), x.getMotDePasse()))
-                .orElseThrow(() -> new AccessDeniedBusinessException("Identifiant ou mot de passe incorrect"));
+                .orElse(null);
+        if (u == null) {
+            protection.echec(login);
+            throw new AccessDeniedBusinessException("Identifiant ou mot de passe incorrect");
+        }
+        protection.succes(login);
         Instant now = Instant.now();
         Instant exp = now.plus(props.jwtValiditeMinutes(), ChronoUnit.MINUTES);
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder().issuer("gcm-masae").subject(u.getLogin()).issuedAt(now).expiresAt(exp)
@@ -110,6 +121,7 @@ public class AuthService {
         u.setActif(r.actif() == null || r.actif());
         if (r.motDePasse() != null && !r.motDePasse().isBlank()) {
             u.setMotDePasse(encoder.encode(r.motDePasse()));
+            protection.succes(login);
         } else if (id == null) {
             throw new BusinessException(ErrorCode.VALIDATION, "Mot de passe initial obligatoire");
         }

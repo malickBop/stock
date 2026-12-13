@@ -15,5 +15,6 @@ public enum ErrorCode {
     PIECE_MANQUANTE,
     EXERCICE_CLOTURE,
     ACCES_REFUSE,
+    TROP_DE_TENTATIVES,
     CONFLIT
 }

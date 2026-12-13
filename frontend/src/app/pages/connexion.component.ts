@@ -42,7 +42,10 @@ export class ConnexionComponent {
     this.erreur.set('');
     this.auth.connecter(this.login, this.motDePasse).subscribe({
       next: () => this.router.navigate(['/tableau-de-bord']),
-      error: e => { this.erreur.set(e.error?.message ?? 'Identifiants invalides'); this.enCours.set(false); }
+      error: e => {
+        this.erreur.set(e.error?.message ?? (e.status === 429 ? 'Trop de tentatives de connexion depuis ce poste. Réessayez dans une minute.' : 'Identifiants invalides'));
+        this.enCours.set(false);
+      }
     });
   }
 }
