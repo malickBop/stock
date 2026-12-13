@@ -838,13 +838,13 @@ git pull
 docker compose -f docker-compose.yml -f docker-compose.prod.yml build
 docker pull postgres:16-alpine
 docker save -o C:\GCM\gcm-images.tar gcm-api gcm-web postgres:16-alpine
-scp C:\GCM\gcm-images.tar admingcm@gcm.agriculture.gouv.sn:/srv/gcmdata/
+scp C:\GCM\gcm-images.tar admingcm@gcm.agriculture.gouv.sn:
 ```
 
 Sur le serveur (le code peut aussi être copié par `scp` si GitHub n'est pas joignable) :
 
 ```bash
-docker load -i /srv/gcmdata/gcm-images.tar
+docker load -i ~/gcm-images.tar && rm ~/gcm-images.tar
 cd /opt/gcm
 gcm up -d --no-build
 ```
