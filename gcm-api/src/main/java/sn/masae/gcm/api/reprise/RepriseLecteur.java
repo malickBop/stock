@@ -94,7 +94,8 @@ public final class RepriseLecteur {
                 List<TableauDetecte> trouves = new ArrayList<>();
                 for (int[] b : blocs) {
                     Map<Champ, Integer> cols = detecterColonnes(row, b[0], b[1]);
-                    if (cols.size() >= 3 && (cols.containsKey(Champ.QUANTITE) || cols.containsKey(Champ.MONTANT))) {
+                    boolean minimal = cols.containsKey(Champ.DESIGNATION) && cols.containsKey(Champ.QUANTITE);
+                    if (minimal || cols.size() >= 3 && (cols.containsKey(Champ.QUANTITE) || cols.containsKey(Champ.MONTANT))) {
                         String titre = titre(sh, r, b[0]);
                         Nature nature = nature(sh.getSheetName() + " " + titre);
                         Tableau t = new Tableau(sh.getSheetName(), nature, r + 1, b[0], b[1], cols,

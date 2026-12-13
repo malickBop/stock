@@ -111,6 +111,17 @@ public class RepriseLecteurTest {
     }
 
     @Test
+    void detecteUnTableauReduitADesignationEtQuantite() {
+        Workbook wb = new XSSFWorkbook();
+        Sheet s = wb.createSheet("Sorties 2024");
+        ligne(s, 0, "Désignation", "Quantité");
+        ligne(s, 1, "Chaise", 3);
+        List<TableauDetecte> t = RepriseLecteur.analyser(wb);
+        assertThat(t).hasSize(1);
+        assertThat(t.get(0).tableau().nature()).isEqualTo(Nature.SORTIES);
+    }
+
+    @Test
     void imputeLaSortieSurLeBienDeMemeIdentifiant() {
         List<LigneLue> lignes = List.of(
                 new LigneLue("E", 2, Nature.ENTREES, "BE1", null, "Véhicule L200", BigDecimal.ONE, BigDecimal.TEN, null, null, null, "AD 7431"),
