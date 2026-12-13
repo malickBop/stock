@@ -537,6 +537,7 @@ sudo mkdir -p /srv/gcmdata
 echo 'LABEL=gcmdata /srv/gcmdata ext4 defaults,noatime 0 2' | sudo tee -a /etc/fstab
 sudo mount -a && df -h /srv/gcmdata
 sudo mkdir -p /srv/gcmdata/docker /srv/gcmdata/sauvegardes
+sudo chown "$USER": /srv/gcmdata/sauvegardes   # le compte de déploiement écrit les sauvegardes et leur journal
 sudo mkdir -p /etc/docker
 echo '{ "data-root": "/srv/gcmdata/docker", "log-driver": "json-file", "log-opts": { "max-size": "20m", "max-file": "5" } }' | sudo tee /etc/docker/daemon.json
 ```
