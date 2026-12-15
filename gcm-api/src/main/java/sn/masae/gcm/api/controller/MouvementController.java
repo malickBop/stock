@@ -113,6 +113,7 @@ public class MouvementController {
     /** Transferts émis par d'autres structures, en attente de confirmation de réception. */
     @GetMapping("/transferts/a-receptionner")
     public List<MouvementDto> transfertsAReceptionner(@RequestParam(required = false) Long structureId) {
+        habilitations.exiger(Habilitations.VOIR_ENTREES);
         return mouvements.transfertsAReceptionner(structureId);
     }
 
