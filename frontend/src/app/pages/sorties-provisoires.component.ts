@@ -24,7 +24,7 @@ import { ReferentielStore } from '../core/referentiel.store';
       @for (e of etatsCles; track e) { <option [value]="e">{{ e | lib: etats }}</option> }
       <option value="">Toutes</option></select></label>
     <span class="espace"></span>
-    @if (peutSaisir) { <a class="bouton" routerLink="/operations/sorties/provisoire/nouveau">+ Nouvelle sortie provisoire</a> }
+    @if (peutSaisir && auth.peut('OP_SORTIE_PROVISOIRE')) { <a class="bouton" routerLink="/operations/sorties/provisoire/nouveau">+ Nouvelle sortie provisoire</a> }
   </div>
   <div class="table-defile"><table class="donnees">
     <thead><tr><th>N°</th><th>Structure</th><th>Motif</th><th>Réceptionnaire</th><th>Sortie le</th><th>Retour prévu</th>
@@ -38,7 +38,7 @@ import { ReferentielStore } from '../core/referentiel.store';
       <td class="num">{{ s.montantTotal | fcfa }}</td>
       <td><span class="badge {{ s.etat }}">{{ s.etat | lib: etats }}</span></td>
       <td>@if (s.retourEnAttenteId) { <a [routerLink]="['/mouvements', s.retourEnAttenteId]">Retour à valider</a> }
-        @else if (s.etat !== 'SOLDEE' && peutSaisir) {
+        @else if (s.etat !== 'SOLDEE' && peutSaisir && auth.peut('OP_RETOUR')) {
           <a class="bouton petit" routerLink="/operations/sorties/retour/nouveau" [queryParams]="{origine: s.id}">Enregistrer le retour</a> }</td>
     </tr> } @empty { <tr><td colspan="10" class="vide">Aucune sortie provisoire</td></tr> }</tbody>
   </table></div>`,
@@ -47,7 +47,8 @@ import { ReferentielStore } from '../core/referentiel.store';
 export class SortiesProvisoiresComponent {
   private api = inject(ApiService);
   ref = inject(ReferentielStore);
-  peutSaisir = inject(AuthService).a('COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE', 'MAGASINIER');
+  auth = inject(AuthService);
+  peutSaisir = this.auth.a('COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE', 'MAGASINIER');
   etats = ETATS_SORTIE_PROVISOIRE; etatsCles = Object.keys(ETATS_SORTIE_PROVISOIRE); sousTypes = SOUS_TYPES;
   structureId: number | null = null;
   etat = 'OUVERTES';
