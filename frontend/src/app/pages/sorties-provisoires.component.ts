@@ -16,6 +16,7 @@ import { ReferentielStore } from '../core/referentiel.store';
   template: `
   <h1>Sorties provisoires</h1>
   <p class="sous-titre">Matières sorties pour prêt, location, réparation ou exposition : elles restent dans l'existant jusqu'à leur retour.</p>
+  @if (!auth.peut('VOIR_SORTIES')) { <p class="carte">Ce module est désactivé pour votre profil par l'administrateur.</p> } @else {
   <div class="carte ligne">
     <label class="champ">Structure <select [(ngModel)]="structureId" (ngModelChange)="charger()"><option [ngValue]="null">Périmètre complet</option>
       @for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
@@ -41,7 +42,8 @@ import { ReferentielStore } from '../core/referentiel.store';
         @else if (s.etat !== 'SOLDEE' && peutSaisir && auth.peut('OP_RETOUR')) {
           <a class="bouton petit" routerLink="/operations/sorties/retour/nouveau" [queryParams]="{origine: s.id}">Enregistrer le retour</a> }</td>
     </tr> } @empty { <tr><td colspan="10" class="vide">Aucune sortie provisoire</td></tr> }</tbody>
-  </table></div>`,
+  </table></div>
+  }`,
   styles: [`.retard { color: var(--rouge); font-weight: 600; }`]
 })
 export class SortiesProvisoiresComponent {
@@ -55,5 +57,5 @@ export class SortiesProvisoiresComponent {
   sorties = signal<SortieProvisoire[]>([]);
 
   constructor() { this.charger(); }
-  charger() { this.api.get<SortieProvisoire[]>('/sorties-provisoires', { structureId: this.structureId, etat: this.etat }).subscribe(s => this.sorties.set(s)); }
+  charger() { if (!this.auth.peut('VOIR_SORTIES')) return; this.api.get<SortieProvisoire[]>('/sorties-provisoires', { structureId: this.structureId, etat: this.etat }).subscribe(s => this.sorties.set(s)); }
 }

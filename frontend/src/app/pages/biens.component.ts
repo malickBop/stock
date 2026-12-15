@@ -14,6 +14,7 @@ import { ReferentielStore } from '../core/referentiel.store';
   template: `
   <h1>Existant — biens et stocks</h1>
   <p class="sous-titre">Situation par bien : en attente d'affectation, en service, en sortie provisoire, proposé à la réforme</p>
+  @if (!auth.peut('VOIR_EXISTANT')) { <p class="carte">Ce module est désactivé pour votre profil par l'administrateur.</p> } @else {
   <div class="carte ligne">
     <label class="champ">Structure <select [(ngModel)]="structureId" (ngModelChange)="charger()"><option [ngValue]="null">Périmètre complet</option>
       @for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
@@ -50,6 +51,7 @@ import { ReferentielStore } from '../core/referentiel.store';
         @if (auth.peut('MODELE_12')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/12', {structureId: selection()?.structureId, cibleId: f.bienId, format: 'pdf'})">Fiche (PDF)</button> }
         <button class="secondaire" (click)="f$.set(null)">Fermer</button></div>
     </div></div>
+  }
   }`
 })
 export class BiensComponent {
@@ -71,7 +73,7 @@ export class BiensComponent {
   nb = computed(() => this.biens().length);
 
   constructor() { this.charger(); }
-  charger() { this.api.get<Bien[]>('/biens', { structureId: this.structureId }).subscribe(b => this.biens.set(b)); }
+  charger() { if (!this.auth.peut('VOIR_EXISTANT')) return; this.api.get<Bien[]>('/biens', { structureId: this.structureId }).subscribe(b => this.biens.set(b)); }
   fiche(b: Bien) { this.selection.set({ ...b }); this.api.get<FicheStock>('/etats/fiche-stock/' + b.id).subscribe(f => this.f$.set(f)); }
   maj(b: Bien) {
     this.api.patch<Bien>('/biens/' + b.id, { seuilAlerte: b.seuilAlerte, localisation: b.localisation }).subscribe(() => { this.f$.set(null); this.charger(); });

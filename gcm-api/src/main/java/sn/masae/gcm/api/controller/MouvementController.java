@@ -70,12 +70,16 @@ public class MouvementController {
 
     @GetMapping("/mouvements")
     public List<MouvementDto> lister(@RequestParam(required = false) Long structureId, @RequestParam(required = false) Integer exercice) {
-        return mouvements.lister(structureId, exercice);
+        java.util.Set<String> actives = habilitations.miennes();
+        return mouvements.lister(structureId, exercice).stream()
+                .filter(m -> actives.contains(Habilitations.consultation(m.typeMouvement()))).toList();
     }
 
     @GetMapping("/mouvements/{id}")
     public MouvementDto lire(@PathVariable Long id) {
-        return mouvements.lire(id);
+        MouvementDto m = mouvements.lire(id);
+        habilitations.exiger(Habilitations.consultation(m.typeMouvement()));
+        return m;
     }
 
     @PostMapping("/mouvements")
@@ -102,6 +106,7 @@ public class MouvementController {
     /** Suivi des sorties provisoires ; etat = EN_COURS, PARTIELLEMENT_RETOURNEE, EN_RETARD, SOLDEE ou OUVERTES (non soldées). */
     @GetMapping("/sorties-provisoires")
     public List<SortieProvisoireDto> sortiesProvisoires(@RequestParam(required = false) Long structureId, @RequestParam(required = false) String etat) {
+        habilitations.exiger(Habilitations.VOIR_SORTIES);
         return sortiesProvisoires.suivi(structureId, etat);
     }
 

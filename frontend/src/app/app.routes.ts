@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth.service';
+import { inject } from '@angular/core';
+import { AuthService, authGuard } from './core/auth.service';
+import { AUTRES_ONGLETS } from './core/libelles';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -16,6 +18,10 @@ export const routes: Routes = [
       { path: 'circuits', loadComponent: () => import('./pages/circuits.component').then(m => m.CircuitsComponent) },
       { path: 'documents/:id', loadComponent: () => import('./pages/document-detail.component').then(m => m.DocumentDetailComponent) },
       { path: 'existant', loadComponent: () => import('./pages/biens.component').then(m => m.BiensComponent) },
+      { path: 'autres', pathMatch: 'full', redirectTo: () => {
+        const auth = inject(AuthService);
+        return '/autres/' + (AUTRES_ONGLETS.find(([, code]) => auth.peut(code))?.[0] ?? 'recensements');
+      } },
       { path: 'autres/:onglet', loadComponent: () => import('./pages/autres.component').then(m => m.AutresComponent) },
       { path: 'reprises', loadComponent: () => import('./pages/reprises.component').then(m => m.ReprisesComponent) },
       { path: 'etats/:onglet', loadComponent: () => import('./pages/etats.component').then(m => m.EtatsComponent) },

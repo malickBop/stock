@@ -6,7 +6,7 @@ import { ROLES } from '../core/libelles';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
 
-interface Entree { lien: string; libelle: string; roles?: string[]; hab?: string; }
+interface Entree { lien: string; libelle: string; roles?: string[]; hab?: string | string[]; }
 interface Groupe { titre: string; entrees: Entree[]; }
 
 @Component({
@@ -78,13 +78,13 @@ export class ShellComponent {
   ouvert = signal(false);
 
   groupes: Groupe[] = [
-    { titre: 'Pilotage', entrees: [{ lien: '/tableau-de-bord', libelle: 'Tableau de bord' }, { lien: '/circuits', libelle: 'Circuits de validation' }] },
+    { titre: 'Pilotage', entrees: [{ lien: '/tableau-de-bord', libelle: 'Tableau de bord' }, { lien: '/circuits', libelle: 'Circuits de validation', hab: 'VOIR_CIRCUITS' }] },
     {
       titre: 'Opérations', entrees: [
-        { lien: '/operations/entrees', libelle: 'Opérations d\'entrée' }, { lien: '/operations/internes', libelle: 'Mouvements internes' },
-        { lien: '/operations/sorties', libelle: 'Opérations de sortie' },
-        { lien: '/sorties-provisoires', libelle: 'Sorties provisoires en cours' }, { lien: '/autres/recensements', libelle: 'Autres opérations' },
-        { lien: '/existant', libelle: 'Existant (biens)' }
+        { lien: '/operations/entrees', libelle: 'Opérations d\'entrée', hab: 'VOIR_ENTREES' }, { lien: '/operations/internes', libelle: 'Mouvements internes', hab: 'VOIR_INTERNES' },
+        { lien: '/operations/sorties', libelle: 'Opérations de sortie', hab: 'VOIR_SORTIES' },
+        { lien: '/sorties-provisoires', libelle: 'Sorties provisoires en cours', hab: 'VOIR_SORTIES' }, { lien: '/autres', libelle: 'Autres opérations', hab: ['VOIR_RECENSEMENTS', 'VOIR_REFORMES', 'VOIR_CERTIFICATS', 'VOIR_IMMEUBLES'] },
+        { lien: '/existant', libelle: 'Existant (biens)', hab: 'VOIR_EXISTANT' }
       ]
     },
     {
@@ -103,7 +103,10 @@ export class ShellComponent {
     }
   ];
 
-  visible(e: Entree): boolean { return (!e.roles || this.auth.a(...e.roles)) && (!e.hab || this.auth.peut(e.hab)); }
+  visible(e: Entree): boolean {
+    const habs = e.hab === undefined ? [] : ([] as string[]).concat(e.hab);
+    return (!e.roles || this.auth.a(...e.roles)) && (!habs.length || habs.some(h => this.auth.peut(h)));
+  }
 
-  constructor() { inject(ReferentielStore).charger(); this.auth.chargerHabilitations(); }
+  constructor() { inject(ReferentielStore).charger(); }
 }

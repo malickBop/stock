@@ -14,6 +14,7 @@ import { Mouvement } from '../core/models';
   @if (def(); as m) {
     <h1>{{ m.titre }}</h1>
     <p class="sous-titre">Saisie des opérations et suivi de leurs pièces justificatives</p>
+    @if (!auth.peut(m.voir)) { <p class="carte">Ce module est désactivé pour votre profil par l'administrateur.</p> } @else {
     @if (saisie()) { <div class="grille">
       @for (o of m.operations; track o.cle) { @if (auth.peut(o.hab)) {
         <a class="carte op" [routerLink]="['/operations', module(), o.cle, 'nouveau']"><strong>{{ o.titre }}</strong><small>{{ o.modele }}</small><span>+ Nouvelle saisie</span></a>
@@ -27,7 +28,7 @@ import { Mouvement } from '../core/models';
           <td>{{ x.typeMouvement | lib: types }} — {{ x.sousType | lib: sousTypes }}</td><td class="masquer-mobile">{{ x.referencePiece }} {{ x.tiers }}</td>
           <td class="num">{{ x.montantTotal | fcfa }}</td><td><span class="badge {{ x.statutDocument }}">{{ x.statutDocument | lib: statuts }}</span></td></tr>
       } @empty { <tr><td colspan="7" class="vide">Aucune opération</td></tr> }</tbody></table></div>
-  }`,
+  } }`,
   styles: [`.op { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: .3rem; } .op small { color: var(--gris-600); }
     .op span { color: var(--vert-700); font-weight: 600; margin-top: .3rem; } .op:hover { background: var(--vert-50); }`]
 })
@@ -45,6 +46,6 @@ export class OperationsComponent {
   types = TYPES_MOUVEMENT; sousTypes = SOUS_TYPES; statuts = STATUTS_WORKFLOW;
 
   constructor() {
-    effect(() => { this.module(); this.api.get<Mouvement[]>('/mouvements').subscribe(l => this.tous.set(l)); });
+    effect(() => { if (this.auth.peut(this.def()?.voir ?? '')) this.api.get<Mouvement[]>('/mouvements').subscribe(l => this.tous.set(l)); });
   }
 }

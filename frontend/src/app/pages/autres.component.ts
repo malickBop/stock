@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { DateFrPipe, FcfaPipe, LibellePipe, QtePipe } from '../core/format.pipes';
-import { DECISIONS_REFORME, ETATS_BIEN_LIB, OBJETS_CERTIFICAT, STATUTS_OPERATION, STATUTS_WORKFLOW, TYPES_IMMEUBLE } from '../core/libelles';
+import { AUTRES_ONGLETS, DECISIONS_REFORME, ETATS_BIEN_LIB, OBJETS_CERTIFICAT, STATUTS_OPERATION, STATUTS_WORKFLOW, TYPES_IMMEUBLE } from '../core/libelles';
 import { Bien, Certificat, Immeuble, Recensement, Reforme } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
@@ -16,11 +16,9 @@ import { ReferentielStore } from '../core/referentiel.store';
   template: `
   <h1>Autres opérations</h1>
   <div class="onglets">
-    <a [routerLink]="['/autres/recensements']" [class.actif]="onglet() === 'recensements'">Recensement (inventaire)</a>
-    <a [routerLink]="['/autres/reformes']" [class.actif]="onglet() === 'reformes'">Réforme</a>
-    <a [routerLink]="['/autres/certificats']" [class.actif]="onglet() === 'certificats'">Certificats administratifs</a>
-    <a [routerLink]="['/autres/immeubles']" [class.actif]="onglet() === 'immeubles'">Patrimoine immobilier</a>
+    @for (o of onglets; track o[0]) { @if (auth.peut(o[1])) { <a [routerLink]="['/autres', o[0]]" [class.actif]="onglet() === o[0]">{{ o[2] }}</a> } }
   </div>
+  @if (desactive()) { <p class="carte">Ce module est désactivé pour votre profil par l'administrateur.</p> } @else {
   <div class="carte ligne">
     <label class="champ">Structure <select [(ngModel)]="structureId" (ngModelChange)="charger()">
       @for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
@@ -116,6 +114,7 @@ import { ReferentielStore } from '../core/referentiel.store';
       <div class="ligne" style="margin-top:1rem"><span class="espace"></span>
         <button type="button" class="secondaire" (click)="modale.set(null)">Annuler</button><button type="submit">Enregistrer</button></div>
     </form></div>
+  }
   }`
 })
 export class AutresComponent {
@@ -137,9 +136,16 @@ export class AutresComponent {
   statuts = STATUTS_WORKFLOW; statutsOp = STATUTS_OPERATION; etats = ETATS_BIEN_LIB; decisions = DECISIONS_REFORME; objets = OBJETS_CERTIFICAT;
   typesImm = TYPES_IMMEUBLE; decisionsK = Object.keys(DECISIONS_REFORME); objetsK = Object.keys(OBJETS_CERTIFICAT); typesImmK = Object.keys(TYPES_IMMEUBLE);
 
+  onglets = AUTRES_ONGLETS;
+  desactive(): boolean {
+    const code = AUTRES_ONGLETS.find(o => o[0] === this.onglet())?.[1];
+    return !!code && !this.auth.peut(code);
+  }
+
   constructor() { effect(() => { this.onglet(); this.charger(); }); }
 
   charger() {
+    if (this.desactive()) return;
     const p = { structureId: this.structureId };
     switch (this.onglet()) {
       case 'recensements': this.api.get<Recensement[]>('/recensements', p).subscribe(l => this.recensements.set(l)); break;

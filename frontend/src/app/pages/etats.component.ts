@@ -102,7 +102,7 @@ export class EtatsComponent {
     return !!code && !this.auth.peut(code);
   }
 
-  constructor() { effect(() => { this.onglet(); if (this.auth.habilitations() || this.auth.a('ADMIN')) this.charger(); }); }
+  constructor() { effect(() => { this.onglet(); this.charger(); }); }
 
   charger() {
     if (this.desactive()) return;

@@ -50,6 +50,7 @@ public class EtatController {
 
     @GetMapping("/etats/fiche-stock/{bienId}")
     public FicheStock ficheStock(@PathVariable Long bienId, @RequestParam(required = false) Integer exercice) {
+        habilitations.exiger(Habilitations.VOIR_EXISTANT);
         return etats.ficheStock(bienId, exercice);
     }
 

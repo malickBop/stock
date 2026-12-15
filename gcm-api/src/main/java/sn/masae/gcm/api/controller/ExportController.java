@@ -38,6 +38,7 @@ public class ExportController {
     @GetMapping("/biens")
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public ResponseEntity<byte[]> biens(@RequestParam(required = false) Long structureId, @RequestParam(defaultValue = "csv") String format) {
+        habilitations.exiger(Habilitations.VOIR_EXISTANT);
         List<BienDto> bs = biens.findByStructureIdInOrderByNumeroInventaireAsc(securite.perimetre(structureId)).stream().map(BienDto::of).toList();
         return GenerationController.reponse(exports.exporter("biens", List.of("Structure", "N° inventaire", "Désignation", "Compte", "Unité",
                 "Prix unitaire", "En attente", "En service", "Sortie provisoire", "Réformé", "Existant", "Valeur existant", "État", "Détenteur"),

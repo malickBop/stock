@@ -28,11 +28,21 @@ public final class Habilitations {
     public static final String OP_REFORME = "OP_REFORME";
     public static final String OP_CERTIFICAT = "OP_CERTIFICAT";
     public static final String OP_IMMEUBLE = "OP_IMMEUBLE";
+    public static final String VOIR_CIRCUITS = "VOIR_CIRCUITS";
+    public static final String VOIR_ENTREES = "VOIR_ENTREES";
+    public static final String VOIR_INTERNES = "VOIR_INTERNES";
+    public static final String VOIR_SORTIES = "VOIR_SORTIES";
+    public static final String VOIR_EXISTANT = "VOIR_EXISTANT";
+    public static final String VOIR_RECENSEMENTS = "VOIR_RECENSEMENTS";
+    public static final String VOIR_REFORMES = "VOIR_REFORMES";
+    public static final String VOIR_CERTIFICATS = "VOIR_CERTIFICATS";
+    public static final String VOIR_IMMEUBLES = "VOIR_IMMEUBLES";
     public static final String ETAT_LIVRE_JOURNAL = "ETAT_LIVRE_JOURNAL";
     public static final String ETAT_REDDITION = "ETAT_REDDITION";
     public static final String ETAT_REPRISE = "ETAT_REPRISE";
 
-    private static final String OPERATIONS = "Opérations";
+    private static final String CONSULTATION = "Consultation des modules";
+    private static final String OPERATIONS = "Saisie des opérations";
     private static final String AUTRES = "Autres opérations";
     private static final String ETATS = "États";
     private static final String MODELES = "Modèles réglementaires";
@@ -42,6 +52,15 @@ public final class Habilitations {
 
     static {
         List<Fonctionnalite> l = new ArrayList<>(List.of(
+                new Fonctionnalite(VOIR_CIRCUITS, CONSULTATION, "Circuits de validation"),
+                new Fonctionnalite(VOIR_ENTREES, CONSULTATION, "Opérations d'entrée"),
+                new Fonctionnalite(VOIR_INTERNES, CONSULTATION, "Mouvements internes"),
+                new Fonctionnalite(VOIR_SORTIES, CONSULTATION, "Opérations de sortie et sorties provisoires en cours"),
+                new Fonctionnalite(VOIR_EXISTANT, CONSULTATION, "Existant (liste des biens et fiches de stock)"),
+                new Fonctionnalite(VOIR_RECENSEMENTS, CONSULTATION, "Recensements"),
+                new Fonctionnalite(VOIR_REFORMES, CONSULTATION, "Réformes"),
+                new Fonctionnalite(VOIR_CERTIFICATS, CONSULTATION, "Certificats administratifs"),
+                new Fonctionnalite(VOIR_IMMEUBLES, CONSULTATION, "Patrimoine immobilier"),
                 new Fonctionnalite(OP_RECEPTION, OPERATIONS, "Réception (achat)"),
                 new Fonctionnalite(OP_DON, OPERATIONS, "Don, legs, production"),
                 new Fonctionnalite(OP_TRANSFERT_RECU, OPERATIONS, "Transfert reçu"),
@@ -69,6 +88,15 @@ public final class Habilitations {
 
     public static String modele(int numero) {
         return String.format("MODELE_%02d", numero);
+    }
+
+    /** Module de consultation dont relève un mouvement. */
+    public static String consultation(TypeMouvement type) {
+        return switch (type) {
+            case ENTREE -> VOIR_ENTREES;
+            case AFFECTATION, REPRISE, MUTATION -> VOIR_INTERNES;
+            case SORTIE_DEFINITIVE, SORTIE_PROVISOIRE, RETOUR -> VOIR_SORTIES;
+        };
     }
 
     /** Opération saisie correspondant à un mouvement ; null pour les mouvements générés par la plateforme. */

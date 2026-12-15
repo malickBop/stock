@@ -33,11 +33,13 @@ public class OperationController {
 
     @GetMapping("/recensements")
     public List<RecensementDto> recensements(@RequestParam(required = false) Long structureId, @RequestParam(required = false) Integer exercice) {
+        habilitations.exiger(Habilitations.VOIR_RECENSEMENTS);
         return recensements.lister(structureId, exercice);
     }
 
     @GetMapping("/recensements/{id}")
     public RecensementDto recensement(@PathVariable Long id) {
+        habilitations.exiger(Habilitations.VOIR_RECENSEMENTS);
         return recensements.lire(id);
     }
 
@@ -61,11 +63,13 @@ public class OperationController {
 
     @GetMapping("/reformes")
     public List<ReformeDto> reformes(@RequestParam(required = false) Long structureId, @RequestParam(required = false) Integer exercice) {
+        habilitations.exiger(Habilitations.VOIR_REFORMES);
         return reformes.lister(structureId, exercice);
     }
 
     @GetMapping("/reformes/{id}")
     public ReformeDto reforme(@PathVariable Long id) {
+        habilitations.exiger(Habilitations.VOIR_REFORMES);
         return reformes.lire(id);
     }
 
@@ -83,6 +87,7 @@ public class OperationController {
 
     @GetMapping("/certificats")
     public List<CertificatDto> certificats(@RequestParam(required = false) Long structureId, @RequestParam(required = false) Integer exercice) {
+        habilitations.exiger(Habilitations.VOIR_CERTIFICATS);
         return certificats.lister(structureId, exercice);
     }
 
@@ -94,6 +99,7 @@ public class OperationController {
 
     @GetMapping("/immeubles")
     public List<ImmeubleDto> immeubles(@RequestParam(required = false) Long structureId, @RequestParam(required = false) TypeImmeuble type) {
+        habilitations.exiger(Habilitations.VOIR_IMMEUBLES);
         return immeubles.lister(structureId, type);
     }
 

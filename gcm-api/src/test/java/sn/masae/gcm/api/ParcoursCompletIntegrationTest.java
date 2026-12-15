@@ -542,8 +542,19 @@ class ParcoursCompletIntegrationTest {
         lire("/api/etats/balance", admin);
         lire("/api/etats/balance", token("controle"));
 
+        send(put("/api/habilitations"), admin, "[{\"role\":\"COMPTABLE_PRINCIPAL\",\"fonctionnalite\":\"VOIR_SORTIES\"},"
+                + "{\"role\":\"COMPTABLE_PRINCIPAL\",\"fonctionnalite\":\"VOIR_REFORMES\"}]");
+        JsonNode visibles = lire("/api/mouvements", c);
+        assertThat(visibles.size()).isPositive();
+        visibles.forEach(m -> assertThat(m.path("typeMouvement").asText()).doesNotStartWith("SORTIE").isNotEqualTo("RETOUR"));
+        mvc.perform(get("/api/sorties-provisoires").header("Authorization", c)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/reformes").header("Authorization", c)).andExpect(status().isForbidden());
+        lire("/api/recensements", c);
+        assertThat(lire("/api/mouvements", admin).toString()).contains("SORTIE_");
+
         send(put("/api/habilitations"), admin, "[]");
         lire("/api/etats/balance", c);
+        lire("/api/sorties-provisoires", c);
         assertThat(lire("/api/habilitations/miennes", c).toString()).contains("ETAT_LIVRE_JOURNAL").contains("MODELE_22");
     }
 
