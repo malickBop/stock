@@ -6,7 +6,7 @@ import { ROLES } from '../core/libelles';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
 
-interface Entree { lien: string; libelle: string; roles?: string[]; }
+interface Entree { lien: string; libelle: string; roles?: string[]; hab?: string; }
 interface Groupe { titre: string; entrees: Entree[]; }
 
 @Component({
@@ -17,7 +17,6 @@ interface Groupe { titre: string; entrees: Entree[]; }
   <header class="bandeau">
     <button class="menu secondaire petit" (click)="ouvert.set(!ouvert())" aria-label="Menu">☰</button>
     <div class="marque">
-      <div class="drapeau"><span></span><span></span><span></span></div>
       <div><strong>GCM — Gestion de la Comptabilité des Matières</strong>
         <small>Ministère de l'Agriculture, de la Souveraineté alimentaire et de l'Élevage</small></div>
     </div>
@@ -56,8 +55,6 @@ interface Groupe { titre: string; entrees: Entree[]; }
     .bandeau { display: flex; align-items: center; gap: 1rem; background: var(--vert-800); color: #fff; padding: .5rem 1rem; position: sticky; top: 0; z-index: 20;
       border-bottom: 3px solid var(--or); }
     .marque { display: flex; align-items: center; gap: .75rem; } .marque small, .profil small { display: block; font-size: .72rem; opacity: .85; }
-    .drapeau { display: flex; width: 30px; height: 20px; } .drapeau span { flex: 1; } .drapeau span:nth-child(1) { background: #00853f; }
-    .drapeau span:nth-child(2) { background: #fdef42; } .drapeau span:nth-child(3) { background: #e31b23; }
     .profil { text-align: right; } .menu { display: none; }
     .corps { display: flex; flex: 1; }
     nav { width: 250px; background: #fff; border-right: 1px solid var(--gris-300); padding: .5rem 0; flex-shrink: 0; overflow-y: auto; height: calc(100vh - 56px); position: sticky; top: 56px; }
@@ -92,20 +89,21 @@ export class ShellComponent {
     },
     {
       titre: 'États', entrees: [
-        { lien: '/etats/livre-journal', libelle: 'Livre-journal et balance' }, { lien: '/etats/modeles', libelle: 'Modèles réglementaires' },
-        { lien: '/etats/redditions', libelle: 'Reddition des comptes' },
-        { lien: '/reprises', libelle: 'Reprise des états antérieurs', roles: ['COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE', 'ADMIN'] }
+        { lien: '/etats/livre-journal', libelle: 'Livre-journal et balance', hab: 'ETAT_LIVRE_JOURNAL' }, { lien: '/etats/modeles', libelle: 'Modèles réglementaires' },
+        { lien: '/etats/redditions', libelle: 'Reddition des comptes', hab: 'ETAT_REDDITION' },
+        { lien: '/reprises', libelle: 'Reprise des états antérieurs', roles: ['COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE', 'ADMIN'], hab: 'ETAT_REPRISE' }
       ]
     },
     {
       titre: 'Administration', entrees: [
         { lien: '/referentiels/structures', libelle: 'Référentiels' },
-        { lien: '/referentiels/utilisateurs', libelle: 'Utilisateurs', roles: ['ADMIN'] }
+        { lien: '/referentiels/utilisateurs', libelle: 'Utilisateurs', roles: ['ADMIN'] },
+        { lien: '/referentiels/habilitations', libelle: 'Habilitations par profil', roles: ['ADMIN'] }
       ]
     }
   ];
 
-  visible(e: Entree): boolean { return !e.roles || this.auth.a(...e.roles); }
+  visible(e: Entree): boolean { return (!e.roles || this.auth.a(...e.roles)) && (!e.hab || this.auth.peut(e.hab)); }
 
-  constructor() { inject(ReferentielStore).charger(); }
+  constructor() { inject(ReferentielStore).charger(); this.auth.chargerHabilitations(); }
 }

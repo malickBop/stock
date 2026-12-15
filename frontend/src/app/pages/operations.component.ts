@@ -15,9 +15,9 @@ import { Mouvement } from '../core/models';
     <h1>{{ m.titre }}</h1>
     <p class="sous-titre">Saisie des opérations et suivi de leurs pièces justificatives</p>
     @if (saisie()) { <div class="grille">
-      @for (o of m.operations; track o.cle) {
+      @for (o of m.operations; track o.cle) { @if (auth.peut(o.hab)) {
         <a class="carte op" [routerLink]="['/operations', module(), o.cle, 'nouveau']"><strong>{{ o.titre }}</strong><small>{{ o.modele }}</small><span>+ Nouvelle saisie</span></a>
-      }
+      } }
     </div> }
     <h2>Opérations enregistrées</h2>
     <div class="table-defile"><table class="donnees">
@@ -33,7 +33,7 @@ import { Mouvement } from '../core/models';
 })
 export class OperationsComponent {
   private api = inject(ApiService);
-  private auth = inject(AuthService);
+  auth = inject(AuthService);
   module = input.required<string>();
   saisie = () => this.auth.a('ADMIN', 'COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE', 'MAGASINIER');
   def = computed(() => MODULES[this.module()]);

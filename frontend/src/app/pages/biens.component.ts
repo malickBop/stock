@@ -47,12 +47,13 @@ import { ReferentielStore } from '../core/referentiel.store';
           <button (click)="maj(b)">Enregistrer</button></div>
       }
       <div class="ligne" style="margin-top:1rem"><span class="espace"></span>
-        <button class="secondaire" (click)="api.telecharger('/etats/modeles/12', {structureId: selection()?.structureId, cibleId: f.bienId, format: 'pdf'})">Fiche (PDF)</button>
+        @if (auth.peut('MODELE_12')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/12', {structureId: selection()?.structureId, cibleId: f.bienId, format: 'pdf'})">Fiche (PDF)</button> }
         <button class="secondaire" (click)="f$.set(null)">Fermer</button></div>
     </div></div>
   }`
 })
 export class BiensComponent {
+  auth = inject(AuthService);
   api = inject(ApiService);
   ref = inject(ReferentielStore);
   etats = ETATS_BIEN_LIB;

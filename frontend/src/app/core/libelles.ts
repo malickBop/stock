@@ -17,31 +17,31 @@ export const SOUS_TYPES: Record<string, string> = {
   MUTATION_INTERNE: 'Mutation'
 };
 
-export interface Operation { cle: string; titre: string; modele: string; type: string; sousTypes: string[]; aBien: boolean; }
+export interface Operation { cle: string; titre: string; modele: string; type: string; sousTypes: string[]; aBien: boolean; hab: string; }
 
 /** Modules de saisie, regroupés comme dans le progiciel DMTA/DGB. */
 export const MODULES: Record<string, { titre: string; operations: Operation[] }> = {
   entrees: {
     titre: 'Opérations d\'entrée', operations: [
-      { cle: 'achat', titre: 'Réception (achat)', modele: 'Modèle n°1 — Procès-verbal de réception', type: 'ENTREE', sousTypes: ['ACHAT'], aBien: false },
-      { cle: 'don', titre: 'Don, legs, production', modele: 'Modèle n°2 — Bon d\'entrée dans l\'existant', type: 'ENTREE', sousTypes: ['DON', 'LEGS', 'PRODUCTION'], aBien: false },
-      { cle: 'transfert', titre: 'Transfert reçu', modele: 'Modèle n°2 — Bon d\'entrée dans l\'existant', type: 'ENTREE', sousTypes: ['TRANSFERT_RECU'], aBien: false }
+      { cle: 'achat', hab: 'OP_RECEPTION', titre: 'Réception (achat)', modele: 'Modèle n°1 — Procès-verbal de réception', type: 'ENTREE', sousTypes: ['ACHAT'], aBien: false },
+      { cle: 'don', hab: 'OP_DON', titre: 'Don, legs, production', modele: 'Modèle n°2 — Bon d\'entrée dans l\'existant', type: 'ENTREE', sousTypes: ['DON', 'LEGS', 'PRODUCTION'], aBien: false },
+      { cle: 'transfert', hab: 'OP_TRANSFERT_RECU', titre: 'Transfert reçu', modele: 'Modèle n°2 — Bon d\'entrée dans l\'existant', type: 'ENTREE', sousTypes: ['TRANSFERT_RECU'], aBien: false }
     ]
   },
   internes: {
     titre: 'Mouvements internes', operations: [
-      { cle: 'affectation', titre: 'Affectation', modele: 'Modèle n°7 — Bordereau d\'affectation', type: 'AFFECTATION', sousTypes: ['AFFECTATION_DETENTEUR'], aBien: true },
-      { cle: 'reprise', titre: 'Reprise', modele: 'Modèle n°7 — Bordereau d\'affectation (reprise)', type: 'REPRISE', sousTypes: ['REPRISE_DETENTEUR'], aBien: true },
-      { cle: 'mutation', titre: 'Mutation', modele: 'Modèle n°8 — Bordereau de mutation des matières', type: 'MUTATION', sousTypes: ['MUTATION_INTERNE'], aBien: true }
+      { cle: 'affectation', hab: 'OP_AFFECTATION', titre: 'Affectation', modele: 'Modèle n°7 — Bordereau d\'affectation', type: 'AFFECTATION', sousTypes: ['AFFECTATION_DETENTEUR'], aBien: true },
+      { cle: 'reprise', hab: 'OP_REPRISE_DETENTEUR', titre: 'Reprise', modele: 'Modèle n°7 — Bordereau d\'affectation (reprise)', type: 'REPRISE', sousTypes: ['REPRISE_DETENTEUR'], aBien: true },
+      { cle: 'mutation', hab: 'OP_MUTATION', titre: 'Mutation', modele: 'Modèle n°8 — Bordereau de mutation des matières', type: 'MUTATION', sousTypes: ['MUTATION_INTERNE'], aBien: true }
     ]
   },
   sorties: {
     titre: 'Opérations de sortie', operations: [
-      { cle: 'definitive', titre: 'Sortie définitive', modele: 'Modèle n°3 — Bon de sortie définitive de l\'existant', type: 'SORTIE_DEFINITIVE',
+      { cle: 'definitive', hab: 'OP_SORTIE_DEFINITIVE', titre: 'Sortie définitive', modele: 'Modèle n°3 — Bon de sortie définitive de l\'existant', type: 'SORTIE_DEFINITIVE',
         sousTypes: ['CONSOMMATION', 'CESSION', 'TRANSFERT_EMIS', 'PERTE', 'VOL'], aBien: true },
-      { cle: 'provisoire', titre: 'Sortie provisoire', modele: 'Modèle n°4 — Bon de sortie provisoire', type: 'SORTIE_PROVISOIRE',
+      { cle: 'provisoire', hab: 'OP_SORTIE_PROVISOIRE', titre: 'Sortie provisoire', modele: 'Modèle n°4 — Bon de sortie provisoire', type: 'SORTIE_PROVISOIRE',
         sousTypes: ['PRET', 'REPARATION', 'EXPOSITION', 'LOCATION'], aBien: true },
-      { cle: 'retour', titre: 'Retour de sortie provisoire', modele: 'Réintégration rattachée au bon de sortie provisoire (modèle n°4), validée par le comptable', type: 'RETOUR', sousTypes: ['RETOUR_PRET'], aBien: true }
+      { cle: 'retour', hab: 'OP_RETOUR', titre: 'Retour de sortie provisoire', modele: 'Réintégration rattachée au bon de sortie provisoire (modèle n°4), validée par le comptable', type: 'RETOUR', sousTypes: ['RETOUR_PRET'], aBien: true }
     ]
   }
 };

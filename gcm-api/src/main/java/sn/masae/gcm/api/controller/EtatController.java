@@ -4,7 +4,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 import sn.masae.gcm.api.dto.DashboardDtos.Dashboard;
 import sn.masae.gcm.api.dto.EtatDtos.*;
+import sn.masae.gcm.api.security.Habilitations;
 import sn.masae.gcm.api.service.DashboardService;
+import sn.masae.gcm.api.service.HabilitationService;
 import sn.masae.gcm.api.service.EtatService;
 import sn.masae.gcm.api.service.RedditionService;
 import sn.masae.gcm.domain.enums.TypeReddition;
@@ -19,8 +21,10 @@ public class EtatController {
     private final DashboardService dashboard;
     private final EtatService etats;
     private final RedditionService redditions;
+    private final HabilitationService habilitations;
 
-    public EtatController(DashboardService dashboard, EtatService etats, RedditionService redditions) {
+    public EtatController(DashboardService dashboard, EtatService etats, RedditionService redditions, HabilitationService habilitations) {
+        this.habilitations = habilitations;
         this.dashboard = dashboard;
         this.etats = etats;
         this.redditions = redditions;
@@ -34,11 +38,13 @@ public class EtatController {
 
     @GetMapping("/etats/livre-journal")
     public List<EcritureDto> livreJournal(@RequestParam(required = false) Long structureId, @RequestParam(required = false) Integer exercice) {
+        habilitations.exiger(Habilitations.ETAT_LIVRE_JOURNAL);
         return etats.livreJournal(structureId, exercice);
     }
 
     @GetMapping("/etats/grand-livre")
     public List<EcritureDto> grandLivre(@RequestParam Long structureId, @RequestParam Long compteId, @RequestParam(required = false) Integer exercice) {
+        habilitations.exiger(Habilitations.ETAT_LIVRE_JOURNAL);
         return etats.grandLivre(structureId, exercice, compteId);
     }
 
@@ -49,16 +55,19 @@ public class EtatController {
 
     @GetMapping("/etats/balance")
     public Balance balance(@RequestParam(required = false) Long structureId, @RequestParam(required = false) Integer exercice) {
+        habilitations.exiger(Habilitations.ETAT_LIVRE_JOURNAL);
         return etats.balance(structureId, exercice);
     }
 
     @GetMapping("/redditions")
     public List<RedditionDto> redditions(@RequestParam(required = false) Integer exercice) {
+        habilitations.exiger(Habilitations.ETAT_REDDITION);
         return redditions.lister(exercice);
     }
 
     @PostMapping("/redditions")
     public RedditionDto preparer(@RequestParam Long structureId, @RequestParam TypeReddition type, @RequestParam(required = false) Integer exercice) {
+        habilitations.exiger(Habilitations.ETAT_REDDITION);
         return redditions.preparer(structureId, exercice, type);
     }
 

@@ -5,7 +5,7 @@ import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { DateFrPipe, FcfaPipe, LibellePipe } from '../core/format.pipes';
 import { FONCTIONS, ROLES, ROLES_COMMISSION } from '../core/libelles';
-import { Commission, Compte, Seuil, Structure, Utilisateur } from '../core/models';
+import { Commission, Compte, MatriceHabilitations, Seuil, Structure, Utilisateur } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
 
@@ -16,7 +16,7 @@ import { ReferentielStore } from '../core/referentiel.store';
   template: `
   <h1>Référentiels et administration</h1>
   <div class="onglets">
-    @for (o of onglets; track o[0]) { @if (o[0] !== 'utilisateurs' || admin) {
+    @for (o of onglets; track o[0]) { @if (!reserveAdmin.includes(o[0]) || admin) {
       <a [routerLink]="['/referentiels', o[0]]" [class.actif]="onglet() === o[0]">{{ o[1] }}</a> } }
   </div>
   @switch (onglet()) {
@@ -103,6 +103,21 @@ import { ReferentielStore } from '../core/referentiel.store';
           <td>@if (admin && e.statut !== 'CLOTURE') { <button class="petit danger" (click)="cloturer(e.annee)">Clôturer</button> }</td></tr> }</tbody></table>
       @if (admin) { <div class="ligne" style="margin-top:.5rem"><input type="number" [(ngModel)]="nouvelExercice" style="width:100px"><button (click)="ouvrirExercice()">Ouvrir l'exercice</button></div> }
     }
+    @case ('habilitations') { @if (!admin) { <p class="carte">Réservé à l'administrateur fonctionnel.</p> } @else { @if (matrice(); as m) {
+      <p class="sous-titre">Décochez une case pour désactiver une opération, un état ou un modèle réglementaire pour un profil. Une case cochée ne donne jamais
+        plus de droits que ceux prévus par les règles de gestion (séparation des fonctions, circuit de validation). Un utilisateur qui a plusieurs profils
+        garde la fonctionnalité si l'un d'eux la conserve. L'administrateur garde toujours tout.</p>
+      <div class="ligne" style="margin-bottom:.5rem"><span class="espace"></span>
+        <button class="secondaire" (click)="chargerMatrice()">Annuler les modifications</button><button (click)="enregistrerHabilitations()">Enregistrer</button></div>
+      <div class="table-defile"><table class="donnees habilitations"><thead><tr><th>Fonctionnalité</th>
+        @for (r of m.roles; track r) { <th class="centre">{{ r | lib: roles }}</th> }</tr></thead>
+        <tbody>@for (f of m.fonctionnalites; track f.code; let i = $index) {
+          @if (i === 0 || m.fonctionnalites[i - 1].groupe !== f.groupe) { <tr class="groupe-hab"><td [attr.colspan]="m.roles.length + 1">{{ f.groupe }}</td></tr> }
+          <tr><td>{{ f.libelle }}</td>
+            @for (r of m.roles; track r) { <td class="centre"><input type="checkbox" [attr.aria-label]="f.libelle + ' — ' + (r | lib: roles)"
+              [checked]="!retires.has(r + '|' + f.code)" (change)="basculer(r, f.code)"></td> }</tr>
+        }</tbody></table></div>
+    } } }
     @case ('utilisateurs') { @if (!admin) { <p class="carte">Réservé à l'administrateur fonctionnel.</p> } @else {
       <div class="ligne" style="margin-bottom:.5rem"><span class="espace"></span><button (click)="u = {roles: ['CONSULTATION'], actif: true, structureId: ref.structures()[0].id}">Nouvel utilisateur</button></div>
       <table class="donnees"><thead><tr><th>Identifiant</th><th>Nom</th><th>Structure</th><th>Rôles</th><th>Actif</th><th>Dernière connexion</th><th></th></tr></thead>
@@ -119,7 +134,9 @@ import { ReferentielStore } from '../core/referentiel.store';
         <label><input type="checkbox" [(ngModel)]="u.actif"> Compte actif</label>
         <div class="ligne"><span class="espace"></span><button class="secondaire" (click)="u = null">Annuler</button><button (click)="enregistrerUtilisateur()">Enregistrer</button></div></div></div> }
     } }
-  }`
+  }`,
+  styles: [`.habilitations th.centre { font-size: .72rem; min-width: 90px; } .centre { text-align: center; }
+    .groupe-hab td { background: var(--vert-50); font-weight: 700; color: var(--vert-800); }`]
 })
 export class ReferentielsComponent {
   private api = inject(ApiService);
@@ -131,7 +148,10 @@ export class ReferentielsComponent {
   st: any = null;
   onglet = input.required<string>();
   onglets = [['structures', 'Structures'], ['acteurs', 'Acteurs et nominations'], ['commissions', 'Commissions de réception'], ['comptes', 'Nomenclature des comptes'],
-    ['seuils', 'Seuils et exercices'], ['utilisateurs', 'Utilisateurs']];
+    ['seuils', 'Seuils et exercices'], ['utilisateurs', 'Utilisateurs'], ['habilitations', 'Habilitations par profil']];
+  reserveAdmin = ['utilisateurs', 'habilitations'];
+  matrice = signal<MatriceHabilitations | null>(null);
+  retires = new Set<string>();
   fonctions = FONCTIONS; fonctionsK = Object.keys(FONCTIONS); roles = ROLES; rolesK = Object.keys(ROLES);
   aujourdhui = new Date().toISOString().slice(0, 10);
   commissions = signal<Commission[]>([]);
@@ -154,6 +174,7 @@ export class ReferentielsComponent {
     if (o === 'commissions') this.api.get<Commission[]>('/referentiels/commissions').subscribe(c => this.commissions.set(c));
     if (o === 'comptes' && this.admin) this.api.get<Compte[]>('/referentiels/comptes', { inactifs: true }).subscribe(c => this.comptes.set(c));
     if (o === 'seuils') this.api.get<Seuil[]>('/referentiels/seuils').subscribe(s => this.seuils.set(s));
+    if (o === 'habilitations' && this.admin) this.chargerMatrice();
     if (o === 'utilisateurs' && this.admin) this.api.get<Utilisateur[]>('/admin/utilisateurs').subscribe(u => this.utilisateurs.set(u));
   }
   private ok(msg: string) { this.notif.succes(msg); this.ref.charger(true); this.charger(this.onglet()); }
@@ -216,6 +237,20 @@ export class ReferentielsComponent {
   supprimerCompte(c: Compte) {
     if (confirm(`Supprimer le compte ${c.numeroComplet} — ${c.libelle} ?`))
       this.api.delete('/referentiels/comptes/' + c.id).subscribe(() => this.ok('Compte supprimé'));
+  }
+  chargerMatrice() {
+    this.api.get<MatriceHabilitations>('/habilitations').subscribe(m => {
+      this.retires = new Set(m.retraits.map(r => r.role + '|' + r.fonctionnalite));
+      this.matrice.set(m);
+    });
+  }
+  basculer(role: string, code: string) {
+    const cle = role + '|' + code;
+    if (!this.retires.delete(cle)) this.retires.add(cle);
+  }
+  enregistrerHabilitations() {
+    const retraits = [...this.retires].map(c => { const [role, fonctionnalite] = c.split('|'); return { role, fonctionnalite }; });
+    this.api.put<MatriceHabilitations>('/habilitations', retraits).subscribe(() => { this.notif.succes('Habilitations enregistrées'); this.chargerMatrice(); });
   }
   editer(x: Utilisateur) { this.u = { ...x, motDePasse: '' }; }
   enregistrerUtilisateur() {
