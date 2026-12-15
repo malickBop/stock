@@ -449,6 +449,8 @@ Cette variante gratuite remplace les étapes A.6.2 et A.10.1.
 
 # Partie B — Hébergement web chez SENUM
 
+> **Serveur physique du ministère sous Ubuntu 14.04** (celui qui sert `siagriculture.gouv.sn`) : suivez plutôt le manuel dédié [MANUEL_INSTALLATION_SERVEUR_SENUM.md](MANUEL_INSTALLATION_SERVEUR_SENUM.md), qui installe la plateforme dans une machine virtuelle Ubuntu 24.04 sur ce serveur. La partie B ci-dessous s'applique à une machine virtuelle fournie par SENUM.
+
 ## B.1 Ce qu'il faut demander à SENUM
 
 Adressez à SENUM une demande de machine virtuelle avec les éléments suivants :
