@@ -16,9 +16,9 @@ import { ReferentielStore } from '../core/referentiel.store';
   template: `
   <h1>États et reddition des comptes</h1>
   <div class="onglets">
-    <a routerLink="/etats/livre-journal" [class.actif]="onglet() === 'livre-journal'">Livre-journal et balance</a>
+    @if (auth.peut('ETAT_LIVRE_JOURNAL')) { <a routerLink="/etats/livre-journal" [class.actif]="onglet() === 'livre-journal'">Livre-journal et balance</a> }
     <a routerLink="/etats/modeles" [class.actif]="onglet() === 'modeles'">Modèles réglementaires (1 à 26)</a>
-    <a routerLink="/etats/redditions" [class.actif]="onglet() === 'redditions'">Reddition des comptes</a>
+    @if (auth.peut('ETAT_REDDITION')) { <a routerLink="/etats/redditions" [class.actif]="onglet() === 'redditions'">Reddition des comptes</a> }
   </div>
   <div class="carte ligne">
     <label class="champ">Structure <select [(ngModel)]="structureId" (ngModelChange)="charger()"><option [ngValue]="null">Périmètre complet</option>
@@ -29,10 +29,11 @@ import { ReferentielStore } from '../core/referentiel.store';
     @if (onglet() === 'livre-journal') {
       <button class="secondaire" (click)="api.telecharger('/exports/livre-journal', {structureId, exercice, format: 'xlsx'})">Livre-journal Excel</button>
       <button class="secondaire" (click)="api.telecharger('/exports/balance', {structureId, exercice, format: 'xlsx'})">Balance Excel</button>
-      <button class="secondaire" (click)="modele(10, 'pdf')">Livre-journal PDF (n°10)</button>
-      <button class="secondaire" (click)="modele(22, 'pdf')">Balance PDF (n°22)</button>
+      @if (auth.peut('MODELE_10')) { <button class="secondaire" (click)="modele(10, 'pdf')">Livre-journal PDF (n°10)</button> }
+      @if (auth.peut('MODELE_22')) { <button class="secondaire" (click)="modele(22, 'pdf')">Balance PDF (n°22)</button> }
     }
   </div>
+  @if (desactive()) { <p class="carte">Cet état est désactivé pour votre profil par l'administrateur.</p> } @else {
   @switch (onglet()) {
     @case ('livre-journal') {
       @if (balance(); as b) {
@@ -77,10 +78,11 @@ import { ReferentielStore } from '../core/referentiel.store';
           <td>@if (r.documentId) { <a [routerLink]="['/documents', r.documentId]">Circuit</a> }</td></tr>
         } @empty { <tr><td colspan="7" class="vide">Aucun compte préparé</td></tr> }</tbody></table>
     }
-  }`
+  } }`
 })
 export class EtatsComponent {
   api = inject(ApiService);
+  auth = inject(AuthService);
   private notif = inject(NotificationService);
   ref = inject(ReferentielStore);
   onglet = input.required<string>();
@@ -94,9 +96,16 @@ export class EtatsComponent {
   modeles = signal<ModeleInfo[]>([]);
   redditions = signal<Reddition[]>([]);
 
+  private static readonly HABILITATION: Record<string, string> = { 'livre-journal': 'ETAT_LIVRE_JOURNAL', redditions: 'ETAT_REDDITION' };
+  desactive(): boolean {
+    const code = EtatsComponent.HABILITATION[this.onglet()];
+    return !!code && !this.auth.peut(code);
+  }
+
   constructor() { effect(() => { this.onglet(); this.charger(); }); }
 
   charger() {
+    if (this.desactive()) return;
     const p = { structureId: this.structureId, exercice: this.exercice };
     switch (this.onglet()) {
       case 'livre-journal':

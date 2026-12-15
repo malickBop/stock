@@ -130,3 +130,6 @@ export interface ApercuReprise {
   articles: ArticleReprise[]; anomalies: { feuille: string; ligne?: number; message: string }[]; lignesEntree: number; lignesSortie: number;
   montantEntrees: number; montantSorties: number; montantReste: number; articlesSansCompte: number;
 }
+export interface Fonctionnalite { code: string; groupe: string; libelle: string; }
+export interface RetraitHabilitation { role: string; fonctionnalite: string; }
+export interface MatriceHabilitations { fonctionnalites: Fonctionnalite[]; roles: string[]; retraits: RetraitHabilitation[]; }

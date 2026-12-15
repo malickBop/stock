@@ -4,7 +4,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import sn.masae.gcm.api.dto.MouvementDtos.*;
+import sn.masae.gcm.api.security.Habilitations;
 import sn.masae.gcm.api.security.SecuriteService;
+import sn.masae.gcm.api.service.HabilitationService;
 import sn.masae.gcm.api.service.MouvementService;
 import sn.masae.gcm.api.service.SortieProvisoireService;
 import sn.masae.gcm.common.exception.NotFoundException;
@@ -24,9 +26,11 @@ public class MouvementController {
     private final BienRepository biens;
     private final SecuriteService securite;
     private final SortieProvisoireService sortiesProvisoires;
+    private final HabilitationService habilitations;
 
     public MouvementController(MouvementService mouvements, BienRepository biens, SecuriteService securite,
-                               SortieProvisoireService sortiesProvisoires) {
+                               SortieProvisoireService sortiesProvisoires, HabilitationService habilitations) {
+        this.habilitations = habilitations;
         this.sortiesProvisoires = sortiesProvisoires;
         this.mouvements = mouvements;
         this.biens = biens;
@@ -66,16 +70,21 @@ public class MouvementController {
 
     @GetMapping("/mouvements")
     public List<MouvementDto> lister(@RequestParam(required = false) Long structureId, @RequestParam(required = false) Integer exercice) {
-        return mouvements.lister(structureId, exercice);
+        java.util.Set<String> actives = habilitations.miennes();
+        return mouvements.lister(structureId, exercice).stream()
+                .filter(m -> actives.contains(Habilitations.consultation(m.typeMouvement()))).toList();
     }
 
     @GetMapping("/mouvements/{id}")
     public MouvementDto lire(@PathVariable Long id) {
-        return mouvements.lire(id);
+        MouvementDto m = mouvements.lire(id);
+        habilitations.exiger(Habilitations.consultation(m.typeMouvement()));
+        return m;
     }
 
     @PostMapping("/mouvements")
     public MouvementDto creer(@Valid @RequestBody MouvementRequest r) {
+        habilitations.exiger(Habilitations.operation(r.typeMouvement(), r.sousType()));
         return mouvements.creer(r);
     }
 
@@ -97,12 +106,14 @@ public class MouvementController {
     /** Suivi des sorties provisoires ; etat = EN_COURS, PARTIELLEMENT_RETOURNEE, EN_RETARD, SOLDEE ou OUVERTES (non soldées). */
     @GetMapping("/sorties-provisoires")
     public List<SortieProvisoireDto> sortiesProvisoires(@RequestParam(required = false) Long structureId, @RequestParam(required = false) String etat) {
+        habilitations.exiger(Habilitations.VOIR_SORTIES);
         return sortiesProvisoires.suivi(structureId, etat);
     }
 
     /** Transferts émis par d'autres structures, en attente de confirmation de réception. */
     @GetMapping("/transferts/a-receptionner")
     public List<MouvementDto> transfertsAReceptionner(@RequestParam(required = false) Long structureId) {
+        habilitations.exiger(Habilitations.VOIR_ENTREES);
         return mouvements.transfertsAReceptionner(structureId);
     }
 

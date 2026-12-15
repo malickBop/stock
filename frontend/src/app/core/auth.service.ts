@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { catchError, tap, throwError } from 'rxjs';
+import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
 import { ApiService } from './api.service';
 import { Utilisateur } from './models';
 import { NotificationService } from './notification.service';
@@ -18,6 +18,8 @@ export class AuthService {
 
   readonly utilisateur = computed(() => this.session()?.utilisateur ?? null);
   readonly connecte = computed(() => !!this.session());
+  /** Opérations, états et modèles que l'administrateur n'a pas désactivés pour le profil de l'utilisateur. */
+  readonly habilitations = signal<ReadonlySet<string> | null>(null);
 
   get token(): string | null { return this.session()?.token ?? null; }
 
@@ -31,12 +33,22 @@ export class AuthService {
   deconnecter(): void {
     localStorage.removeItem(CLE);
     this.session.set(null);
+    this.habilitations.set(null);
     this.router.navigate(['/connexion']);
   }
 
   a(...roles: string[]): boolean {
     const u = this.utilisateur();
     return !!u && (u.roles.includes('ADMIN') || roles.some(r => u.roles.includes(r)));
+  }
+
+  chargerHabilitations(): Observable<unknown> {
+    return this.api.get<string[]>('/habilitations/miennes').pipe(tap(h => this.habilitations.set(new Set(h))));
+  }
+
+  /** L'administrateur garde toutes les fonctionnalités ; les autres profils attendent le chargement de leurs habilitations. */
+  peut(code: string): boolean {
+    return this.a('ADMIN') || (this.habilitations()?.has(code) ?? false);
   }
 
   estComptable(): boolean { return this.a('COMPTABLE_PRINCIPAL', 'COMPTABLE_SECONDAIRE', 'COMPTABLE_ORDRE'); }
@@ -52,7 +64,8 @@ export class AuthService {
 
 export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.connecte() ? true : inject(Router).createUrlTree(['/connexion']);
+  if (!auth.connecte()) return inject(Router).createUrlTree(['/connexion']);
+  return auth.habilitations() ? true : auth.chargerHabilitations().pipe(map(() => true), catchError(() => of(true)));
 };
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {

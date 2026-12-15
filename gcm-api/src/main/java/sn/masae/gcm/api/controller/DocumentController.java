@@ -10,7 +10,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import sn.masae.gcm.api.dto.DocumentDtos.*;
+import sn.masae.gcm.api.security.Habilitations;
 import sn.masae.gcm.api.security.SecuriteService;
+import sn.masae.gcm.api.service.HabilitationService;
 import sn.masae.gcm.api.service.PieceJointeService;
 import sn.masae.gcm.api.service.ReferentielService;
 import sn.masae.gcm.api.workflow.WorkflowService;
@@ -34,9 +36,11 @@ public class DocumentController {
     private final PieceJointeService ged;
     private final ReferentielService referentiel;
     private final SecuriteService securite;
+    private final HabilitationService habilitations;
 
     public DocumentController(WorkflowService workflow, DocumentReglementaireRepository documents, PieceJointeService ged,
-                              ReferentielService referentiel, SecuriteService securite) {
+                              ReferentielService referentiel, SecuriteService securite, HabilitationService habilitations) {
+        this.habilitations = habilitations;
         this.workflow = workflow;
         this.documents = documents;
         this.ged = ged;
@@ -48,6 +52,7 @@ public class DocumentController {
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<DocumentResume> lister(@RequestParam(required = false) Long structureId, @RequestParam(required = false) Integer exercice,
                                        @RequestParam(required = false) StatutWorkflow statut, @RequestParam(required = false) Integer modele) {
+        habilitations.exiger(Habilitations.VOIR_CIRCUITS);
         var e = exercice == null ? referentiel.exerciceCourant() : referentiel.exercice(exercice);
         return documents.findByStructureIdInAndExerciceIdOrderByCreatedAtDesc(securite.perimetre(structureId), e.getId()).stream()
                 .filter(d -> statut == null || d.getStatut() == statut).filter(d -> modele == null || d.getModele().equals(modele))

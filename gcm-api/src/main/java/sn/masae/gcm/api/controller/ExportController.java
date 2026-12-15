@@ -7,7 +7,9 @@ import sn.masae.gcm.api.documents.ExportService;
 import sn.masae.gcm.api.dto.EtatDtos.Balance;
 import sn.masae.gcm.api.dto.EtatDtos.EcritureDto;
 import sn.masae.gcm.api.dto.MouvementDtos.BienDto;
+import sn.masae.gcm.api.security.Habilitations;
 import sn.masae.gcm.api.security.SecuriteService;
+import sn.masae.gcm.api.service.HabilitationService;
 import sn.masae.gcm.api.service.EtatService;
 import sn.masae.gcm.domain.repository.BienRepository;
 
@@ -22,8 +24,11 @@ public class ExportController {
     private final EtatService etats;
     private final BienRepository biens;
     private final SecuriteService securite;
+    private final HabilitationService habilitations;
 
-    public ExportController(ExportService exports, EtatService etats, BienRepository biens, SecuriteService securite) {
+    public ExportController(ExportService exports, EtatService etats, BienRepository biens, SecuriteService securite,
+                            HabilitationService habilitations) {
+        this.habilitations = habilitations;
         this.exports = exports;
         this.etats = etats;
         this.biens = biens;
@@ -33,6 +38,7 @@ public class ExportController {
     @GetMapping("/biens")
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public ResponseEntity<byte[]> biens(@RequestParam(required = false) Long structureId, @RequestParam(defaultValue = "csv") String format) {
+        habilitations.exiger(Habilitations.VOIR_EXISTANT);
         List<BienDto> bs = biens.findByStructureIdInOrderByNumeroInventaireAsc(securite.perimetre(structureId)).stream().map(BienDto::of).toList();
         return GenerationController.reponse(exports.exporter("biens", List.of("Structure", "N° inventaire", "Désignation", "Compte", "Unité",
                 "Prix unitaire", "En attente", "En service", "Sortie provisoire", "Réformé", "Existant", "Valeur existant", "État", "Détenteur"),
@@ -44,6 +50,7 @@ public class ExportController {
     @GetMapping("/livre-journal")
     public ResponseEntity<byte[]> livreJournal(@RequestParam(required = false) Long structureId, @RequestParam(required = false) Integer exercice,
                                                @RequestParam(defaultValue = "csv") String format) {
+        habilitations.exiger(Habilitations.ETAT_LIVRE_JOURNAL);
         List<EcritureDto> j = etats.livreJournal(structureId, exercice);
         return GenerationController.reponse(exports.exporter("livre_journal", List.of("Structure", "N° ordre", "Date", "Compte", "Libellé", "Pièce",
                 "N° inventaire", "Qté entrée", "Montant entrée", "Qté sortie", "Montant sortie"),
@@ -54,6 +61,7 @@ public class ExportController {
     @GetMapping("/balance")
     public ResponseEntity<byte[]> balance(@RequestParam(required = false) Long structureId, @RequestParam(required = false) Integer exercice,
                                           @RequestParam(defaultValue = "csv") String format) {
+        habilitations.exiger(Habilitations.ETAT_LIVRE_JOURNAL);
         Balance b = etats.balance(structureId, exercice);
         return GenerationController.reponse(exports.exporter("balance_" + b.exercice(), List.of("Compte", "Libellé", "Groupe", "Qté début", "Valeur début",
                 "Qté entrées", "Valeur entrées", "Qté sorties", "Valeur sorties", "Qté fin", "Valeur fin"),

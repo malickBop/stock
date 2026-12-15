@@ -14,7 +14,10 @@ import { ReferentielStore } from '../core/referentiel.store';
   standalone: true,
   imports: [FormsModule, RouterLink, FcfaPipe, QtePipe, LibellePipe, DateFrPipe],
   template: `
-  @if (op(); as o) {
+  @if (op(); as o) { @if (!edition() && !auth.peut(o.hab)) {
+    <a [routerLink]="['/operations', moduleCle()]">← {{ titreModule() }}</a>
+    <p class="carte">« {{ o.titre }} » est désactivé pour votre profil par l'administrateur.</p>
+  } @else {
     @if (edition(); as e) {
       <a [routerLink]="['/mouvements', e.id]">← Opération n° {{ e.numero }}</a>
       <h1>Modifier les lignes — {{ o.titre }} n° {{ e.numero }}</h1><p class="sous-titre">{{ o.modele }} — modifiable tant que la pièce est en brouillon et non signée.</p>
@@ -79,13 +82,14 @@ import { ReferentielStore } from '../core/referentiel.store';
       </div>
       @if (o.type === 'ENTREE') { <p class="sous-titre">À partir de 600 000 FCFA (services centraux) ou 300 000 FCFA (services déconcentrés), la réception est prononcée par la commission avec visa CBM (central) ou CRF (déconcentré). En dessous, le comptable des matières signe et l'ordonnateur délégué valide, sans commission ni visa de contrôle.</p> }
     </form>
-  }`
+  } }`
 })
 export class MouvementFormComponent {
   private api = inject(ApiService);
   private router = inject(Router);
   private notif = inject(NotificationService);
   ref = inject(ReferentielStore);
+  auth = inject(AuthService);
   module = input<string>();
   operation = input<string>();
   /** Sortie provisoire à solder, transmise par l'écran de suivi (?origine=). */

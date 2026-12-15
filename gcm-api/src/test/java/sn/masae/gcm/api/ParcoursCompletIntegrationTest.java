@@ -523,6 +523,42 @@ class ParcoursCompletIntegrationTest {
     }
 
     @Test
+    @Order(125)
+    void habilitationsParProfil() throws Exception {
+        String admin = token("admin");
+        String c = token("comptable");
+        mvc.perform(get("/api/habilitations").header("Authorization", c)).andExpect(status().isForbidden());
+        assertThat(lire("/api/habilitations", admin).path("fonctionnalites").toString()).contains("MODELE_26").contains("OP_SORTIE_PROVISOIRE");
+        mvc.perform(put("/api/habilitations").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("[{\"role\":\"ADMIN\",\"fonctionnalite\":\"MODELE_22\"}]")).andExpect(status().isBadRequest());
+
+        send(put("/api/habilitations"), admin, "[{\"role\":\"COMPTABLE_PRINCIPAL\",\"fonctionnalite\":\"ETAT_LIVRE_JOURNAL\"},"
+                + "{\"role\":\"COMPTABLE_PRINCIPAL\",\"fonctionnalite\":\"MODELE_22\"}]");
+        assertThat(lire("/api/habilitations/miennes", c).toString()).doesNotContain("ETAT_LIVRE_JOURNAL").doesNotContain("MODELE_22").contains("MODELE_10");
+        mvc.perform(get("/api/etats/balance").header("Authorization", c)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/etats/modeles/22").param("structureId", "1").header("Authorization", c)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/modeles/22/vierge").header("Authorization", c)).andExpect(status().isForbidden());
+        assertThat(lire("/api/modeles", c).toString()).doesNotContain("\"numero\":22,");
+        lire("/api/etats/balance", admin);
+        lire("/api/etats/balance", token("controle"));
+
+        send(put("/api/habilitations"), admin, "[{\"role\":\"COMPTABLE_PRINCIPAL\",\"fonctionnalite\":\"VOIR_SORTIES\"},"
+                + "{\"role\":\"COMPTABLE_PRINCIPAL\",\"fonctionnalite\":\"VOIR_REFORMES\"}]");
+        JsonNode visibles = lire("/api/mouvements", c);
+        assertThat(visibles.size()).isPositive();
+        visibles.forEach(m -> assertThat(m.path("typeMouvement").asText()).doesNotStartWith("SORTIE").isNotEqualTo("RETOUR"));
+        mvc.perform(get("/api/sorties-provisoires").header("Authorization", c)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/reformes").header("Authorization", c)).andExpect(status().isForbidden());
+        lire("/api/recensements", c);
+        assertThat(lire("/api/mouvements", admin).toString()).contains("SORTIE_");
+
+        send(put("/api/habilitations"), admin, "[]");
+        lire("/api/etats/balance", c);
+        lire("/api/sorties-provisoires", c);
+        assertThat(lire("/api/habilitations/miennes", c).toString()).contains("ETAT_LIVRE_JOURNAL").contains("MODELE_22");
+    }
+
+    @Test
     @Order(130)
     void repriseDesEtatsAnterieurs() throws Exception {
         String c = token("comptable");

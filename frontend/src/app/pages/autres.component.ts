@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { DateFrPipe, FcfaPipe, LibellePipe, QtePipe } from '../core/format.pipes';
-import { DECISIONS_REFORME, ETATS_BIEN_LIB, OBJETS_CERTIFICAT, STATUTS_OPERATION, STATUTS_WORKFLOW, TYPES_IMMEUBLE } from '../core/libelles';
+import { AUTRES_ONGLETS, DECISIONS_REFORME, ETATS_BIEN_LIB, OBJETS_CERTIFICAT, STATUTS_OPERATION, STATUTS_WORKFLOW, TYPES_IMMEUBLE } from '../core/libelles';
 import { Bien, Certificat, Immeuble, Recensement, Reforme } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
@@ -16,20 +16,18 @@ import { ReferentielStore } from '../core/referentiel.store';
   template: `
   <h1>Autres opérations</h1>
   <div class="onglets">
-    <a [routerLink]="['/autres/recensements']" [class.actif]="onglet() === 'recensements'">Recensement (inventaire)</a>
-    <a [routerLink]="['/autres/reformes']" [class.actif]="onglet() === 'reformes'">Réforme</a>
-    <a [routerLink]="['/autres/certificats']" [class.actif]="onglet() === 'certificats'">Certificats administratifs</a>
-    <a [routerLink]="['/autres/immeubles']" [class.actif]="onglet() === 'immeubles'">Patrimoine immobilier</a>
+    @for (o of onglets; track o[0]) { @if (auth.peut(o[1])) { <a [routerLink]="['/autres', o[0]]" [class.actif]="onglet() === o[0]">{{ o[2] }}</a> } }
   </div>
+  @if (desactive()) { <p class="carte">Ce module est désactivé pour votre profil par l'administrateur.</p> } @else {
   <div class="carte ligne">
     <label class="champ">Structure <select [(ngModel)]="structureId" (ngModelChange)="charger()">
       @for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
     <span class="espace"></span>
     @switch (onglet()) {
-      @case ('recensements') { <button (click)="ouvrirRecensement()">Ouvrir un recensement</button> }
-      @case ('reformes') { <button (click)="nouvelleReforme()">Proposer une réforme</button> }
-      @case ('certificats') { <button (click)="form = {objet: 'PERTE', dateCertificat: aujourdhui, lignes: [{bienId: null, quantite: 1}]}; modale.set('certificat')">Établir un certificat</button> }
-      @case ('immeubles') { <button (click)="form = {typeImmeuble: 'BATI', etat: 'BON'}; modale.set('immeuble')">Enregistrer un immeuble</button> }
+      @case ('recensements') { @if (auth.peut('OP_RECENSEMENT')) { <button (click)="ouvrirRecensement()">Ouvrir un recensement</button> } }
+      @case ('reformes') { @if (auth.peut('OP_REFORME')) { <button (click)="nouvelleReforme()">Proposer une réforme</button> } }
+      @case ('certificats') { @if (auth.peut('OP_CERTIFICAT')) { <button (click)="form = {objet: 'PERTE', dateCertificat: aujourdhui, lignes: [{bienId: null, quantite: 1}]}; modale.set('certificat')">Établir un certificat</button> } }
+      @case ('immeubles') { @if (auth.peut('OP_IMMEUBLE')) { <button (click)="form = {typeImmeuble: 'BATI', etat: 'BON'}; modale.set('immeuble')">Enregistrer un immeuble</button> } }
     }
   </div>
   @switch (onglet()) {
@@ -39,7 +37,7 @@ import { ReferentielStore } from '../core/referentiel.store';
           <span class="badge {{ r.statut }}">{{ r.statut | lib: statutsOp }}</span>
           @if (r.documentId) { <a [routerLink]="['/documents', r.documentId]">Pièce <span class="badge {{ r.statutDocument }}">{{ r.statutDocument | lib: statuts }}</span></a> }
           <span class="espace"></span>
-          @if (r.statut !== 'CLOTURE' && r.statut !== 'VALIDE') { <button class="secondaire" (click)="enregistrerComptages(r)">Enregistrer les comptages</button>
+          @if (r.statut !== 'CLOTURE' && r.statut !== 'VALIDE' && auth.peut('OP_RECENSEMENT')) { <button class="secondaire" (click)="enregistrerComptages(r)">Enregistrer les comptages</button>
             <button (click)="cloturer(r)">Clôturer et constater les écarts</button> }</div>
           <div class="table-defile"><table class="donnees"><thead><tr><th>N° inventaire</th><th>Désignation</th><th class="num">Théorique</th><th class="num">Physique</th>
             <th class="num">Écart</th><th class="num">Valeur écart</th><th>État</th></tr></thead>
@@ -54,7 +52,7 @@ import { ReferentielStore } from '../core/referentiel.store';
         <tbody>@for (r of reformes(); track r.id) { <tr><td>{{ r.numero }}</td><td>{{ r.dateProposition | dateFr }}</td><td>{{ r.motif }}</td><td class="num">{{ r.lignes.length }}</td>
           <td><span class="badge {{ r.statut }}">{{ r.statut | lib: statutsOp }}</span></td><td>{{ r.decision | lib: decisions }} {{ r.produitVente | fcfa }}</td>
           <td>@if (r.documentReformeId) { <a [routerLink]="['/documents', r.documentReformeId]">PV</a> }
-            @if (!r.decision) { <button class="petit" (click)="form = {decision: 'VENTE', dateExecution: aujourdhui, id: r.id}; modale.set('execution')">Exécuter</button> }</td></tr>
+            @if (!r.decision && auth.peut('OP_REFORME')) { <button class="petit" (click)="form = {decision: 'VENTE', dateExecution: aujourdhui, id: r.id}; modale.set('execution')">Exécuter</button> }</td></tr>
         } @empty { <tr><td colspan="7" class="vide">Aucune réforme</td></tr> }</tbody></table>
     }
     @case ('certificats') {
@@ -66,13 +64,13 @@ import { ReferentielStore } from '../core/referentiel.store';
     }
     @case ('immeubles') {
       <div class="ligne" style="margin-bottom:.5rem">
-        <button class="secondaire" (click)="api.telecharger('/etats/modeles/19', {structureId, format: 'pdf'})">Sommier bâti (PDF)</button>
-        <button class="secondaire" (click)="api.telecharger('/etats/modeles/20', {structureId, format: 'pdf'})">Sommier non bâti (PDF)</button>
-        <button class="secondaire" (click)="api.telecharger('/etats/modeles/21', {structureId, format: 'pdf'})">Bâtiments pris à bail (PDF)</button></div>
+        @if (auth.peut('MODELE_19')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/19', {structureId, format: 'pdf'})">Sommier bâti (PDF)</button> }
+        @if (auth.peut('MODELE_20')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/20', {structureId, format: 'pdf'})">Sommier non bâti (PDF)</button> }
+        @if (auth.peut('MODELE_21')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/21', {structureId, format: 'pdf'})">Bâtiments pris à bail (PDF)</button> }</div>
       <table class="donnees"><thead><tr><th>Référence</th><th>Type</th><th>Désignation</th><th>Localisation</th><th class="num">Valeur / loyer</th><th>État</th><th></th></tr></thead>
         <tbody>@for (i of immeubles(); track i.id) { <tr><td>{{ i.reference }}</td><td>{{ i.typeImmeuble | lib: typesImm }}</td><td>{{ i.designation }}</td><td>{{ i.localisation }}</td>
           <td class="num">{{ (i.typeImmeuble === 'BAIL' ? i.loyerMensuel : i.valeur) | fcfa }}</td><td>{{ i.etat | lib: etats }}</td>
-          <td><button class="petit secondaire" (click)="editerImmeuble(i)">Modifier</button></td></tr>
+          <td>@if (auth.peut('OP_IMMEUBLE')) { <button class="petit secondaire" (click)="editerImmeuble(i)">Modifier</button> }</td></tr>
         } @empty { <tr><td colspan="7" class="vide">Aucun immeuble</td></tr> }</tbody></table>
     }
   }
@@ -116,9 +114,11 @@ import { ReferentielStore } from '../core/referentiel.store';
       <div class="ligne" style="margin-top:1rem"><span class="espace"></span>
         <button type="button" class="secondaire" (click)="modale.set(null)">Annuler</button><button type="submit">Enregistrer</button></div>
     </form></div>
+  }
   }`
 })
 export class AutresComponent {
+  auth = inject(AuthService);
   api = inject(ApiService);
   private notif = inject(NotificationService);
   ref = inject(ReferentielStore);
@@ -136,9 +136,16 @@ export class AutresComponent {
   statuts = STATUTS_WORKFLOW; statutsOp = STATUTS_OPERATION; etats = ETATS_BIEN_LIB; decisions = DECISIONS_REFORME; objets = OBJETS_CERTIFICAT;
   typesImm = TYPES_IMMEUBLE; decisionsK = Object.keys(DECISIONS_REFORME); objetsK = Object.keys(OBJETS_CERTIFICAT); typesImmK = Object.keys(TYPES_IMMEUBLE);
 
+  onglets = AUTRES_ONGLETS;
+  desactive(): boolean {
+    const code = AUTRES_ONGLETS.find(o => o[0] === this.onglet())?.[1];
+    return !!code && !this.auth.peut(code);
+  }
+
   constructor() { effect(() => { this.onglet(); this.charger(); }); }
 
   charger() {
+    if (this.desactive()) return;
     const p = { structureId: this.structureId };
     switch (this.onglet()) {
       case 'recensements': this.api.get<Recensement[]>('/recensements', p).subscribe(l => this.recensements.set(l)); break;

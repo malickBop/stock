@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sn.masae.gcm.api.documents.GenerationService;
 import sn.masae.gcm.api.documents.GenerationService.Fichier;
+import sn.masae.gcm.api.service.HabilitationService;
 import sn.masae.gcm.api.workflow.ModelesReglementaires;
 
 import java.nio.charset.StandardCharsets;
@@ -20,20 +21,24 @@ import java.util.Map;
 public class GenerationController {
 
     private final GenerationService generation;
+    private final HabilitationService habilitations;
 
-    public GenerationController(GenerationService generation) {
+    public GenerationController(GenerationService generation, HabilitationService habilitations) {
+        this.habilitations = habilitations;
         this.generation = generation;
     }
 
     @GetMapping("/modeles")
     public List<Map<String, Object>> modeles() {
         return ModelesReglementaires.TITRES.entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .filter(e -> habilitations.modeleAutorise(e.getKey()))
                 .map(e -> Map.<String, Object>of("numero", e.getKey(), "titre", e.getValue(), "etat", GenerationService.ETATS.contains(e.getKey())))
                 .toList();
     }
 
     @GetMapping("/modeles/{modele}/vierge")
     public ResponseEntity<byte[]> vierge(@PathVariable int modele, @RequestParam(defaultValue = "pdf") String format) {
+        habilitations.exigerModele(modele);
         return reponse(generation.vierge(modele, format));
     }
 
@@ -45,6 +50,7 @@ public class GenerationController {
     @GetMapping("/etats/modeles/{modele}")
     public ResponseEntity<byte[]> etat(@PathVariable int modele, @RequestParam Long structureId, @RequestParam(required = false) Integer exercice,
                                        @RequestParam(required = false) Long cibleId, @RequestParam(defaultValue = "pdf") String format) {
+        habilitations.exigerModele(modele);
         return reponse(generation.etat(modele, structureId, exercice, cibleId, format));
     }
 
