@@ -289,6 +289,7 @@ Copiez-collez tout le bloc suivant d'un seul coup (de `CLE=` jusqu'à la derniè
 
 ```bash
 CLE=$(cat ~/.ssh/id_ed25519.pub)
+touch ~/gcm-user-data && chmod 600 ~/gcm-user-data
 cat > ~/gcm-user-data <<EOF
 #cloud-config
 hostname: gcm
@@ -528,7 +529,6 @@ Toutes les commandes de cette partie sont tapées sur le **serveur physique**.
 
 ```bash
 maer@serveur$ sudo mkdir -p /etc/ssl/gcm
-maer@serveur$ sudo chmod 700 /etc/ssl/gcm
 maer@serveur$ cd /etc/ssl/gcm
 ```
 
@@ -615,10 +615,12 @@ Les modules déjà actifs (souvent `ssl` pour siagriculture) sont signalés « a
 
 ### 10.2 Créer le site
 
-Reprenez la forme d'adresse relevée au § 3.1 (`apache2ctl -S`) pour le site HTTPS de siagriculture :
+Pour chaque port, reprenez la forme d'adresse relevée au § 3.1 (`apache2ctl -S`) pour le site de siagriculture **sur ce même port** :
 
-- s'il est déclaré `*:443` ou `_default_:443`, gardez `*:80` et `*:443` ci-dessous ;
-- s'il est déclaré avec une adresse précise (ex. `10.1.2.3:443`), remplacez `*:80` et `*:443` par `10.1.2.3:80` et `10.1.2.3:443`. Sinon Apache enverrait toutes les visites vers siagriculture.
+- port 80 : si siagriculture est déclaré `*:80`, gardez `<VirtualHost *:80>` ; s'il est déclaré avec une adresse précise (ex. `10.1.2.3:80`), écrivez `<VirtualHost 10.1.2.3:80>` ;
+- port 443 : de même, `*:443` ou, par exemple, `10.1.2.3:443`.
+
+Les deux ports se règlent séparément : si siagriculture utilise `*:80` et `10.1.2.3:443`, écrivez `*:80` et `10.1.2.3:443`. Une forme différente de celle de siagriculture sur un port enverrait toutes les visites de ce port vers un seul des deux sites.
 
 ```bash
 maer@serveur$ sudo nano /etc/apache2/sites-available/gcm.conf
@@ -830,6 +832,7 @@ Restaurez ensuite les fichiers de la GED :
 ```bash
 admingcm@gcm$ gcm start api
 admingcm@gcm$ gcm cp /srv/gcm/sauvegardes/gcm-ged-AAAAMMJJ-HHMMSS.tar.gz api:/tmp/ged.tar.gz
+admingcm@gcm$ gcm exec -u 0 api chown gcm /tmp/ged.tar.gz
 admingcm@gcm$ gcm exec api sh -c 'set -e; rm -rf /tmp/ged-restaure; mkdir /tmp/ged-restaure; tar -C /tmp/ged-restaure -xzf /tmp/ged.tar.gz; test -d /tmp/ged-restaure/ged; find /data/ged -mindepth 1 -delete; cp -a /tmp/ged-restaure/ged/. /data/ged/; rm -rf /tmp/ged-restaure /tmp/ged.tar.gz; echo GED RESTAUREE'
 admingcm@gcm$ gcm start web
 ```

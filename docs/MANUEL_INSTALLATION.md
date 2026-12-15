@@ -393,6 +393,7 @@ Ne continuez que si le message `BASE RESTAUREE` s'affiche. En cas d'erreur, la b
 docker compose start api
 $api = (docker compose ps -q api).Trim()
 docker cp "C:\GCM\sauvegardes\gcm-ged-AAAAMMJJ-HHMMSS.tar.gz" "${api}:/tmp/ged.tar.gz"
+docker exec -u 0 $api chown gcm /tmp/ged.tar.gz
 docker exec $api sh -c 'set -e; rm -rf /tmp/ged-restaure; mkdir /tmp/ged-restaure; tar -C /tmp/ged-restaure -xzf /tmp/ged.tar.gz; test -d /tmp/ged-restaure/ged; find /data/ged -mindepth 1 -delete; cp -a /tmp/ged-restaure/ged/. /data/ged/; rm -rf /tmp/ged-restaure /tmp/ged.tar.gz; echo GED RESTAUREE'
 docker compose start web
 ```
@@ -787,6 +788,7 @@ Ne continuez que si `BASE RESTAUREE` s'affiche ; sinon la base actuelle est inta
 ```bash
 gcm start api
 gcm cp /srv/gcmdata/sauvegardes/gcm-ged-AAAAMMJJ-HHMMSS.tar.gz api:/tmp/ged.tar.gz
+gcm exec -u 0 api chown gcm /tmp/ged.tar.gz
 gcm exec api sh -c 'set -e; rm -rf /tmp/ged-restaure; mkdir /tmp/ged-restaure; tar -C /tmp/ged-restaure -xzf /tmp/ged.tar.gz; test -d /tmp/ged-restaure/ged; find /data/ged -mindepth 1 -delete; cp -a /tmp/ged-restaure/ged/. /data/ged/; rm -rf /tmp/ged-restaure /tmp/ged.tar.gz; echo GED RESTAUREE'
 gcm start web
 ```
