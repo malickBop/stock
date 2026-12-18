@@ -29,9 +29,13 @@ export class ApiService {
     return this.http.delete<T>('/api' + url);
   }
 
-  upload<T>(url: string, champs: Record<string, string | Blob | null | undefined>): Observable<T> {
+  upload<T>(url: string, champs: Record<string, string | Blob | Blob[] | null | undefined>): Observable<T> {
     const fd = new FormData();
-    Object.entries(champs).forEach(([k, v]) => { if (v !== null && v !== undefined && v !== '') fd.append(k, v); });
+    // Un tableau de fichiers est envoyé en plusieurs parties portant le même nom (import de plusieurs pièces).
+    Object.entries(champs).forEach(([k, v]) => {
+      if (Array.isArray(v)) v.forEach(f => fd.append(k, f));
+      else if (v !== null && v !== undefined && v !== '') fd.append(k, v);
+    });
     return this.http.post<T>('/api' + url, fd);
   }
 

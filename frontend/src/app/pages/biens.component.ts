@@ -7,6 +7,7 @@ import { ETATS_BIEN_LIB } from '../core/libelles';
 import { Bien, FicheStock } from '../core/models';
 import { ReferentielStore } from '../core/referentiel.store';
 
+/** Existant : liste des biens par structure, avec recherche, fiche de stock et export. */
 @Component({
   selector: 'app-biens',
   standalone: true,

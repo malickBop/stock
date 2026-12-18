@@ -10,6 +10,7 @@ import sn.masae.gcm.api.service.HabilitationService;
 import java.util.List;
 import java.util.Set;
 
+/** Paramétrage par l'administrateur des fonctionnalités retirées à chaque profil, et droits de l'utilisateur connecté. */
 @RestController
 @RequestMapping("/api/habilitations")
 @Tag(name = "Habilitations", description = "Opérations, états et modèles réglementaires désactivés par profil")

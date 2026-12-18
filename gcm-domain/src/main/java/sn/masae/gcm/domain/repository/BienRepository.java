@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des biens (matières) (Spring Data JPA). */
 public interface BienRepository extends JpaRepository<Bien, Long> {
     List<Bien> findByStructureIdOrderByNumeroInventaireAsc(Long structureId);
     List<Bien> findByStructureIdInOrderByNumeroInventaireAsc(Collection<Long> structureIds);

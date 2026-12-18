@@ -17,6 +17,7 @@ import sn.masae.gcm.domain.entity.RepriseEtat;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+/** Reprise des états antérieurs : import d'un classeur Excel, lecture des tableaux, aperçu puis intégration à l'existant. */
 @RestController
 @RequestMapping("/api/reprises")
 @Tag(name = "Reprise des états antérieurs", description = "Import des classeurs tenus avant la plateforme et intégration à l'existant")

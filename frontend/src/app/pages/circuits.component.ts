@@ -8,6 +8,7 @@ import { STATUTS_WORKFLOW } from '../core/libelles';
 import { DocumentResume } from '../core/models';
 import { ReferentielStore } from '../core/referentiel.store';
 
+/** Circuits de validation : documents réglementaires en cours, filtrés par étape (signature, visa, scan, validation). */
 @Component({
   selector: 'app-circuits',
   standalone: true,

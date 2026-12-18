@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
+/** Génération des 26 modèles réglementaires en PDF ou DOCX, pré-remplis à partir des données de la plateforme. */
 @RestController
 @RequestMapping("/api")
 @Tag(name = "Génération des modèles", description = "26 modèles réglementaires en PDF ou DOCX, pré-remplis depuis la base")

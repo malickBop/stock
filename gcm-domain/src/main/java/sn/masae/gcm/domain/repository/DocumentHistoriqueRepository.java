@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des historiques des documents réglementaires (Spring Data JPA). */
 public interface DocumentHistoriqueRepository extends JpaRepository<DocumentHistorique, Long> {
     List<DocumentHistorique> findByDocumentIdOrderByDateActionAsc(Long documentId);
 }

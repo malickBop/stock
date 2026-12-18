@@ -80,7 +80,12 @@ import { NotificationService } from '../core/notification.service';
           <label class="champ">Date du visa <input type="date" name="dv" [(ngModel)]="f.dateVisa" required></label>
           <label class="champ">Pièce visée (scan) <input type="file" (change)="fichier = $any($event.target).files[0]"></label>
         }
-        @case ('IMPORTER_SCAN') { <label class="champ">Scan de la pièce signée et visée (PDF, JPEG, PNG) <input type="file" accept=".pdf,image/*" (change)="fichier = $any($event.target).files[0]" required></label> }
+        @case ('IMPORTER_SCAN') {
+          <label class="champ">Scan de la pièce signée et pièces justificatives (PDF, JPEG, PNG ; plusieurs fichiers possibles)
+            <input type="file" accept=".pdf,image/*" multiple (change)="choisirFichiers($event)" required></label>
+          @if (fichiers.length > 1) { <p class="sous-titre">{{ fichiers.length }} fichiers sélectionnés</p> }
+          @if (d()?.statut === 'SCAN_IMPORTE') { <p class="sous-titre">Le scan est déjà importé : ces fichiers s'ajoutent aux pièces jointes.</p> }
+        }
         @case ('REJETER') { <label class="champ">Motif du rejet <textarea name="m" [(ngModel)]="f.motif" required rows="3"></textarea></label> }
         @default { <label class="champ">Commentaire <input name="c" [(ngModel)]="f.commentaire"></label> }
       }
@@ -102,6 +107,12 @@ export class DocumentDetailComponent {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   f: any = {};
   fichier: File | null = null;
+  /** Fichiers choisis pour « Importer le scan » (scan signé et pièces justificatives). */
+  fichiers: File[] = [];
+
+  choisirFichiers(e: Event): void {
+    this.fichiers = Array.from((e.target as HTMLInputElement).files ?? []);
+  }
   etapes = ETAPES_WORKFLOW; statuts = STATUTS_WORKFLOW; actions = ACTIONS; rolesSig = ROLES_SIGNATURE; typesVisa = TYPES_VISA;
   rolesCommission = ROLES_COMMISSION;
   rang = computed(() => ETAPES_WORKFLOW.indexOf(this.d()?.statut ?? ''));
@@ -149,6 +160,7 @@ export class DocumentDetailComponent {
     this.f = { dateVisa: new Date().toISOString().slice(0, 10), typeVisa: this.visasAttendus(this.d())[0], roleSignature: this.d()?.qualitesSignables[0] };
     if (a === 'SIGNER') this.choisirQualite(this.f.roleSignature);
     this.fichier = null;
+    this.fichiers = [];
     if (a === 'ARCHIVER' || a === 'TRANSMETTRE' || a === 'REPRENDRE') { this.executer(a); return; }
     this.modale.set(a);
   }
@@ -161,7 +173,7 @@ export class DocumentDetailComponent {
       SIGNER: () => this.api.post<DocumentReglementaire>(base + '/signatures', { roleSignature: this.f.roleSignature, acteurId: this.f.acteurId, commentaire: this.f.commentaire }),
       TRANSMETTRE: () => this.api.post<DocumentReglementaire>(base + '/transmettre'),
       ENREGISTRER_VISA: () => this.api.upload<DocumentReglementaire>(base + '/visas', { typeVisa: this.f.typeVisa, autorite: this.f.autorite, reference: this.f.reference, dateVisa: this.f.dateVisa, fichier: this.fichier }),
-      IMPORTER_SCAN: () => this.api.upload<DocumentReglementaire>(base + '/scan', { fichier: this.fichier }),
+      IMPORTER_SCAN: () => this.api.upload<DocumentReglementaire>(base + '/scan', { fichier: this.fichiers }),
       VALIDER: () => this.api.post<DocumentReglementaire>(base + '/valider', {}, { commentaire: this.f.commentaire }),
       ARCHIVER: () => this.api.post<DocumentReglementaire>(base + '/archiver'),
       REJETER: () => this.api.post<DocumentReglementaire>(base + '/rejeter', { motif: this.f.motif }),

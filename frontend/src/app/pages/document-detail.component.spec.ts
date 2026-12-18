@@ -71,4 +71,16 @@ describe('DocumentDetailComponent — signatures', () => {
     expect(texte).not.toContain('Enregistrer un visa');
     expect(texte).not.toContain('Rejeter');
   });
+
+  it('envoie plusieurs pièces justificatives en un seul import du scan', () => {
+    const { c, f } = afficher(['COMPTABLE_PRINCIPAL'], { ...pv, requiertCommission: false, statut: 'EN_ATTENTE_VISA_EXTERNE', exigences: [], actionsPossibles: ['IMPORTER_SCAN', 'REJETER'] }, 11);
+    const texte = (f.nativeElement as HTMLElement).textContent ?? '';
+    expect(texte).toContain('Importer le scan');
+    expect(texte).not.toContain('Enregistrer un visa');
+    c.action('IMPORTER_SCAN');
+    c.fichiers = [new File(['a'], 'pv.pdf'), new File(['b'], 'facture.pdf')];
+    c.confirmer();
+    const req = TestBed.inject(HttpTestingController).expectOne('/api/documents/35/scan');
+    expect((req.request.body as FormData).getAll('fichier').length).toBe(2);
+  });
 });

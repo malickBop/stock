@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des seuils réglementaires (commission de réception) (Spring Data JPA). */
 public interface SeuilReglementaireRepository extends JpaRepository<SeuilReglementaire, Long> {
     Optional<SeuilReglementaire> findByCode(String code);
     Optional<SeuilReglementaire> findFirstByTypeService(TypeService typeService);

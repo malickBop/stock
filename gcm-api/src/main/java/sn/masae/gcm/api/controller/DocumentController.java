@@ -1,5 +1,6 @@
 package sn.masae.gcm.api.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Documents réglementaires et leur circuit hybride : signatures, transmission, visas, import des scans, validation, archivage. */
 @RestController
 @RequestMapping("/api/documents")
 @Tag(name = "Documents et circuits hybrides",
@@ -88,8 +90,9 @@ public class DocumentController {
     }
 
     @PostMapping(value = "/{id}/scan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public DocumentDto scan(@PathVariable Long id, @RequestPart MultipartFile fichier) {
-        return workflow.importerScan(id, fichier);
+    @Operation(summary = "Import du scan et des pièces justificatives (un ou plusieurs fichiers « fichier »)")
+    public DocumentDto scan(@PathVariable Long id, @RequestPart("fichier") List<MultipartFile> fichiers) {
+        return workflow.importerScan(id, fichiers);
     }
 
     @PostMapping("/{id}/valider")

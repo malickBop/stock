@@ -204,8 +204,16 @@ public class WorkflowService {
         switch (d.getStatut()) {
             case BROUILLON -> { if (!qualites.isEmpty()) a.add("SIGNER"); }
             case SIGNE_COMMISSION -> { if (comptable) a.add("TRANSMETTRE"); }
-            case EN_ATTENTE_VISA_EXTERNE -> { if (comptable) { a.add("ENREGISTRER_VISA"); a.add("IMPORTER_SCAN"); } }
-            case SCAN_IMPORTE -> { if (u.a(Role.ADMIN) || u.roles().stream().anyMatch(Circuits.pour(d).validateurs()::contains)) a.add("VALIDER"); }
+            case EN_ATTENTE_VISA_EXTERNE -> {
+                // « Enregistrer un visa » n'est proposé que s'il reste un visa externe attendu (aucun sous le seuil).
+                if (comptable && Circuits.visasExternes(d).stream().anyMatch(g -> !visaPresent(d, g))) a.add("ENREGISTRER_VISA");
+                if (comptable) a.add("IMPORTER_SCAN");
+            }
+            case SCAN_IMPORTE -> {
+                // D'autres pièces justificatives peuvent encore être ajoutées tant que le document n'est pas validé.
+                if (comptable) a.add("IMPORTER_SCAN");
+                if (u.a(Role.ADMIN) || u.roles().stream().anyMatch(Circuits.pour(d).validateurs()::contains)) a.add("VALIDER");
+            }
             case VALIDATION_FINALE -> { if (gestionnaire) a.add("ARCHIVER"); }
             case REJETE -> { if (u.estComptable() || u.a(Role.ADMIN)) a.add("REPRENDRE"); }
             default -> { }
@@ -376,10 +384,14 @@ public class WorkflowService {
         return dto(d);
     }
 
-    /** Import du scan du document signé/visé ; bloqué si un visa externe requis manque. */
-    public DocumentDto importerScan(Long id, MultipartFile scan) {
+    /**
+     * Import du scan du document signé/visé et des pièces justificatives (un ou plusieurs fichiers) ; bloqué si un visa
+     * externe requis manque. Le premier import fait passer le document à SCAN_IMPORTE ; les suivants, jusqu'à la
+     * validation finale, ajoutent des pièces sans changer d'étape.
+     */
+    public DocumentDto importerScan(Long id, List<MultipartFile> scans) {
         DocumentReglementaire d = document(id);
-        exigerStatut(d, EN_ATTENTE_VISA_EXTERNE);
+        if (d.getStatut() != EN_ATTENTE_VISA_EXTERNE && d.getStatut() != SCAN_IMPORTE) exigerStatut(d, EN_ATTENTE_VISA_EXTERNE);
         verifierExercice(d);
         securite.exiger(Role.COMPTABLE_PRINCIPAL, Role.COMPTABLE_SECONDAIRE, Role.COMPTABLE_ORDRE);
         List<String> manquants = Circuits.visasExternes(d).stream().filter(g -> !visaPresent(d, g))
@@ -387,8 +399,17 @@ public class WorkflowService {
         if (!manquants.isEmpty()) {
             throw new BusinessException(ErrorCode.PIECE_MANQUANTE, "Visa externe manquant : import du scan impossible", manquants);
         }
-        PieceJointe p = ged.deposer(scan, TypePieceJointe.SCAN_SIGNE, d, null);
-        changer(d, SCAN_IMPORTE, "IMPORT_SCAN", p.getNomFichier() + " (sha256 " + p.getSha256().substring(0, 12) + "…)");
+        List<MultipartFile> fichiers = scans == null ? List.of() : scans.stream().filter(f -> f != null && !f.isEmpty()).toList();
+        if (fichiers.isEmpty()) {
+            throw new BusinessException(ErrorCode.PIECE_MANQUANTE, "Aucun fichier transmis");
+        }
+        String deposes = fichiers.stream().map(f -> ged.deposer(f, TypePieceJointe.SCAN_SIGNE, d, null))
+                .map(p -> p.getNomFichier() + " (sha256 " + p.getSha256().substring(0, 12) + "…)").collect(java.util.stream.Collectors.joining(", "));
+        if (d.getStatut() == EN_ATTENTE_VISA_EXTERNE) {
+            changer(d, SCAN_IMPORTE, "IMPORT_SCAN", deposes);
+        } else {
+            tracer(d, d.getStatut(), d.getStatut(), "AJOUT_PIECE", deposes);
+        }
         return dto(d);
     }
 

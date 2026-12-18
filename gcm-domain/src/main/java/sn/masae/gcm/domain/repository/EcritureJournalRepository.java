@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des écritures du livre-journal (Spring Data JPA). */
 public interface EcritureJournalRepository extends JpaRepository<EcritureJournal, Long> {
     @Query("select coalesce(max(e.numeroOrdre), 0) from EcritureJournal e where e.structure.id = :s and e.exercice.id = :x")
     Long maxNumeroOrdre(@Param("s") Long structureId, @Param("x") Long exerciceId);

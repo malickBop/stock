@@ -17,6 +17,7 @@ import sn.masae.gcm.api.service.ReferentielService;
 
 import java.util.List;
 
+/** Référentiels : structures, exercices, nomenclature des comptes, seuils, acteurs et commissions de réception. */
 @RestController
 @RequestMapping("/api/referentiels")
 @Tag(name = "Référentiels", description = "Structures, exercices, nomenclature, seuils, acteurs, commissions")

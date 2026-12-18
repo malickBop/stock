@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des documents réglementaires (Spring Data JPA). */
 public interface DocumentReglementaireRepository extends JpaRepository<DocumentReglementaire, Long> {
     List<DocumentReglementaire> findByStructureIdInAndExerciceIdOrderByCreatedAtDesc(Collection<Long> structureIds, Long exerciceId);
     List<DocumentReglementaire> findByStructureIdInAndStatutInOrderByCreatedAtAsc(Collection<Long> structureIds, Collection<StatutWorkflow> statuts);

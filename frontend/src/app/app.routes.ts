@@ -4,6 +4,7 @@ import { AuthService, authGuard } from './core/auth.service';
 import { AUTRES_ONGLETS } from './core/libelles';
 import { ShellComponent } from './layout/shell.component';
 
+/** Routes de l'application : page de connexion, puis pages protégées (connexion et habilitations vérifiées par authGuard). */
 export const routes: Routes = [
   { path: 'connexion', loadComponent: () => import('./pages/connexion.component').then(m => m.ConnexionComponent) },
   {

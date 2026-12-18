@@ -11,6 +11,7 @@ import sn.masae.gcm.domain.enums.TypeImmeuble;
 
 import java.util.List;
 
+/** Autres opérations : recensement, réforme, certificats administratifs et patrimoine immobilier. */
 @RestController
 @RequestMapping("/api")
 @Tag(name = "Autres opérations", description = "Recensement, réforme, certificats administratifs, immobilier")
