@@ -9,6 +9,7 @@ import { ReferentielStore } from '../core/referentiel.store';
 interface Entree { lien: string; libelle: string; roles?: string[]; hab?: string | string[]; }
 interface Groupe { titre: string; entrees: Entree[]; }
 
+/** Cadre de l'application : en-tête, menu latéral filtré selon les rôles et les habilitations, utilisateur connecté et déconnexion. */
 @Component({
   selector: 'app-shell',
   standalone: true,

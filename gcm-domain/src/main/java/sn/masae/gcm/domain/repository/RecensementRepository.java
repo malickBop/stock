@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des recensements (Spring Data JPA). */
 public interface RecensementRepository extends JpaRepository<Recensement, Long> {
     List<Recensement> findByStructureIdInAndExerciceIdOrderByDateDebutDesc(Collection<Long> structureIds, Long exerciceId);
     List<Recensement> findByExerciceIdAndStatut(Long exerciceId, StatutOperation statut);

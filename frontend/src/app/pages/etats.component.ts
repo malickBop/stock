@@ -9,6 +9,7 @@ import { Balance, Ecriture, ModeleInfo, Reddition } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
 
+/** États comptables : livre-journal, grand-livre, balance, reddition et génération des modèles réglementaires. */
 @Component({
   selector: 'app-etats',
   standalone: true,

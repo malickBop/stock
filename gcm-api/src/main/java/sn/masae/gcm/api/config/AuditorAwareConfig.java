@@ -8,6 +8,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Optional;
 
+/** Renseigne automatiquement l'auteur des créations et modifications (audit JPA) avec l'utilisateur connecté. */
 @Configuration
 public class AuditorAwareConfig {
 

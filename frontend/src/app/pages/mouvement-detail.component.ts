@@ -8,6 +8,7 @@ import { Mouvement } from '../core/models';
 import { AuthService } from '../core/auth.service';
 import { NotificationService } from '../core/notification.service';
 
+/** Fiche d'un mouvement : lignes, document réglementaire associé, pièces jointes et actions possibles. */
 @Component({
   selector: 'app-mouvement-detail',
   standalone: true,

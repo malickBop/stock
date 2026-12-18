@@ -13,6 +13,7 @@ import sn.masae.gcm.domain.enums.TypeReddition;
 
 import java.util.List;
 
+/** Points d'accès des états comptables : tableau de bord, livre-journal, grand-livre, balance, fiche de stock et reddition des comptes. */
 @RestController
 @RequestMapping("/api")
 @Tag(name = "États et reddition", description = "Tableau de bord, livre-journal, grand-livre, balance, comptes de gestion")

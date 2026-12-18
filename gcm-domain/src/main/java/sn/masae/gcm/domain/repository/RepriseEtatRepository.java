@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+/** Accès aux données des reprises des états antérieurs (Spring Data JPA). */
 public interface RepriseEtatRepository extends JpaRepository<RepriseEtat, Long> {
     List<RepriseEtat> findByStructureIdInOrderByIdDesc(Collection<Long> structureIds);
 

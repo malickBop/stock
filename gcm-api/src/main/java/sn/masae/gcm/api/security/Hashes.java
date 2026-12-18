@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
+/** Fonctions d'empreinte (SHA-256) utilisées pour les clés d'API et l'intégrité des fichiers. */
 public final class Hashes {
 
     private Hashes() {

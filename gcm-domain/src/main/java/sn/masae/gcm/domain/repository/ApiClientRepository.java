@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des clients de l'API d'interopérabilité (clés X-API-Key) (Spring Data JPA). */
 public interface ApiClientRepository extends JpaRepository<ApiClient, Long> {
     Optional<ApiClient> findByCleHashAndActifTrue(String cleHash);
 }

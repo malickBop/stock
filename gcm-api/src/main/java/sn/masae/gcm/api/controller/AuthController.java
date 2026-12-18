@@ -8,6 +8,7 @@ import sn.masae.gcm.api.service.AuthService;
 
 import java.util.List;
 
+/** Connexion (jeton JWT), profil de l'utilisateur connecté, changement de mot de passe et administration des comptes. */
 @RestController
 @RequestMapping("/api")
 @Tag(name = "Authentification et comptes")

@@ -6,6 +6,7 @@ import { DateFrPipe, FcfaPipe, LibellePipe } from '../core/format.pipes';
 import { MODULES, SOUS_TYPES, STATUTS_WORKFLOW, TYPES_MOUVEMENT } from '../core/libelles';
 import { Mouvement } from '../core/models';
 
+/** Liste des opérations d'une famille (entrées, mouvements internes ou sorties) avec accès à la saisie. */
 @Component({
   selector: 'app-operations',
   standalone: true,

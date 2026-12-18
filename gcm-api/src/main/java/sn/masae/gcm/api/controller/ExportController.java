@@ -15,6 +15,7 @@ import sn.masae.gcm.domain.repository.BienRepository;
 
 import java.util.List;
 
+/** Exports CSV et Excel des registres et des états. */
 @RestController
 @RequestMapping("/api/exports")
 @Tag(name = "Exports", description = "Exports CSV / Excel des registres et états")

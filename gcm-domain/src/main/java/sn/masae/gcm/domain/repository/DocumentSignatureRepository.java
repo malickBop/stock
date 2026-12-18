@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des signatures des documents réglementaires (Spring Data JPA). */
 public interface DocumentSignatureRepository extends JpaRepository<DocumentSignature, Long> {
     List<DocumentSignature> findByDocumentId(Long documentId);
 }

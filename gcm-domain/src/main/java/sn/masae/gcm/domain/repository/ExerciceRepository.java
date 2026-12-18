@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des exercices comptables (Spring Data JPA). */
 public interface ExerciceRepository extends JpaRepository<Exercice, Long> {
     Optional<Exercice> findByAnnee(Integer annee);
     List<Exercice> findAllByOrderByAnneeDesc();

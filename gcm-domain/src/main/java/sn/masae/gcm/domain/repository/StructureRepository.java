@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des structures (services du ministère) (Spring Data JPA). */
 public interface StructureRepository extends JpaRepository<Structure, Long> {
     Optional<Structure> findByCode(String code);
     List<Structure> findAllByOrderByCodeAsc();

@@ -7,6 +7,7 @@ import sn.masae.gcm.domain.enums.Role;
 
 import java.util.List;
 
+/** Objets échangés par l'API des habilitations par profil (catalogue des fonctionnalités et retraits par rôle). */
 public final class HabilitationDtos {
 
     private HabilitationDtos() {

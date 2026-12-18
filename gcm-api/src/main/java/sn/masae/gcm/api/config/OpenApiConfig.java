@@ -8,6 +8,7 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/** Documentation OpenAPI (Swagger) de l'API, avec les schémas d'authentification JWT et clé d'interopérabilité. */
 @Configuration
 public class OpenApiConfig {
 

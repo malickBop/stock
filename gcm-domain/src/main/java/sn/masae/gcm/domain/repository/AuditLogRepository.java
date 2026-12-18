@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des journal d'audit (Spring Data JPA). */
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     List<AuditLog> findTop200ByOrderByDateActionDesc();
     List<AuditLog> findByEntiteAndEntiteIdOrderByDateActionAsc(String entite, Long entiteId);

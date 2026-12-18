@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
+/** Réponse JSON 401 renvoyée quand une requête arrive sans authentification valide. */
 @Component
 public class RestAuthEntryPoint implements AuthenticationEntryPoint {
 

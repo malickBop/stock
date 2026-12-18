@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 
+/** Page de connexion (identifiant et mot de passe). */
 @Component({
   selector: 'app-connexion',
   standalone: true,
@@ -17,14 +18,13 @@ import { AuthService } from '../core/auth.service';
       <label class="champ">Mot de passe <input name="mdp" type="password" [(ngModel)]="motDePasse" autocomplete="current-password" required></label>
       @if (erreur()) { <div class="alerte-ligne CRITIQUE">{{ erreur() }}</div> }
       <button type="submit" [disabled]="enCours()">Se connecter</button>
-      <p class="pied">Décret n°2018-842 du 09 mai 2018 · Instruction n°0001/MFB/DGB du 26 mai 2023</p>
     </form>
   </div>`,
   styles: [`
     .fond { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--vert-900), var(--vert-700)); padding: 1rem; }
     .boite { background: #fff; padding: 2rem; border-radius: 8px; width: min(420px, 100%); display: flex; flex-direction: column; gap: .9rem; border-top: 5px solid var(--or); text-align: center; }
     .boite label { text-align: left; } .rep { margin: 0; font-weight: 700; font-size: .85rem; } .rep small { font-weight: 400; font-style: italic; }
-    button { justify-content: center; padding: .65rem; } .pied { font-size: .72rem; color: var(--gris-600); margin: 0; }`]
+    button { justify-content: center; padding: .65rem; }`]
 })
 export class ConnexionComponent {
   private auth = inject(AuthService);

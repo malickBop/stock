@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des mouvements (Spring Data JPA). */
 public interface MouvementRepository extends JpaRepository<Mouvement, Long> {
     List<Mouvement> findByStructureIdInAndExerciceIdOrderByDateMouvementDescIdDesc(Collection<Long> structureIds, Long exerciceId);
     List<Mouvement> findByExerciceIdAndStatutOrderByDateValidationAsc(Long exerciceId, sn.masae.gcm.domain.enums.StatutMouvement statut);

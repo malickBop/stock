@@ -7,6 +7,7 @@ import { Dashboard } from '../core/models';
 import { PaginationComponent, tranche } from '../core/pagination.component';
 import { ReferentielStore } from '../core/referentiel.store';
 
+/** Tableau de bord : indicateurs, documents en attente, alertes et situation par structure (paginées). */
 @Component({
   selector: 'app-tableau-bord',
   standalone: true,

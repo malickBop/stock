@@ -365,7 +365,14 @@ class ParcoursCompletIntegrationTest {
         assertThat(send(post(doc + "/transmettre"), c, null).path("statut").asText()).isEqualTo("EN_ATTENTE_VISA_EXTERNE");
         mvc.perform(multipart(doc + "/visas").file(pdf()).param("typeVisa", "CBM").param("autorite", "CBM")
                 .param("dateVisa", LocalDate.now().toString()).header("Authorization", c)).andExpect(status().isUnprocessableEntity());
-        mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
+        assertThat(lire(doc, c).path("actionsPossibles").toString()).doesNotContain("ENREGISTRER_VISA").contains("IMPORTER_SCAN");
+        mvc.perform(multipart(doc + "/scan").file(pdf()).file(new MockMultipartFile("fichier", "facture.pdf", "application/pdf", "%PDF-1.4 facture".getBytes()))
+                .header("Authorization", c)).andExpect(status().isOk());
+        assertThat(lire(doc, c).path("statut").asText()).isEqualTo("SCAN_IMPORTE");
+        assertThat(lire(doc, c).path("actionsPossibles").toString()).contains("IMPORTER_SCAN");
+        mvc.perform(multipart(doc + "/scan").file(new MockMultipartFile("fichier", "bl.pdf", "application/pdf", "%PDF-1.4 bl".getBytes()))
+                .header("Authorization", c)).andExpect(status().isOk());
+        assertThat(lire(doc, c).path("pieces").size()).isEqualTo(3);
         mvc.perform(post(doc + "/valider").header("Authorization", token("ordonnateur"))).andExpect(status().isForbidden());
         assertThat(send(post(doc + "/valider"), token("ordonnateur.delegue"), null).path("statut").asText()).isEqualTo("VALIDATION_FINALE");
 

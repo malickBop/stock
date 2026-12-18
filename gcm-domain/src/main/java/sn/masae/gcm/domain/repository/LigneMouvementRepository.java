@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des lignes des mouvements (Spring Data JPA). */
 public interface LigneMouvementRepository extends JpaRepository<LigneMouvement, Long> {
     List<LigneMouvement> findByBienIdOrderByIdAsc(Long bienId);
 

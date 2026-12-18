@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
+/** Accès aux données des fonctions (nominations) des acteurs (Spring Data JPA). */
 public interface ActeurFonctionRepository extends JpaRepository<ActeurFonction, Long> {
     List<ActeurFonction> findByActeurIdAndActifTrue(Long acteurId);
     List<ActeurFonction> findByStructureIdAndActifTrue(Long structureId);

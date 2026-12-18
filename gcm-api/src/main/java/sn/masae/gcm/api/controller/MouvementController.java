@@ -17,6 +17,7 @@ import sn.masae.gcm.domain.repository.BienRepository;
 import java.util.List;
 import java.util.Map;
 
+/** Points d'accès des biens et des mouvements (entrées, sorties, transferts, affectations, mutations, retours). */
 @RestController
 @RequestMapping("/api")
 @Tag(name = "Biens et mouvements", description = "Entrées, sorties, affectations, mutations, retours")

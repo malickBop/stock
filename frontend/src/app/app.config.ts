@@ -8,6 +8,7 @@ import { authInterceptor } from './core/auth.service';
 
 registerLocaleData(localeFr);
 
+/** Configuration de l'application : routes, client HTTP avec jeton JWT et gestion centralisée des erreurs, langue française. */
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
