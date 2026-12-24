@@ -80,7 +80,11 @@ public class MouvementService implements ImpactHandler {
     public MouvementDto dto(Mouvement m) {
         Integer modele = MODELE.get(m.getTypeMouvement());
         DocumentReglementaire d = modele == null ? null : documents.findFirstByMouvementIdAndModele(m.getId(), modele).orElse(null);
-        return MouvementDto.of(m, d, lignesModifiables(m, d));
+        List<PieceLieeDto> liees = documents.findByMouvementId(m.getId()).stream()
+                .filter(x -> d == null || !x.getId().equals(d.getId()))
+                .sorted(java.util.Comparator.comparing(DocumentReglementaire::getId))
+                .map(PieceLieeDto::of).toList();
+        return MouvementDto.of(m, d, lignesModifiables(m, d), liees);
     }
 
     /** Création d'un mouvement par le comptable des matières (ou le magasinier pour préparation). */
@@ -218,6 +222,7 @@ public class MouvementService implements ImpactHandler {
         if (today.getYear() == m.getExercice().getAnnee() && today.isAfter(m.getDateMouvement())) m.setDateMouvement(today);
         m.setObservations("Transfert émis par " + m.getMouvementOrigine().getStructure().getCode() + " — réception confirmée");
         stock.appliquer(m);
+        bonEntree(m, null);
         audit.tracer("CONFIRMATION_RECEPTION", "Mouvement", m.getId(), m.getStructure().getCode(),
                 m.getNumero() + " (transfert " + m.getMouvementOrigine().getNumero() + ")");
         return dto(m);
@@ -249,6 +254,7 @@ public class MouvementService implements ImpactHandler {
         r.setNumero(numero(r));
         mouvements.save(r);
         stock.appliquer(r);
+        bonEntree(r, null);
         if (emis.getTypeMouvement() == TypeMouvement.MUTATION) stock.remettreEnService(r, emis.getDetenteurSource());
         audit.tracer("REFUS_RECEPTION", "Mouvement", m.getId(), m.getStructure().getCode(), m.getNumero() + " : " + motif.trim());
         return dto(m);
@@ -540,9 +546,20 @@ public class MouvementService implements ImpactHandler {
         if (estTransfertInterStructures(m)) ouvrirReceptionTransfert(m);
         if (d.getModele() == 1) {
             // Le bon d'entrée (M2) est généré après clôture du PV de réception.
-            DocumentReglementaire bon = workflow.creer(2, m.getStructure(), m.getExercice(), m.getMontantTotal(), false);
-            bon.setMouvement(m);
-            bon.setDocumentParent(d);
+            bonEntree(m, d);
         }
+        if ((d.getModele() == 7 || d.getModele() == 8) && m.getDetenteurDestination() != null && !estTransfertInterStructures(m)) {
+            // Fiche d'inventaire individuel contradictoire (M13) : le nouveau détenteur et le comptable constatent ensemble les biens remis.
+            DocumentReglementaire fiche = workflow.creer(13, m.getStructure(), m.getExercice(), m.getMontantTotal(), false);
+            fiche.setMouvement(m);
+            fiche.setDocumentParent(d);
+        }
+    }
+
+    /** Bon d'entrée dans l'existant (M2) d'une entrée passée dans l'existant ; pièce sans circuit, validée dès sa création. */
+    private void bonEntree(Mouvement m, DocumentReglementaire parent) {
+        DocumentReglementaire bon = workflow.creer(2, m.getStructure(), m.getExercice(), m.getMontantTotal(), false);
+        bon.setMouvement(m);
+        bon.setDocumentParent(parent);
     }
 }

@@ -54,7 +54,8 @@ C'est le profil qui saisit et fait avancer les pièces.
 - **Corriger les lignes** d'une opération tant que sa pièce est en brouillon et non signée.
 - **Signer** en qualité de comptable des matières, siéger comme membre de la commission, et enregistrer les signatures papier des autres signataires (membres de la commission, détenteur).
 - **Transmettre pour visa**, **enregistrer les visas** (CBM, CRF, DGB, inspecteur vérificateur, réceptionnaire) et **importer les scans** et les pièces justificatives.
-- **Valider** les bordereaux d'affectation et de reprise (n°7) ; **valider les retours** de sortie provisoire.
+- **Valider** les bordereaux d'affectation et de reprise (n°7) et les fiches d'inventaire contradictoire (n°13) ; **valider les retours** de sortie provisoire.
+- **Classer les bons d'entrée** (n°2) produits automatiquement après chaque entrée.
 - **Confirmer ou refuser** les transferts reçus d'une autre structure.
 - **Recensement** : ouvrir, saisir les comptages, clôturer (le PV n°20 est alors généré).
 - **Réforme** : proposer les biens à réformer (PV n°5), puis exécuter la décision (vente, destruction ou cession, PV n°6).
@@ -104,7 +105,7 @@ C'est le profil qui saisit et fait avancer les pièces.
 | Saisir une opération | Oui | — | Oui | — | Oui | — | — |
 | Signer une pièce | Oui | Ordonnateur, président | Comptable, membre ; signatures papier | — | — | En son nom | — |
 | Transmettre, visas, scans | Oui | — | Oui | Oui | — | — | — |
-| Validation finale | Oui | Selon le modèle | N°7, retours | N°7, n°25 | — | — | — |
+| Validation finale | Oui | Selon le modèle | N°7, n°13, retours | N°7, n°13, n°25 | — | — | — |
 | Recensement, réforme | Oui | Préside la commission | Oui | — | — | Comptages | — |
 | Certificat administratif | Oui | Oui | Oui | — | — | — | — |
 | Reddition | Oui | N°26 | N°24 (et n°23 pour le principal) | N°23, n°25 | — | — | — |
@@ -122,14 +123,20 @@ Chaque modèle peut aussi être téléchargé **vierge** (PDF ou DOCX) depuis É
 ### Pièces des opérations d'entrée et de sortie
 
 **Modèle n°1 — Procès-verbal de réception**
-- Création : Opérations d'entrée › Réception (achat) ; les dons, legs et productions suivent aussi ce circuit. Saisie par le comptable ou le magasinier.
+- Création : Opérations d'entrée › Réception (achat) ; les dons, legs et productions suivent aussi ce circuit. Saisie par le comptable ou le magasinier. À la validation, le bon d'entrée (n°2) est produit.
 - À partir du seuil : signatures du président de la commission (ordonnateur délégué ou secondaire, ou son représentant), des deux membres (comptable des matières, personne ressource) et du comptable ; transmission ; visa du CBM (central) ou du CRF (déconcentré) enregistré par le comptable ; import du scan et des pièces justificatives ; validation par un ordonnateur.
 - Sous le seuil : signature du comptable ; transmission ; import du scan et des pièces justificatives (aucun visa) ; validation par l'ordonnateur délégué.
 - Documents de vérification facultatifs (facture, bon de livraison, marché…) ajoutés ou retirés par le comptable ou le magasinier.
 - Effet de la validation : entrée dans l'existant et au livre-journal.
 
 **Modèle n°2 — Bon d'entrée dans l'existant**
-- Disponible en modèle vierge (PDF ou DOCX), à remplir et faire signer hors de la plateforme. Les entrées saisies dans la plateforme (y compris les dons, legs et productions) produisent la pièce du modèle n°1.
+- Création automatique, sans saisie :
+  - à la validation finale du PV de réception (n°1) : achats, dons, legs, productions ;
+  - à la confirmation d'un transfert reçu d'une autre structure (ou d'une mutation entre structures) par le comptable destinataire ;
+  - au retour dans l'existant d'un transfert refusé par le destinataire.
+- Pas de signature ni de visa dans la plateforme : la pièce est validée dès sa création, car l'entrée a déjà été contrôlée.
+- Où la trouver : fiche de l'opération, rubrique « Modèle n°2 — Bon d'entrée dans l'existant », ou liste des circuits.
+- Action : ouvrir la pièce, la télécharger en PDF ou DOCX, la faire signer sur papier et la classer avec les justificatifs. Aucun effet supplémentaire sur le stock (l'entrée a déjà été passée).
 
 **Modèle n°3 — Bon de sortie définitive de l'existant**
 - Création : Opérations de sortie › Sortie définitive (consommation, cession, transfert émis, perte, vol), par le comptable ou le magasinier.
@@ -145,12 +152,12 @@ Chaque modèle peut aussi être téléchargé **vierge** (PDF ou DOCX) depuis É
 **Modèle n°7 — Bordereau d'affectation (et de reprise)**
 - Création : Mouvements internes › Affectation (bien en attente d'affectation remis à un détenteur) ou Reprise (bien repris au détenteur).
 - Signature du comptable ; signature papier du détenteur, enregistrée par le comptable ; transmission ; import du scan.
-- Validation : comptable (principal, secondaire ou d'ordre).
+- Validation : comptable (principal, secondaire ou d'ordre). Pour une affectation, la fiche d'inventaire contradictoire (n°13) est alors produite.
 
 **Modèle n°8 — Bordereau de mutation des matières**
 - Création : Mouvements internes › Mutation (bien en service changeant de détenteur, de local ou de structure).
 - Signatures du comptable, de l'ordonnateur et du détenteur (papier, enregistrée par le comptable) ; transmission ; import du scan.
-- Validation : ordonnateur.
+- Validation : ordonnateur. Si le bien change de détenteur dans la même structure, la fiche d'inventaire contradictoire (n°13) est produite ; si la mutation va vers une autre structure, le bon d'entrée (n°2) est produit chez elle à la confirmation.
 
 ### Pièces des autres opérations
 
@@ -165,7 +172,14 @@ Chaque modèle peut aussi être téléchargé **vierge** (PDF ou DOCX) depuis É
 - Validation : ordonnateur. Effet : sortie définitive des biens réformés.
 
 **Modèle n°13 — Fiche d'inventaire individuel contradictoire**
-- Disponible en modèle vierge, à remplir avec le détenteur lors de l'inventaire et à signer par le comptable et le détenteur.
+- Création automatique à la validation finale d'un bordereau d'affectation (n°7) ou d'un bordereau de mutation (n°8) vers un détenteur de la même structure. Elle liste les biens remis au détenteur.
+- Où la trouver : fiche de l'opération, rubrique « Modèle n°13 — Fiche d'inventaire individuel contradictoire ».
+- Actions du comptable :
+  1. télécharger la fiche, vérifier les biens avec le détenteur et la faire signer sur papier ;
+  2. cliquer **Signer** en qualité de comptable, puis au titre « Détenteur » ;
+  3. **Transmettre**, puis **Importer le scan** de la fiche signée ;
+  4. **Validation finale** par un comptable (principal, secondaire ou d'ordre).
+- Aucun effet sur le stock : la fiche constate contradictoirement les biens détenus.
 
 **Modèle n°20 — Procès-verbal de recensement**
 - Création : Autres opérations › Recensement › **Ouvrir un recensement** (comptable) ; les quantités théoriques viennent de l'existant.

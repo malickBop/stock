@@ -321,6 +321,10 @@ class ParcoursCompletIntegrationTest {
         assertThat(recus).hasSize(1);
         assertThat(recus.get(0).path("qteAttente").decimalValue()).isEqualByComparingTo("2");
         assertThat(lire("/api/transferts/a-receptionner", b)).isEmpty();
+        JsonNode liees = lire("/api/mouvements/" + reception, b).path("piecesLiees");
+        assertThat(liees).hasSize(1);
+        assertThat(liees.get(0).path("modele").asInt()).isEqualTo(2);
+        assertThat(liees.get(0).path("statut").asText()).isEqualTo("VALIDATION_FINALE");
 
         valider(send(post("/api/mouvements"), c, transfert.formatted(LocalDate.now(), bfpa, bien, 1)), c);
         reception = lire("/api/transferts/a-receptionner", b).get(0).path("id").asLong();
@@ -330,6 +334,40 @@ class ParcoursCompletIntegrationTest {
                 .path("statut").asText()).isEqualTo("ANNULE");
         assertThat(lire("/api/biens/" + bien, c).path("existant").decimalValue()).isEqualByComparingTo("3");
         assertThat(lire("/api/biens?structureId=" + bfpa, b).get(0).path("existant").decimalValue()).isEqualByComparingTo("2");
+    }
+
+    @Test
+    @Order(9)
+    void affectationProduitLaFicheDInventaireContradictoire() throws Exception {
+        String c = token("comptable");
+        JsonNode bien = null;
+        for (JsonNode x : lire("/api/biens?structureId=1", c)) if (x.path("qteAttente").decimalValue().signum() > 0) { bien = x; break; }
+        assertThat(bien).isNotNull();
+        JsonNode acteurs = lire("/api/referentiels/acteurs?structureId=1", c);
+        long detenteur = acteurs.get(acteurs.size() - 1).path("id").asLong();
+        for (JsonNode a : acteurs) if (a.path("fonctions").toString().contains("DETENTEUR")) detenteur = a.path("id").asLong();
+        JsonNode m = send(post("/api/mouvements"), c, """
+                {"structureId":1,"typeMouvement":"AFFECTATION","sousType":"AFFECTATION_DETENTEUR","dateMouvement":"%s","detenteurDestinationId":%d,
+                 "lignes":[{"bienId":%d,"quantite":1}]}""".formatted(LocalDate.now(), detenteur, bien.path("id").asLong()));
+        String doc = "/api/documents/" + m.path("documentId").asLong();
+        send(post(doc + "/signatures"), c, "{\"roleSignature\":\"COMPTABLE\"}");
+        send(post(doc + "/signatures"), c, "{\"roleSignature\":\"DETENTEUR\"}");
+        send(post(doc + "/transmettre"), c, null);
+        mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
+        send(post(doc + "/valider"), c, null);
+
+        JsonNode liees = lire("/api/mouvements/" + m.path("id").asLong(), c).path("piecesLiees");
+        assertThat(liees).hasSize(1);
+        assertThat(liees.get(0).path("modele").asInt()).isEqualTo(13);
+        String fiche = "/api/documents/" + liees.get(0).path("id").asLong();
+        assertThat(lire(fiche, c).path("statut").asText()).isEqualTo("BROUILLON");
+        send(post(fiche + "/signatures"), c, "{\"roleSignature\":\"COMPTABLE\"}");
+        assertThat(send(post(fiche + "/signatures"), c, "{\"roleSignature\":\"DETENTEUR\"}").path("statut").asText()).isEqualTo("SIGNE_COMMISSION");
+        send(post(fiche + "/transmettre"), c, null);
+        mvc.perform(multipart(fiche + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
+        assertThat(send(post(fiche + "/valider"), c, null).path("statut").asText()).isEqualTo("VALIDATION_FINALE");
+        assertThat(mvc.perform(get("/api/documents/" + liees.get(0).path("id").asLong() + "/fichier").header("Authorization", c))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()).isNotEmpty();
     }
 
     @Test
