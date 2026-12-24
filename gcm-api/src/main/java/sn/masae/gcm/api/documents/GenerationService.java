@@ -176,13 +176,16 @@ public class GenerationService {
             BigDecimal qte = BigDecimal.ZERO;
             BigDecimal total = BigDecimal.ZERO;
             for (LigneMouvement l : m.getLignes()) {
+                // La fiche d'inventaire contradictoire ne recense que les matières du premier groupe.
+                if (n == 13 && !Integer.valueOf(1).equals(l.getCompte().getGroupe())) continue;
                 qte = qte.add(l.getQuantite());
                 total = total.add(Montants.nz(l.getMontant()));
                 String inv = l.getBien() == null ? "" : nz(l.getBien().getNumeroInventaire());
                 lignes.add(switch (n) {
                     case 1 -> List.of(l.getDesignation(), q(l.getQuantite()), nz(l.getNatureUnite()), f(l.getPrixUnitaire()), f(l.getMontant()), nz(l.getObservation()));
                     case 7, 8 -> List.of(l.getCompte().getNumeroComplet(), inv, l.getDesignation(), nz(l.getNatureUnite()), q(l.getQuantite()), f(l.getPrixUnitaire()));
-                    case 13 -> List.of(inv, l.getCompte().getNumeroComplet(), nz(m.getReferencePiece()), l.getDesignation(), nz(l.getNatureUnite()),
+                    // N° du bon d'entrée d'origine non conservé sur le bien : laissé à compléter à la main.
+                    case 13 -> List.of(inv, l.getCompte().getNumeroComplet(), "", l.getDesignation(), nz(l.getNatureUnite()),
                             date(m.getDateMouvement()), q(l.getQuantite()), "");
                     case 21 -> List.of(l.getCompte().getNumeroComplet(), l.getDesignation(), q(l.getQuantite()), f(l.getMontant()));
                     default -> List.of(l.getDesignation(), inv.isEmpty() ? nz(l.getObservation()) : inv, q(l.getQuantite()), nz(l.getNatureUnite()),
