@@ -551,7 +551,9 @@ public class MouvementService implements ImpactHandler {
         if ((d.getModele() == 7 || d.getModele() == 8) && m.getDetenteurDestination() != null && !estTransfertInterStructures(m)
                 && m.getLignes().stream().anyMatch(l -> Integer.valueOf(1).equals(l.getCompte().getGroupe()))) {
             // Fiche d'inventaire individuel contradictoire (M13, matières du 1er groupe) : le nouveau détenteur et le comptable constatent ensemble les biens remis.
-            DocumentReglementaire fiche = workflow.creer(13, m.getStructure(), m.getExercice(), m.getMontantTotal(), false);
+            BigDecimal premierGroupe = m.getLignes().stream().filter(l -> Integer.valueOf(1).equals(l.getCompte().getGroupe()))
+                    .map(l -> Montants.nz(l.getMontant())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            DocumentReglementaire fiche = workflow.creer(13, m.getStructure(), m.getExercice(), premierGroupe, false);
             fiche.setMouvement(m);
             fiche.setDocumentParent(d);
         }
