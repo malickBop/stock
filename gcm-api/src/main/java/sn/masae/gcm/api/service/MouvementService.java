@@ -548,8 +548,9 @@ public class MouvementService implements ImpactHandler {
             // Le bon d'entrée (M2) est généré après clôture du PV de réception.
             bonEntree(m, d);
         }
-        if ((d.getModele() == 7 || d.getModele() == 8) && m.getDetenteurDestination() != null && !estTransfertInterStructures(m)) {
-            // Fiche d'inventaire individuel contradictoire (M13) : le nouveau détenteur et le comptable constatent ensemble les biens remis.
+        if ((d.getModele() == 7 || d.getModele() == 8) && m.getDetenteurDestination() != null && !estTransfertInterStructures(m)
+                && m.getLignes().stream().anyMatch(l -> Integer.valueOf(1).equals(l.getCompte().getGroupe()))) {
+            // Fiche d'inventaire individuel contradictoire (M13, matières du 1er groupe) : le nouveau détenteur et le comptable constatent ensemble les biens remis.
             DocumentReglementaire fiche = workflow.creer(13, m.getStructure(), m.getExercice(), m.getMontantTotal(), false);
             fiche.setMouvement(m);
             fiche.setDocumentParent(d);

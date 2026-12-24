@@ -172,7 +172,7 @@ Chaque modèle peut aussi être téléchargé **vierge** (PDF ou DOCX) depuis É
 - Validation : ordonnateur. Effet : sortie définitive des biens réformés.
 
 **Modèle n°13 — Fiche d'inventaire individuel contradictoire**
-- Création automatique à la validation finale d'un bordereau d'affectation (n°7) ou d'un bordereau de mutation (n°8) vers un détenteur de la même structure. Elle liste les biens remis au détenteur.
+- Création automatique à la validation finale d'un bordereau d'affectation (n°7) ou d'un bordereau de mutation (n°8) vers un détenteur de la même structure, si l'opération porte sur des matières du premier groupe. Elle liste ces biens ; le n° du bon d'entrée d'origine est à compléter à la main.
 - Où la trouver : fiche de l'opération, rubrique « Modèle n°13 — Fiche d'inventaire individuel contradictoire ».
 - Actions du comptable :
   1. télécharger la fiche, vérifier les biens avec le détenteur et la faire signer sur papier ;
