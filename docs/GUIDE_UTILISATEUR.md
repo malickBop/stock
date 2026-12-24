@@ -1,5 +1,7 @@
 # Guide d'utilisation — GCM MASAE
 
+Ce que doit faire chaque profil, et les actions à réaliser pour chacun des 26 modèles : voir le [guide par profil et par modèle](GUIDE_PROFILS_ET_MODELES.md).
+
 ## 1. Connexion et navigation
 
 Connectez-vous avec l'identifiant et le mot de passe fournis par l'administrateur. Le menu de gauche est organisé en modules :
@@ -105,7 +107,7 @@ Menu États › Reprise des états antérieurs (comptable principal ou secondair
 - **Recensement** : ouvrez un recensement (les quantités théoriques sont reprises de l'existant), saisissez les quantités physiques, enregistrez, puis clôturez. Les excédents deviennent des entrées et les manquants des sorties définitives après validation de la pièce.
 - **Réforme** : proposez les biens hors d'usage, puis exécutez la décision (vente avec produit et quittance, destruction, cession).
 - **Certificats administratifs** : constatez une perte, un vol, une destruction ou une consommation ; la sortie correspondante suit le circuit de validation.
-- **Patrimoine immobilier** : enregistrez les propriétés bâties, non bâties et les bâtiments pris à bail ; éditez les sommiers (modèles n°19 à 21).
+- **Patrimoine immobilier** : enregistrez les propriétés bâties, non bâties et les bâtiments pris à bail ; éditez les fiches des propriétés bâties, non bâties et des bâtiments pris à bail (modèles n°16 à 18).
 
 ## 7. États et reddition
 

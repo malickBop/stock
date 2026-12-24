@@ -64,9 +64,9 @@ import { ReferentielStore } from '../core/referentiel.store';
     }
     @case ('immeubles') {
       <div class="ligne" style="margin-bottom:.5rem">
-        @if (auth.peut('MODELE_19')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/19', {structureId, format: 'pdf'})">Sommier bâti (PDF)</button> }
-        @if (auth.peut('MODELE_20')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/20', {structureId, format: 'pdf'})">Sommier non bâti (PDF)</button> }
-        @if (auth.peut('MODELE_21')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/21', {structureId, format: 'pdf'})">Bâtiments pris à bail (PDF)</button> }</div>
+        @if (auth.peut('MODELE_16')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/16', {structureId, format: 'pdf'})">Sommier bâti (PDF)</button> }
+        @if (auth.peut('MODELE_17')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/17', {structureId, format: 'pdf'})">Sommier non bâti (PDF)</button> }
+        @if (auth.peut('MODELE_18')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/18', {structureId, format: 'pdf'})">Bâtiments pris à bail (PDF)</button> }</div>
       <table class="donnees"><thead><tr><th>Référence</th><th>Type</th><th>Désignation</th><th>Localisation</th><th class="num">Valeur / loyer</th><th>État</th><th></th></tr></thead>
         <tbody>@for (i of immeubles(); track i.id) { <tr><td>{{ i.reference }}</td><td>{{ i.typeImmeuble | lib: typesImm }}</td><td>{{ i.designation }}</td><td>{{ i.localisation }}</td>
           <td class="num">{{ (i.typeImmeuble === 'BAIL' ? i.loyerMensuel : i.valeur) | fcfa }}</td><td>{{ i.etat | lib: etats }}</td>
