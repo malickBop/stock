@@ -1,4 +1,4 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, computed, input, model, signal } from '@angular/core';
 
 /** Pagination côté écran d'une liste déjà chargée : « Précédent · page x / y · Suivant ». */
 @Component({
@@ -25,4 +25,37 @@ export function tranche<T>(liste: T[], page: number, taille: number): T[] {
   const derniere = Math.max(1, Math.ceil(liste.length / taille));
   const p = Math.min(Math.max(1, page), derniere);
   return liste.slice((p - 1) * taille, p * taille);
+}
+
+/** Texte en minuscules sans accents, pour une recherche tolérante (« reforme » trouve « Réforme »). */
+export function normaliser(texte: unknown): string {
+  return String(texte ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+/** Liste chargée à l'écran, filtrée par une recherche libre puis découpée en pages. */
+export class ListePaginee<T> {
+  recherche = signal('');
+  page = signal(1);
+  filtrees = computed(() => {
+    const mots = normaliser(this.recherche()).split(/\s+/).filter(m => m);
+    if (!mots.length) return this.source();
+    return this.source().filter(x => { const t = normaliser(this.champs(x).join(' ')); return mots.every(m => t.includes(m)); });
+  });
+  elements = computed(() => tranche(this.filtrees(), this.page(), this.taille));
+
+  constructor(private source: () => T[], private champs: (x: T) => unknown[], readonly taille = 20) {}
+
+  chercher(texte: string) { this.recherche.set(texte); this.page.set(1); }
+}
+
+/** Zone « Rechercher » d'une liste paginée. */
+@Component({
+  selector: 'app-recherche',
+  standalone: true,
+  template: `<label class="champ espace">Rechercher <input type="search" [value]="liste().recherche()" [placeholder]="indication()"
+    (input)="liste().chercher($any($event.target).value)"></label>`
+})
+export class RechercheComponent {
+  liste = input.required<ListePaginee<any>>();
+  indication = input('N°, libellé, structure…');
 }

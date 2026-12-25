@@ -7,12 +7,13 @@ import { DateFrPipe, FcfaPipe, LibellePipe, QtePipe } from '../core/format.pipes
 import { ETATS_SORTIE_PROVISOIRE, SOUS_TYPES } from '../core/libelles';
 import { SortieProvisoire } from '../core/models';
 import { ReferentielStore } from '../core/referentiel.store';
+import { ListePaginee, PaginationComponent, RechercheComponent } from '../core/pagination.component';
 
 /** Suivi des sorties provisoires (art. 54) : reste à retourner, échéance et enregistrement des retours. */
 @Component({
   selector: 'app-sorties-provisoires',
   standalone: true,
-  imports: [FormsModule, RouterLink, DateFrPipe, FcfaPipe, LibellePipe, QtePipe],
+  imports: [FormsModule, RouterLink, DateFrPipe, FcfaPipe, LibellePipe, QtePipe, PaginationComponent, RechercheComponent],
   template: `
   <h1>Sorties provisoires</h1>
   <p class="sous-titre">Matières sorties pour prêt, location, réparation ou exposition : elles restent dans l'existant jusqu'à leur retour.</p>
@@ -24,13 +25,13 @@ import { ReferentielStore } from '../core/referentiel.store';
       <option value="OUVERTES">Non soldées</option>
       @for (e of etatsCles; track e) { <option [value]="e">{{ e | lib: etats }}</option> }
       <option value="">Toutes</option></select></label>
-    <span class="espace"></span>
+    <app-recherche [liste]="pages" indication="N°, réceptionnaire, bien, motif" />
     @if (peutSaisir && auth.peut('OP_SORTIE_PROVISOIRE')) { <a class="bouton" routerLink="/operations/sorties/provisoire/nouveau">+ Nouvelle sortie provisoire</a> }
   </div>
   <div class="table-defile"><table class="donnees">
     <thead><tr><th>N°</th><th>Structure</th><th>Motif</th><th>Réceptionnaire</th><th>Sortie le</th><th>Retour prévu</th>
       <th>Biens (sorti / retourné / reste)</th><th class="num">Valeur</th><th>État</th><th></th></tr></thead>
-    <tbody>@for (s of sorties(); track s.id) { <tr>
+    <tbody>@for (s of pages.elements(); track s.id) { <tr>
       <td><a [routerLink]="['/mouvements', s.id]">{{ s.numero }}</a></td><td>{{ s.structureCode }}</td><td>{{ s.sousType | lib: sousTypes }}</td>
       <td>{{ s.receptionnaire }}</td><td>{{ s.dateMouvement | dateFr }}</td>
       <td>{{ s.dateRetourPrevue ? (s.dateRetourPrevue | dateFr) : 'Non fixée' }}@if (s.joursRetard) { <br><small class="retard">{{ s.joursRetard }} j de retard</small> }</td>
@@ -43,6 +44,7 @@ import { ReferentielStore } from '../core/referentiel.store';
           <a class="bouton petit" routerLink="/operations/sorties/retour/nouveau" [queryParams]="{origine: s.id}">Enregistrer le retour</a> }</td>
     </tr> } @empty { <tr><td colspan="10" class="vide">Aucune sortie provisoire</td></tr> }</tbody>
   </table></div>
+  <app-pagination [total]="pages.filtrees().length" [taille]="pages.taille" [(page)]="pages.page" />
   }`,
   styles: [`.retard { color: var(--rouge); font-weight: 600; }`]
 })
@@ -55,6 +57,8 @@ export class SortiesProvisoiresComponent {
   structureId: number | null = null;
   etat = 'OUVERTES';
   sorties = signal<SortieProvisoire[]>([]);
+  pages = new ListePaginee(this.sorties, s => [s.numero, s.structureCode, SOUS_TYPES[s.sousType], s.receptionnaire, ETATS_SORTIE_PROVISOIRE[s.etat],
+    ...s.lignes.flatMap(l => [l.numeroInventaire, l.designation])]);
 
   constructor() { this.charger(); }
   charger() { if (!this.auth.peut('VOIR_SORTIES')) return; this.api.get<SortieProvisoire[]>('/sorties-provisoires', { structureId: this.structureId, etat: this.etat }).subscribe(s => this.sorties.set(s)); }

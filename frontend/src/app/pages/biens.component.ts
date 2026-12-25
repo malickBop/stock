@@ -6,12 +6,13 @@ import { DateFrPipe, FcfaPipe, LibellePipe, QtePipe } from '../core/format.pipes
 import { ETATS_BIEN_LIB } from '../core/libelles';
 import { Bien, FicheStock } from '../core/models';
 import { ReferentielStore } from '../core/referentiel.store';
+import { PaginationComponent, tranche } from '../core/pagination.component';
 
 /** Existant : liste des biens par structure, avec recherche, fiche de stock et export. */
 @Component({
   selector: 'app-biens',
   standalone: true,
-  imports: [FormsModule, FcfaPipe, QtePipe, LibellePipe, DateFrPipe],
+  imports: [FormsModule, FcfaPipe, QtePipe, LibellePipe, DateFrPipe, PaginationComponent],
   template: `
   <h1>Existant — biens et stocks</h1>
   <p class="sous-titre">Situation par bien : en attente d'affectation, en service, en sortie provisoire, proposé à la réforme</p>
@@ -19,15 +20,15 @@ import { ReferentielStore } from '../core/referentiel.store';
   <div class="carte ligne">
     <label class="champ">Structure <select [(ngModel)]="structureId" (ngModelChange)="charger()"><option [ngValue]="null">Périmètre complet</option>
       @for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
-    <label class="champ espace">Recherche <input [(ngModel)]="filtre" placeholder="N° inventaire, désignation, compte, détenteur"></label>
-    <label class="champ"><span><input type="checkbox" [(ngModel)]="sousSeuil"> Sous le seuil d'alerte</span></label>
+    <label class="champ espace">Recherche <input type="search" [(ngModel)]="filtre" (ngModelChange)="page.set(1)" placeholder="N° inventaire, désignation, compte, détenteur"></label>
+    <label class="champ"><span><input type="checkbox" [(ngModel)]="sousSeuil" (ngModelChange)="page.set(1)"> Sous le seuil d'alerte</span></label>
     <button class="secondaire" (click)="api.telecharger('/exports/biens', {structureId, format: 'xlsx'})">Excel</button>
     <button class="secondaire" (click)="api.telecharger('/exports/biens', {structureId, format: 'csv'})">CSV</button>
   </div>
   <div class="table-defile"><table class="donnees">
     <thead><tr><th>N° inventaire</th><th>Désignation</th><th class="masquer-mobile">Compte</th><th class="num">Attente</th><th class="num">Service</th>
       <th class="num">Sortie prov.</th><th class="num">Réforme</th><th class="num">Valeur</th><th class="masquer-mobile">Détenteur</th><th>État</th></tr></thead>
-    <tbody>@for (b of visibles(); track b.id) {
+    <tbody>@for (b of tranche(visibles(), page(), TAILLE); track b.id) {
       <tr class="cliquable" (click)="fiche(b)"><td>{{ b.numeroInventaire }}</td><td>{{ b.designation }}
         @if (b.seuilAlerte !== null && b.seuilAlerte !== undefined && b.existant <= b.seuilAlerte) { <span class="badge CRITIQUE">seuil</span> }</td>
         <td class="masquer-mobile">{{ b.compte }}</td><td class="num">{{ b.qteAttente | qte }}</td><td class="num">{{ b.qteService | qte }}</td>
@@ -35,6 +36,7 @@ import { ReferentielStore } from '../core/referentiel.store';
         <td class="masquer-mobile">{{ b.detenteur }}</td><td>{{ b.etat | lib: etats }}</td></tr>
     } @empty { <tr><td colspan="10" class="vide">Aucun bien</td></tr> }</tbody>
     <tfoot><tr><td colspan="7">Total ({{ visibles().length }} biens)</td><td class="num">{{ total() | fcfa }}</td><td colspan="2"></td></tr></tfoot></table></div>
+  <app-pagination [total]="visibles().length" [taille]="TAILLE" [(page)]="page" />
   @if (f(); as f) {
     <div class="modale-fond" (click)="f$.set(null)"><div class="modale" style="width:min(900px,96vw)" (click)="$event.stopPropagation()">
       <h2>Fiche de stock — {{ f.numeroInventaire }} {{ f.designation }}</h2>
@@ -64,6 +66,9 @@ export class BiensComponent {
   structureId: number | null = null;
   filtre = '';
   sousSeuil = false;
+  readonly TAILLE = 20;
+  page = signal(1);
+  tranche = tranche;
   biens = signal<Bien[]>([]);
   selection = signal<Bien | null>(null);
   f$ = signal<FicheStock | null>(null);
