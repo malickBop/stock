@@ -27,6 +27,8 @@ import { NotificationService } from '../core/notification.service';
       @if (m.structureDestination) { <div><small>Destination</small><div>{{ m.structureDestination }}</div></div> }
       @if (m.documentId) { <div><small>Pièce réglementaire</small><div><a [routerLink]="['/documents', m.documentId]">Ouvrir le circuit</a>
         <span class="badge {{ m.statutDocument }}">{{ m.statutDocument | lib: statuts }}</span></div></div> }
+      @for (p of m.piecesLiees ?? []; track p.id) { <div><small>Modèle n°{{ p.modele }} — {{ p.titre }}</small><div><a [routerLink]="['/documents', p.id]">{{ p.numero }}</a>
+        <span class="badge {{ p.statut }}">{{ p.statut | lib: statuts }}</span></div></div> }
     </div>
     <table class="donnees"><thead><tr><th>N° inventaire</th><th>Compte</th><th>Désignation</th><th class="num">Quantité</th><th class="num">P.U.</th><th class="num">Montant</th></tr></thead>
       <tbody>@for (l of m.lignes; track l.id) { <tr><td>{{ l.numeroInventaire || 'attribué à la validation' }}</td><td>{{ l.compte }}</td><td>{{ l.designation }}</td>

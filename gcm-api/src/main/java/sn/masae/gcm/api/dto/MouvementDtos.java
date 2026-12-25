@@ -74,12 +74,13 @@ public final class MouvementDtos {
                                String tiers, String structureDestination, String detenteurSource, String detenteurDestination,
                                String receptionnaire, LocalDate dateRetourPrevue, Long mouvementOrigineId, BigDecimal montantTotal,
                                String observations, Long documentId, StatutWorkflow statutDocument, java.time.Instant dateValidation,
-                               List<LigneDto> lignes, List<DocumentVerificationDto> documentsVerification, boolean lignesModifiables) {
+                               List<LigneDto> lignes, List<DocumentVerificationDto> documentsVerification, boolean lignesModifiables,
+                               List<PieceLieeDto> piecesLiees) {
         public static MouvementDto of(Mouvement m, DocumentReglementaire doc) {
-            return of(m, doc, false);
+            return of(m, doc, false, List.of());
         }
 
-        public static MouvementDto of(Mouvement m, DocumentReglementaire doc, boolean lignesModifiables) {
+        public static MouvementDto of(Mouvement m, DocumentReglementaire doc, boolean lignesModifiables, List<PieceLieeDto> piecesLiees) {
             return new MouvementDto(m.getId(), m.getNumero(), m.getStructure().getId(), m.getStructure().getCode(), m.getExercice().getAnnee(),
                     m.getTypeMouvement(), m.getSousType(), m.getStatut(), m.getDateMouvement(), m.getReferencePiece(), m.getTiers(),
                     m.getStructureDestination() == null ? null : m.getStructureDestination().getCode(),
@@ -88,7 +89,14 @@ public final class MouvementDtos {
                     m.getReceptionnaire(), m.getDateRetourPrevue(), m.getMouvementOrigine() == null ? null : m.getMouvementOrigine().getId(),
                     m.getMontantTotal(), m.getObservations(), doc == null ? null : doc.getId(), doc == null ? null : doc.getStatut(), m.getDateValidation(),
                     m.getLignes().stream().map(LigneDto::of).toList(),
-                    m.getDocumentsVerification().stream().map(DocumentVerificationDto::of).toList(), lignesModifiables);
+                    m.getDocumentsVerification().stream().map(DocumentVerificationDto::of).toList(), lignesModifiables, piecesLiees);
+        }
+    }
+
+    /** Autre pièce produite par le mouvement (bon d'entrée M2, fiche d'inventaire contradictoire M13…). */
+    public record PieceLieeDto(Long id, String numero, Integer modele, String titre, StatutWorkflow statut) {
+        public static PieceLieeDto of(DocumentReglementaire d) {
+            return new PieceLieeDto(d.getId(), d.getNumero(), d.getModele(), d.getTitre(), d.getStatut());
         }
     }
 }

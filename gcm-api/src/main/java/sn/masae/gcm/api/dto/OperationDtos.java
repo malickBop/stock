@@ -36,7 +36,7 @@ public final class OperationDtos {
 
     public record RecensementDto(Long id, String numero, Long structureId, String structureCode, Integer exercice, LocalDate dateDebut,
                                  LocalDate dateFin, StatutOperation statut, Long documentId, StatutWorkflow statutDocument,
-                                 List<RecensementLigneDto> lignes) {
+                                 List<RecensementLigneDto> lignes, List<sn.masae.gcm.api.dto.MouvementDtos.PieceLieeDto> fiches) {
     }
 
     public record ReformeLigneRequest(@NotNull Long bienId, @NotNull @Positive BigDecimal quantite, EtatBien etat, String motif) {

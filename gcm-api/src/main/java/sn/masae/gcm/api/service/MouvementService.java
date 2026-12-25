@@ -80,7 +80,11 @@ public class MouvementService implements ImpactHandler {
     public MouvementDto dto(Mouvement m) {
         Integer modele = MODELE.get(m.getTypeMouvement());
         DocumentReglementaire d = modele == null ? null : documents.findFirstByMouvementIdAndModele(m.getId(), modele).orElse(null);
-        return MouvementDto.of(m, d, lignesModifiables(m, d));
+        List<PieceLieeDto> liees = documents.findByMouvementId(m.getId()).stream()
+                .filter(x -> d == null || !x.getId().equals(d.getId()))
+                .sorted(java.util.Comparator.comparing(DocumentReglementaire::getId))
+                .map(PieceLieeDto::of).toList();
+        return MouvementDto.of(m, d, lignesModifiables(m, d), liees);
     }
 
     /** Création d'un mouvement par le comptable des matières (ou le magasinier pour préparation). */
@@ -218,6 +222,7 @@ public class MouvementService implements ImpactHandler {
         if (today.getYear() == m.getExercice().getAnnee() && today.isAfter(m.getDateMouvement())) m.setDateMouvement(today);
         m.setObservations("Transfert émis par " + m.getMouvementOrigine().getStructure().getCode() + " — réception confirmée");
         stock.appliquer(m);
+        bonEntree(m, null);
         audit.tracer("CONFIRMATION_RECEPTION", "Mouvement", m.getId(), m.getStructure().getCode(),
                 m.getNumero() + " (transfert " + m.getMouvementOrigine().getNumero() + ")");
         return dto(m);
@@ -249,6 +254,7 @@ public class MouvementService implements ImpactHandler {
         r.setNumero(numero(r));
         mouvements.save(r);
         stock.appliquer(r);
+        bonEntree(r, null);
         if (emis.getTypeMouvement() == TypeMouvement.MUTATION) stock.remettreEnService(r, emis.getDetenteurSource());
         audit.tracer("REFUS_RECEPTION", "Mouvement", m.getId(), m.getStructure().getCode(), m.getNumero() + " : " + motif.trim());
         return dto(m);
@@ -428,6 +434,7 @@ public class MouvementService implements ImpactHandler {
         for (LigneRequest lr : r.lignes()) {
             m.addLigne(ligne(m, lr));
         }
+        if (m.getTypeMouvement() == TypeMouvement.REPRISE) detenteurReprise(m);
         if (m.getMouvementOrigine() != null) verifierRetour(m);
         m.setNumero(numero(m));
         return m;
@@ -536,13 +543,53 @@ public class MouvementService implements ImpactHandler {
     @Override
     public void appliquer(DocumentReglementaire d) {
         Mouvement m = d.getMouvement();
+        // Lu avant l'impact : une reprise retire le détenteur du bien.
+        Acteur detenteurFiche = detenteurFicheInventaire(d, m);
         stock.appliquer(m);
         if (estTransfertInterStructures(m)) ouvrirReceptionTransfert(m);
         if (d.getModele() == 1) {
             // Le bon d'entrée (M2) est généré après clôture du PV de réception.
-            DocumentReglementaire bon = workflow.creer(2, m.getStructure(), m.getExercice(), m.getMontantTotal(), false);
-            bon.setMouvement(m);
-            bon.setDocumentParent(d);
+            bonEntree(m, d);
         }
+        if (detenteurFiche != null) {
+            // Fiche d'inventaire individuel contradictoire (M13, matières du 1er groupe) : le détenteur et le comptable
+            // constatent ensemble les biens remis (affectation, mutation) ou rendus (reprise).
+            BigDecimal premierGroupe = m.getLignes().stream().filter(MouvementService::premierGroupe)
+                    .map(l -> Montants.nz(l.getMontant())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            DocumentReglementaire fiche = workflow.creer(13, m.getStructure(), m.getExercice(), premierGroupe, false);
+            fiche.setMouvement(m);
+            fiche.setDocumentParent(d);
+            fiche.setDetenteur(detenteurFiche);
+        }
+    }
+
+    /** Détenteur de la fiche M13 à produire après un bordereau n°7 ou n°8 interne portant sur le 1er groupe, sinon {@code null}. */
+    private static Acteur detenteurFicheInventaire(DocumentReglementaire d, Mouvement m) {
+        if ((d.getModele() != 7 && d.getModele() != 8) || estTransfertInterStructures(m)
+                || m.getLignes().stream().noneMatch(MouvementService::premierGroupe)) return null;
+        return m.getTypeMouvement() == TypeMouvement.REPRISE ? m.getDetenteurSource() : m.getDetenteurDestination();
+    }
+
+    /** Une reprise (bordereau n°7) porte sur les biens d'un seul détenteur, déduit des biens repris s'il n'est pas indiqué. */
+    private static void detenteurReprise(Mouvement m) {
+        Set<Acteur> detenteurs = new LinkedHashSet<>();
+        if (m.getDetenteurSource() != null) detenteurs.add(m.getDetenteurSource());
+        m.getLignes().stream().map(LigneMouvement::getBien).filter(Objects::nonNull).map(Bien::getDetenteur).filter(Objects::nonNull)
+                .forEach(detenteurs::add);
+        if (detenteurs.stream().map(Acteur::getId).distinct().count() > 1) {
+            throw new BusinessException(ErrorCode.VALIDATION, "Une reprise ne concerne qu'un détenteur : saisir un bordereau par détenteur");
+        }
+        if (m.getDetenteurSource() == null && !detenteurs.isEmpty()) m.setDetenteurSource(detenteurs.iterator().next());
+    }
+
+    private static boolean premierGroupe(LigneMouvement l) {
+        return Integer.valueOf(1).equals(l.getCompte().getGroupe());
+    }
+
+    /** Bon d'entrée dans l'existant (M2) d'une entrée passée dans l'existant ; pièce sans circuit, validée dès sa création. */
+    private void bonEntree(Mouvement m, DocumentReglementaire parent) {
+        DocumentReglementaire bon = workflow.creer(2, m.getStructure(), m.getExercice(), m.getMontantTotal(), false);
+        bon.setMouvement(m);
+        bon.setDocumentParent(parent);
     }
 }

@@ -176,13 +176,16 @@ public class GenerationService {
             BigDecimal qte = BigDecimal.ZERO;
             BigDecimal total = BigDecimal.ZERO;
             for (LigneMouvement l : m.getLignes()) {
+                // La fiche d'inventaire contradictoire ne recense que les matières du premier groupe.
+                if (n == 13 && !Integer.valueOf(1).equals(l.getCompte().getGroupe())) continue;
                 qte = qte.add(l.getQuantite());
                 total = total.add(Montants.nz(l.getMontant()));
                 String inv = l.getBien() == null ? "" : nz(l.getBien().getNumeroInventaire());
                 lignes.add(switch (n) {
                     case 1 -> List.of(l.getDesignation(), q(l.getQuantite()), nz(l.getNatureUnite()), f(l.getPrixUnitaire()), f(l.getMontant()), nz(l.getObservation()));
                     case 7, 8 -> List.of(l.getCompte().getNumeroComplet(), inv, l.getDesignation(), nz(l.getNatureUnite()), q(l.getQuantite()), f(l.getPrixUnitaire()));
-                    case 13 -> List.of(inv, l.getCompte().getNumeroComplet(), nz(m.getReferencePiece()), l.getDesignation(), nz(l.getNatureUnite()),
+                    // N° du bon d'entrée d'origine non conservé sur le bien : laissé à compléter à la main.
+                    case 13 -> List.of(inv, l.getCompte().getNumeroComplet(), "", l.getDesignation(), nz(l.getNatureUnite()),
                             date(m.getDateMouvement()), q(l.getQuantite()), "");
                     case 21 -> List.of(l.getCompte().getNumeroComplet(), l.getDesignation(), q(l.getQuantite()), f(l.getMontant()));
                     default -> List.of(l.getDesignation(), inv.isEmpty() ? nz(l.getObservation()) : inv, q(l.getQuantite()), nz(l.getNatureUnite()),
@@ -236,7 +239,25 @@ public class GenerationService {
                         + (r.getReferenceQuittance() == null ? "" : " — Quittance n° " + r.getReferenceQuittance()));
             }
         }
-        if (d.getRecensement() != null) {
+        if (d.getDetenteur() != null) {
+            valeurs.put("détenteur", d.getDetenteur().getNomComplet());
+            valeurs.put("détenteur b", d.getDetenteur().getNomComplet());
+        }
+        if (d.getRecensement() != null && n == 13) {
+            // Fiche contradictoire issue du recensement : biens du 1er groupe du détenteur, quantités constatées.
+            Recensement r = d.getRecensement();
+            valeurs.put("date", date(r.getDateFin() != null ? r.getDateFin() : r.getDateDebut()));
+            for (RecensementLigne l : r.getLignes()) {
+                Bien b = l.getBien();
+                if (l.getDetenteur() == null || d.getDetenteur() == null || !l.getDetenteur().getId().equals(d.getDetenteur().getId())
+                        || !l.detenuALOuverture() || !Integer.valueOf(1).equals(b.getCompte().getGroupe())) continue;
+                BigDecimal ecart = l.getEcart();
+                lignes.add(List.of(nz(b.getNumeroInventaire()), b.getCompte().getNumeroComplet(), "", b.getDesignation(), nz(b.getNatureUnite()),
+                        date(b.getDateAcquisition()), q(l.quantiteChezDetenteur()),
+                        ecart == null || ecart.signum() == 0 ? nz(l.getObservation()) : "Écart " + q(ecart) + (l.getObservation() == null ? "" : " — " + l.getObservation())));
+            }
+        }
+        if (d.getRecensement() != null && n == 20) {
             Recensement r = d.getRecensement();
             valeurs.put("date", date(r.getDateFin() != null ? r.getDateFin() : r.getDateDebut()));
             valeurs.put("comptable entrant", valeurs.getOrDefault("comptable", ""));

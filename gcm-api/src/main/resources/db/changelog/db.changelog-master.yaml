@@ -21,3 +21,5 @@ databaseChangeLog:
       file: db/changelog/sql/010-reprise-etats.sql
   - include:
       file: db/changelog/sql/011-habilitations.sql
+  - include:
+      file: db/changelog/sql/012-fiche-inventaire-detenteur.sql

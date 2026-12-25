@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.masae.gcm.api.dto.MouvementDtos.LigneRequest;
 import sn.masae.gcm.api.dto.MouvementDtos.MouvementRequest;
+import sn.masae.gcm.api.dto.MouvementDtos.PieceLieeDto;
 import sn.masae.gcm.api.dto.OperationDtos.*;
 import sn.masae.gcm.api.security.SecuriteService;
 import sn.masae.gcm.api.workflow.ImpactHandler;
@@ -16,7 +17,10 @@ import sn.masae.gcm.domain.enums.*;
 import sn.masae.gcm.domain.repository.*;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Recensement contradictoire : le relevé théorique est figé à l'ouverture, la commission saisit le physique,
@@ -78,7 +82,8 @@ public class RecensementService implements ImpactHandler {
         DocumentReglementaire d = documents.findFirstByRecensementIdAndModele(r.getId(), 20).orElse(null);
         return new RecensementDto(r.getId(), r.getNumero(), r.getStructure().getId(), r.getStructure().getCode(), r.getExercice().getAnnee(),
                 r.getDateDebut(), r.getDateFin(), r.getStatut(), d == null ? null : d.getId(), d == null ? null : d.getStatut(),
-                r.getLignes().stream().map(RecensementLigneDto::of).toList());
+                r.getLignes().stream().map(RecensementLigneDto::of).toList(),
+                documents.findByRecensementIdAndModeleOrderByIdAsc(r.getId(), 13).stream().map(PieceLieeDto::of).toList());
     }
 
     /** Ouverture : génération du relevé théorique à partir de l'existant comptable. */
@@ -101,6 +106,8 @@ public class RecensementService implements ImpactHandler {
             RecensementLigne l = new RecensementLigne();
             l.setRecensement(r);
             l.setBien(b);
+            l.setDetenteur(b.getDetenteur());
+            l.setQteDetenteur(b.getDetenteur() == null ? null : b.getQteService());
             l.setQteTheorique(theorique);
             l.setPrixUnitaire(b.getPrixUnitaire());
             l.setEtat(b.getEtat());
@@ -145,8 +152,24 @@ public class RecensementService implements ImpactHandler {
         BigDecimal valeur = r.getLignes().stream().map(l -> l.getQtePhysique().multiply(l.getPrixUnitaire())).reduce(BigDecimal.ZERO, BigDecimal::add);
         DocumentReglementaire d = workflow.creer(20, r.getStructure(), r.getExercice(), valeur, true);
         d.setRecensement(r);
+        fichesInventaire(r, d);
         audit.tracer("CLOTURE_COMPTAGE", "Recensement", r.getId(), r.getStructure().getCode(), r.getNumero());
         return dto(r);
+    }
+
+    /** Une fiche d'inventaire individuel contradictoire (M13) par détenteur de biens du 1er groupe recensés. */
+    private void fichesInventaire(Recensement r, DocumentReglementaire pv) {
+        Map<Long, List<RecensementLigne>> parDetenteur = r.getLignes().stream()
+                .filter(l -> l.detenuALOuverture()
+                        && Integer.valueOf(1).equals(l.getBien().getCompte().getGroupe()))
+                .collect(Collectors.groupingBy(l -> l.getDetenteur().getId(), LinkedHashMap::new, Collectors.toList()));
+        for (List<RecensementLigne> lignes : parDetenteur.values()) {
+            BigDecimal valeur = lignes.stream().map(l -> l.quantiteChezDetenteur().multiply(l.getPrixUnitaire())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            DocumentReglementaire fiche = workflow.creer(13, r.getStructure(), r.getExercice(), valeur, false);
+            fiche.setRecensement(r);
+            fiche.setDocumentParent(pv);
+            fiche.setDetenteur(lignes.get(0).getDetenteur());
+        }
     }
 
     @Override

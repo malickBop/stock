@@ -36,6 +36,9 @@ public class DocumentReglementaire extends BaseEntity {
     private CertificatAdministratif certificat;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "document_parent_id")
     private DocumentReglementaire documentParent;
+    /** Détenteur concerné (fiche d'inventaire individuel contradictoire, modèle n°13). */
+    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "detenteur_id")
+    private Acteur detenteur;
     @Column(name = "requiert_commission", nullable = false)
     private boolean requiertCommission;
     @Column(name = "montant_total", precision = 18, scale = 2)

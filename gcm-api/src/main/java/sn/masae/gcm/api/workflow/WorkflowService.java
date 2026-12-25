@@ -290,7 +290,9 @@ public class WorkflowService {
             throw new AccessDeniedBusinessException("Seul l'ordonnateur peut signer en cette qualité");
         }
         Acteur a;
-        if (role == RoleSignature.DETENTEUR && d.getMouvement() != null && d.getMouvement().getDetenteurDestination() != null) {
+        if (role == RoleSignature.DETENTEUR && d.getDetenteur() != null) {
+            a = d.getDetenteur();
+        } else if (role == RoleSignature.DETENTEUR && d.getMouvement() != null && d.getMouvement().getDetenteurDestination() != null) {
             a = d.getMouvement().getDetenteurDestination();
         } else if (u.acteurId() != null) {
             a = acteurs.acteur(u.acteurId());
