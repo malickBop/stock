@@ -21,6 +21,9 @@ public class RecensementLigne extends BaseEntity {
     /** Détenteur du bien à l'ouverture du recensement. */
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "detenteur_id")
     private Acteur detenteur;
+    /** Quantité en service chez ce détenteur à l'ouverture du recensement. */
+    @Column(name = "qte_detenteur", precision = 18, scale = 3)
+    private BigDecimal qteDetenteur;
     @Column(name = "qte_theorique", nullable = false, precision = 18, scale = 3)
     private BigDecimal qteTheorique;
     @Column(name = "qte_physique", precision = 18, scale = 3)
@@ -33,6 +36,12 @@ public class RecensementLigne extends BaseEntity {
     private String observation;
 
     @Transient
+    /** Quantité constatée attribuable au détenteur : le comptage, plafonné à ce qu'il détenait à l'ouverture. */
+    public BigDecimal quantiteChezDetenteur() {
+        if (detenteur == null || qteDetenteur == null || qtePhysique == null) return BigDecimal.ZERO;
+        return qtePhysique.min(qteDetenteur);
+    }
+
     public BigDecimal getEcart() {
         return qtePhysique == null ? BigDecimal.ZERO : qtePhysique.subtract(qteTheorique);
     }

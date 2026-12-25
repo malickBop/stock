@@ -107,6 +107,7 @@ public class RecensementService implements ImpactHandler {
             l.setRecensement(r);
             l.setBien(b);
             l.setDetenteur(b.getDetenteur());
+            l.setQteDetenteur(b.getDetenteur() == null ? null : b.getQteService());
             l.setQteTheorique(theorique);
             l.setPrixUnitaire(b.getPrixUnitaire());
             l.setEtat(b.getEtat());
@@ -159,10 +160,11 @@ public class RecensementService implements ImpactHandler {
     /** Une fiche d'inventaire individuel contradictoire (M13) par détenteur de biens du 1er groupe recensés. */
     private void fichesInventaire(Recensement r, DocumentReglementaire pv) {
         Map<Long, List<RecensementLigne>> parDetenteur = r.getLignes().stream()
-                .filter(l -> l.getDetenteur() != null && Integer.valueOf(1).equals(l.getBien().getCompte().getGroupe()))
+                .filter(l -> l.getDetenteur() != null && l.quantiteChezDetenteur().signum() > 0
+                        && Integer.valueOf(1).equals(l.getBien().getCompte().getGroupe()))
                 .collect(Collectors.groupingBy(l -> l.getDetenteur().getId(), LinkedHashMap::new, Collectors.toList()));
         for (List<RecensementLigne> lignes : parDetenteur.values()) {
-            BigDecimal valeur = lignes.stream().map(l -> l.getQtePhysique().multiply(l.getPrixUnitaire())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal valeur = lignes.stream().map(l -> l.quantiteChezDetenteur().multiply(l.getPrixUnitaire())).reduce(BigDecimal.ZERO, BigDecimal::add);
             DocumentReglementaire fiche = workflow.creer(13, r.getStructure(), r.getExercice(), valeur, false);
             fiche.setRecensement(r);
             fiche.setDocumentParent(pv);
