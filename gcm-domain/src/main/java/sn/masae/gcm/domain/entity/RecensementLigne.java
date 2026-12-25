@@ -42,6 +42,11 @@ public class RecensementLigne extends BaseEntity {
         return qtePhysique.min(qteDetenteur);
     }
 
+    /** Vrai si le bien était en service chez un détenteur à l'ouverture (même s'il n'a pas été retrouvé). */
+    public boolean detenuALOuverture() {
+        return detenteur != null && qteDetenteur != null && qteDetenteur.signum() > 0;
+    }
+
     public BigDecimal getEcart() {
         return qtePhysique == null ? BigDecimal.ZERO : qtePhysique.subtract(qteTheorique);
     }

@@ -175,7 +175,7 @@ Chaque modèle peut aussi être téléchargé **vierge** (PDF ou DOCX) depuis É
 - Création automatique, uniquement pour les matières du premier groupe :
   - à la validation finale d'un bordereau d'affectation (n°7) ou de mutation (n°8) vers un détenteur de la même structure : biens remis au nouveau détenteur ;
   - à la validation finale d'un bordereau de reprise (n°7) : biens rendus par le détenteur ;
-  - à la clôture du comptage d'un recensement : une fiche par détenteur, avec les quantités constatées chez lui (plafonnées à celles qu'il détenait à l'ouverture, sans les unités en attente d'affectation) et les écarts éventuels en observation.
+  - à la clôture du comptage d'un recensement : une fiche par détenteur, avec les quantités constatées chez lui (plafonnées à celles qu'il détenait à l'ouverture, sans les unités en attente d'affectation) et les écarts éventuels en observation ; un bien non retrouvé y figure avec une quantité nulle et son manquant.
 - Le n° du bon d'entrée d'origine est à compléter à la main.
 - Où la trouver : fiche de l'opération (affectation, mutation, reprise), rubrique « Modèle n°13 — Fiche d'inventaire individuel contradictoire » ; pour un recensement, à côté du PV n°20 dans Autres opérations › Recensement.
 - Actions du comptable :

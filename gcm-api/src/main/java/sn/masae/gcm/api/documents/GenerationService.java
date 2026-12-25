@@ -250,7 +250,7 @@ public class GenerationService {
             for (RecensementLigne l : r.getLignes()) {
                 Bien b = l.getBien();
                 if (l.getDetenteur() == null || d.getDetenteur() == null || !l.getDetenteur().getId().equals(d.getDetenteur().getId())
-                        || l.quantiteChezDetenteur().signum() == 0 || !Integer.valueOf(1).equals(b.getCompte().getGroupe())) continue;
+                        || !l.detenuALOuverture() || !Integer.valueOf(1).equals(b.getCompte().getGroupe())) continue;
                 BigDecimal ecart = l.getEcart();
                 lignes.add(List.of(nz(b.getNumeroInventaire()), b.getCompte().getNumeroComplet(), "", b.getDesignation(), nz(b.getNatureUnite()),
                         date(b.getDateAcquisition()), q(l.quantiteChezDetenteur()),

@@ -160,7 +160,7 @@ public class RecensementService implements ImpactHandler {
     /** Une fiche d'inventaire individuel contradictoire (M13) par détenteur de biens du 1er groupe recensés. */
     private void fichesInventaire(Recensement r, DocumentReglementaire pv) {
         Map<Long, List<RecensementLigne>> parDetenteur = r.getLignes().stream()
-                .filter(l -> l.getDetenteur() != null && l.quantiteChezDetenteur().signum() > 0
+                .filter(l -> l.detenuALOuverture()
                         && Integer.valueOf(1).equals(l.getBien().getCompte().getGroupe()))
                 .collect(Collectors.groupingBy(l -> l.getDetenteur().getId(), LinkedHashMap::new, Collectors.toList()));
         for (List<RecensementLigne> lignes : parDetenteur.values()) {
