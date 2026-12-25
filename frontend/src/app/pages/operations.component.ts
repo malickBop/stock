@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal, effect } from '@angular/core';
+import { Component, computed, inject, input, signal, effect, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
@@ -52,6 +52,7 @@ export class OperationsComponent {
   types = TYPES_MOUVEMENT; sousTypes = SOUS_TYPES; statuts = STATUTS_WORKFLOW;
 
   constructor() {
+    effect(() => { this.module(); untracked(() => this.ops.chercher('')); });
     effect(() => { if (this.auth.peut(this.def()?.voir ?? '')) this.api.get<Mouvement[]>('/mouvements').subscribe(l => this.tous.set(l)); });
   }
 }
