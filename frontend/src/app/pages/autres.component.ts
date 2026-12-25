@@ -36,6 +36,7 @@ import { ReferentielStore } from '../core/referentiel.store';
         <div class="carte"><div class="ligne"><h3>{{ r.numero }} — {{ r.structureCode }} {{ r.exercice }}</h3>
           <span class="badge {{ r.statut }}">{{ r.statut | lib: statutsOp }}</span>
           @if (r.documentId) { <a [routerLink]="['/documents', r.documentId]">Pièce <span class="badge {{ r.statutDocument }}">{{ r.statutDocument | lib: statuts }}</span></a> }
+          @for (f of r.fiches ?? []; track f.id) { <a [routerLink]="['/documents', f.id]" title="Fiche d'inventaire contradictoire (modèle n°13)">{{ f.numero }} <span class="badge {{ f.statut }}">{{ f.statut | lib: statuts }}</span></a> }
           <span class="espace"></span>
           @if (r.statut !== 'CLOTURE' && r.statut !== 'VALIDE' && auth.peut('OP_RECENSEMENT')) { <button class="secondaire" (click)="enregistrerComptages(r)">Enregistrer les comptages</button>
             <button (click)="cloturer(r)">Clôturer et constater les écarts</button> }</div>

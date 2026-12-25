@@ -14,6 +14,7 @@ public interface DocumentReglementaireRepository extends JpaRepository<DocumentR
     List<DocumentReglementaire> findByStructureIdInAndExerciceIdOrderByCreatedAtDesc(Collection<Long> structureIds, Long exerciceId);
     List<DocumentReglementaire> findByStructureIdInAndStatutInOrderByCreatedAtAsc(Collection<Long> structureIds, Collection<StatutWorkflow> statuts);
     List<DocumentReglementaire> findByMouvementId(Long mouvementId);
+    List<DocumentReglementaire> findByRecensementIdAndModeleOrderByIdAsc(Long recensementId, Integer modele);
     Optional<DocumentReglementaire> findFirstByMouvementIdAndModele(Long mouvementId, Integer modele);
     Optional<DocumentReglementaire> findFirstByRecensementIdAndModele(Long recensementId, Integer modele);
     Optional<DocumentReglementaire> findFirstByReformeIdAndModele(Long reformeId, Integer modele);

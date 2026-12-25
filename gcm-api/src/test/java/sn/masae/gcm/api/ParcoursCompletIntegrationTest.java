@@ -356,6 +356,7 @@ class ParcoursCompletIntegrationTest {
         mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
         send(post(doc + "/valider"), c, null);
 
+        bienAffecte = bien.path("id").asLong();
         JsonNode liees = lire("/api/mouvements/" + m.path("id").asLong(), c).path("piecesLiees");
         assertThat(liees).hasSize(1);
         assertThat(liees.get(0).path("modele").asInt()).isEqualTo(13);
@@ -368,6 +369,47 @@ class ParcoursCompletIntegrationTest {
         assertThat(send(post(fiche + "/valider"), c, null).path("statut").asText()).isEqualTo("VALIDATION_FINALE");
         assertThat(mvc.perform(get("/api/documents/" + liees.get(0).path("id").asLong() + "/fichier").header("Authorization", c))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()).isNotEmpty();
+    }
+
+    private static long bienAffecte;
+
+    @Test
+    @Order(10)
+    void recensementProduitUneFicheParDetenteur() throws Exception {
+        String c = token("comptable");
+        JsonNode r = send(post("/api/recensements"), c, "{\"structureId\":1,\"dateDebut\":\"" + LocalDate.now() + "\"}");
+        StringBuilder comptages = new StringBuilder("[");
+        for (JsonNode l : r.path("lignes")) {
+            if (comptages.length() > 1) comptages.append(',');
+            comptages.append("{\"ligneId\":").append(l.path("id").asLong()).append(",\"qtePhysique\":").append(l.path("qteTheorique").decimalValue()).append('}');
+        }
+        send(put("/api/recensements/" + r.path("id").asLong() + "/comptages"), c, comptages.append(']').toString());
+        JsonNode clos = send(post("/api/recensements/" + r.path("id").asLong() + "/cloturer"), c, null);
+        assertThat(clos.path("fiches").size()).isGreaterThanOrEqualTo(1);
+        long fiche = clos.path("fiches").get(0).path("id").asLong();
+        assertThat(lire("/api/documents/" + fiche, c).path("modele").asInt()).isEqualTo(13);
+        send(post("/api/documents/" + fiche + "/signatures"), c, "{\"roleSignature\":\"DETENTEUR\"}");
+        assertThat(mvc.perform(get("/api/documents/" + fiche + "/fichier").header("Authorization", c))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()).isNotEmpty();
+    }
+
+    @Test
+    @Order(11)
+    void repriseProduitLaFicheDInventaireContradictoire() throws Exception {
+        String c = token("comptable");
+        JsonNode m = send(post("/api/mouvements"), c, """
+                {"structureId":1,"typeMouvement":"REPRISE","sousType":"REPRISE_DETENTEUR","dateMouvement":"%s","lignes":[{"bienId":%d,"quantite":1}]}"""
+                .formatted(LocalDate.now(), bienAffecte));
+        String doc = "/api/documents/" + m.path("documentId").asLong();
+        send(post(doc + "/signatures"), c, "{\"roleSignature\":\"COMPTABLE\"}");
+        send(post(doc + "/signatures"), c, "{\"roleSignature\":\"DETENTEUR\"}");
+        send(post(doc + "/transmettre"), c, null);
+        mvc.perform(multipart(doc + "/scan").file(pdf()).header("Authorization", c)).andExpect(status().isOk());
+        send(post(doc + "/valider"), c, null);
+        JsonNode liees = lire("/api/mouvements/" + m.path("id").asLong(), c).path("piecesLiees");
+        assertThat(liees).hasSize(1);
+        assertThat(liees.get(0).path("modele").asInt()).isEqualTo(13);
+        assertThat(lire("/api/documents/" + liees.get(0).path("id").asLong(), c).path("statut").asText()).isEqualTo("BROUILLON");
     }
 
     @Test

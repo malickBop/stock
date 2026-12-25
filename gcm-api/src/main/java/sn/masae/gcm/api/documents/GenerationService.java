@@ -239,7 +239,25 @@ public class GenerationService {
                         + (r.getReferenceQuittance() == null ? "" : " — Quittance n° " + r.getReferenceQuittance()));
             }
         }
-        if (d.getRecensement() != null) {
+        if (d.getDetenteur() != null) {
+            valeurs.put("détenteur", d.getDetenteur().getNomComplet());
+            valeurs.put("détenteur b", d.getDetenteur().getNomComplet());
+        }
+        if (d.getRecensement() != null && n == 13) {
+            // Fiche contradictoire issue du recensement : biens du 1er groupe du détenteur, quantités constatées.
+            Recensement r = d.getRecensement();
+            valeurs.put("date", date(r.getDateFin() != null ? r.getDateFin() : r.getDateDebut()));
+            for (RecensementLigne l : r.getLignes()) {
+                Bien b = l.getBien();
+                if (l.getDetenteur() == null || d.getDetenteur() == null || !l.getDetenteur().getId().equals(d.getDetenteur().getId())
+                        || !Integer.valueOf(1).equals(b.getCompte().getGroupe())) continue;
+                BigDecimal ecart = l.getEcart();
+                lignes.add(List.of(nz(b.getNumeroInventaire()), b.getCompte().getNumeroComplet(), "", b.getDesignation(), nz(b.getNatureUnite()),
+                        date(b.getDateAcquisition()), q(Montants.nz(l.getQtePhysique())),
+                        ecart == null || ecart.signum() == 0 ? nz(l.getObservation()) : "Écart " + q(ecart) + (l.getObservation() == null ? "" : " — " + l.getObservation())));
+            }
+        }
+        if (d.getRecensement() != null && n == 20) {
             Recensement r = d.getRecensement();
             valeurs.put("date", date(r.getDateFin() != null ? r.getDateFin() : r.getDateDebut()));
             valeurs.put("comptable entrant", valeurs.getOrDefault("comptable", ""));

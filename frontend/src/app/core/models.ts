@@ -97,7 +97,7 @@ export interface RecensementLigne {
 }
 export interface Recensement {
   id: number; numero: string; structureId: number; structureCode: string; exercice: number; dateDebut: string; dateFin?: string; statut: string;
-  documentId?: number; statutDocument?: string; lignes: RecensementLigne[];
+  documentId?: number; statutDocument?: string; lignes: RecensementLigne[]; fiches?: PieceLiee[];
 }
 export interface Reforme {
   id: number; numero: string; structureCode: string; exercice: number; dateProposition: string; motif: string; statut: string; decision?: string;

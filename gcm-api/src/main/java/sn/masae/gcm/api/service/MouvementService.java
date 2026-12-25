@@ -542,21 +542,38 @@ public class MouvementService implements ImpactHandler {
     @Override
     public void appliquer(DocumentReglementaire d) {
         Mouvement m = d.getMouvement();
+        // Lu avant l'impact : une reprise retire le détenteur du bien.
+        Acteur detenteurFiche = detenteurFicheInventaire(d, m);
         stock.appliquer(m);
         if (estTransfertInterStructures(m)) ouvrirReceptionTransfert(m);
         if (d.getModele() == 1) {
             // Le bon d'entrée (M2) est généré après clôture du PV de réception.
             bonEntree(m, d);
         }
-        if ((d.getModele() == 7 || d.getModele() == 8) && m.getDetenteurDestination() != null && !estTransfertInterStructures(m)
-                && m.getLignes().stream().anyMatch(l -> Integer.valueOf(1).equals(l.getCompte().getGroupe()))) {
-            // Fiche d'inventaire individuel contradictoire (M13, matières du 1er groupe) : le nouveau détenteur et le comptable constatent ensemble les biens remis.
-            BigDecimal premierGroupe = m.getLignes().stream().filter(l -> Integer.valueOf(1).equals(l.getCompte().getGroupe()))
+        if (detenteurFiche != null) {
+            // Fiche d'inventaire individuel contradictoire (M13, matières du 1er groupe) : le détenteur et le comptable
+            // constatent ensemble les biens remis (affectation, mutation) ou rendus (reprise).
+            BigDecimal premierGroupe = m.getLignes().stream().filter(MouvementService::premierGroupe)
                     .map(l -> Montants.nz(l.getMontant())).reduce(BigDecimal.ZERO, BigDecimal::add);
             DocumentReglementaire fiche = workflow.creer(13, m.getStructure(), m.getExercice(), premierGroupe, false);
             fiche.setMouvement(m);
             fiche.setDocumentParent(d);
+            fiche.setDetenteur(detenteurFiche);
         }
+    }
+
+    /** Détenteur de la fiche M13 à produire après un bordereau n°7 ou n°8 interne portant sur le 1er groupe, sinon {@code null}. */
+    private static Acteur detenteurFicheInventaire(DocumentReglementaire d, Mouvement m) {
+        if ((d.getModele() != 7 && d.getModele() != 8) || estTransfertInterStructures(m)
+                || m.getLignes().stream().noneMatch(MouvementService::premierGroupe)) return null;
+        if (m.getTypeMouvement() != TypeMouvement.REPRISE) return m.getDetenteurDestination();
+        if (m.getDetenteurSource() != null) return m.getDetenteurSource();
+        return m.getLignes().stream().filter(MouvementService::premierGroupe).map(LigneMouvement::getBien)
+                .filter(java.util.Objects::nonNull).map(Bien::getDetenteur).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
+    private static boolean premierGroupe(LigneMouvement l) {
+        return Integer.valueOf(1).equals(l.getCompte().getGroupe());
     }
 
     /** Bon d'entrée dans l'existant (M2) d'une entrée passée dans l'existant ; pièce sans circuit, validée dès sa création. */

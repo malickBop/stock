@@ -57,7 +57,7 @@ C'est le profil qui saisit et fait avancer les pièces.
 - **Valider** les bordereaux d'affectation et de reprise (n°7) et les fiches d'inventaire contradictoire (n°13) ; **valider les retours** de sortie provisoire.
 - **Classer les bons d'entrée** (n°2) produits automatiquement après chaque entrée.
 - **Confirmer ou refuser** les transferts reçus d'une autre structure.
-- **Recensement** : ouvrir, saisir les comptages, clôturer (le PV n°20 est alors généré).
+- **Recensement** : ouvrir, saisir les comptages, clôturer (le PV n°20 est alors généré, avec une fiche d'inventaire contradictoire n°13 par détenteur).
 - **Réforme** : proposer les biens à réformer (PV n°5), puis exécuter la décision (vente, destruction ou cession, PV n°6).
 - **Certificats administratifs** et **patrimoine immobilier** (bâti, non bâti, pris à bail).
 - **Reprise des états antérieurs** : importer un classeur Excel tenu avant la plateforme et l'intégrer à l'existant.
@@ -152,7 +152,7 @@ Chaque modèle peut aussi être téléchargé **vierge** (PDF ou DOCX) depuis É
 **Modèle n°7 — Bordereau d'affectation (et de reprise)**
 - Création : Mouvements internes › Affectation (bien en attente d'affectation remis à un détenteur) ou Reprise (bien repris au détenteur).
 - Signature du comptable ; signature papier du détenteur, enregistrée par le comptable ; transmission ; import du scan.
-- Validation : comptable (principal, secondaire ou d'ordre). Pour une affectation, la fiche d'inventaire contradictoire (n°13) est alors produite.
+- Validation : comptable (principal, secondaire ou d'ordre). Pour une affectation comme pour une reprise, la fiche d'inventaire contradictoire (n°13) est alors produite avec le détenteur concerné.
 
 **Modèle n°8 — Bordereau de mutation des matières**
 - Création : Mouvements internes › Mutation (bien en service changeant de détenteur, de local ou de structure).
@@ -172,8 +172,12 @@ Chaque modèle peut aussi être téléchargé **vierge** (PDF ou DOCX) depuis É
 - Validation : ordonnateur. Effet : sortie définitive des biens réformés.
 
 **Modèle n°13 — Fiche d'inventaire individuel contradictoire**
-- Création automatique à la validation finale d'un bordereau d'affectation (n°7) ou d'un bordereau de mutation (n°8) vers un détenteur de la même structure, si l'opération porte sur des matières du premier groupe. Elle liste ces biens ; le n° du bon d'entrée d'origine est à compléter à la main.
-- Où la trouver : fiche de l'opération, rubrique « Modèle n°13 — Fiche d'inventaire individuel contradictoire ».
+- Création automatique, uniquement pour les matières du premier groupe :
+  - à la validation finale d'un bordereau d'affectation (n°7) ou de mutation (n°8) vers un détenteur de la même structure : biens remis au nouveau détenteur ;
+  - à la validation finale d'un bordereau de reprise (n°7) : biens rendus par le détenteur ;
+  - à la clôture du comptage d'un recensement : une fiche par détenteur, avec les quantités constatées et les écarts éventuels en observation.
+- Le n° du bon d'entrée d'origine est à compléter à la main.
+- Où la trouver : fiche de l'opération (affectation, mutation, reprise), rubrique « Modèle n°13 — Fiche d'inventaire individuel contradictoire » ; pour un recensement, à côté du PV n°20 dans Autres opérations › Recensement.
 - Actions du comptable :
   1. télécharger la fiche, vérifier les biens avec le détenteur et la faire signer sur papier ;
   2. cliquer **Signer** en qualité de comptable, puis au titre « Détenteur » ;
@@ -183,7 +187,7 @@ Chaque modèle peut aussi être téléchargé **vierge** (PDF ou DOCX) depuis É
 
 **Modèle n°20 — Procès-verbal de recensement**
 - Création : Autres opérations › Recensement › **Ouvrir un recensement** (comptable) ; les quantités théoriques viennent de l'existant.
-- Saisie des quantités physiques (comptable ou membre de la commission), puis **Clôturer et constater les écarts** : le PV est généré.
+- Saisie des quantités physiques (comptable ou membre de la commission), puis **Clôturer et constater les écarts** : le PV est généré, ainsi qu'une fiche d'inventaire contradictoire (n°13) par détenteur.
 - Signatures de la commission, du comptable et de l'ordonnateur ; transmission ; visa de l'inspecteur vérificateur enregistré par le comptable ; import du scan.
 - Validation : ordonnateur. Effet : les excédents deviennent des entrées et les manquants des sorties.
 

@@ -18,6 +18,9 @@ public class RecensementLigne extends BaseEntity {
     private Recensement recensement;
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "bien_id")
     private Bien bien;
+    /** Détenteur du bien à l'ouverture du recensement. */
+    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "detenteur_id")
+    private Acteur detenteur;
     @Column(name = "qte_theorique", nullable = false, precision = 18, scale = 3)
     private BigDecimal qteTheorique;
     @Column(name = "qte_physique", precision = 18, scale = 3)
