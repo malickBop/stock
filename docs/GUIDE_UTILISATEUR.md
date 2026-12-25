@@ -15,6 +15,8 @@ Connectez-vous avec l'identifiant et le mot de passe fournis par l'administrateu
 
 Les données affichées sont limitées à votre périmètre (votre structure et les structures rattachées).
 
+**Recherche et pagination** : les longues listes s'affichent par pages de 20 lignes (5 pour les recensements), avec les boutons « ‹ Précédent » et « Suivant › ». La zone **Rechercher** au-dessus de la liste filtre aussitôt les lignes : saisissez un ou plusieurs mots (n° de pièce, date au format jj/mm/aaaa, structure, nature, tiers, statut, n° d'inventaire, désignation…), sans tenir compte des accents ni des majuscules. Une ligne n'est retenue que si elle contient tous les mots. Listes concernées : opérations enregistrées (entrées, mouvements internes, sorties), circuits de validation, sorties provisoires, existant, recensements, réformes, certificats, patrimoine immobilier, acteurs, nomenclature des comptes et utilisateurs.
+
 ## 2. Tableau de bord
 
 Filtrez par région, département, structure et exercice. Les listes « Alertes » et « Situation par structure » sont paginées (boutons Précédent / Suivant). Les indicateurs présentent la valeur de l'existant, les entrées et sorties de l'exercice et les alertes :

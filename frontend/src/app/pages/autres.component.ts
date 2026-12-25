@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
@@ -8,11 +8,12 @@ import { AUTRES_ONGLETS, DECISIONS_REFORME, ETATS_BIEN_LIB, OBJETS_CERTIFICAT, S
 import { Bien, Certificat, Immeuble, Recensement, Reforme } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
+import { ListePaginee, PaginationComponent, RechercheComponent } from '../core/pagination.component';
 
 @Component({
   selector: 'app-autres',
   standalone: true,
-  imports: [FormsModule, RouterLink, FcfaPipe, QtePipe, DateFrPipe, LibellePipe],
+  imports: [FormsModule, RouterLink, FcfaPipe, QtePipe, DateFrPipe, LibellePipe, PaginationComponent, RechercheComponent],
   template: `
   <h1>Autres opérations</h1>
   <div class="onglets">
@@ -22,7 +23,7 @@ import { ReferentielStore } from '../core/referentiel.store';
   <div class="carte ligne">
     <label class="champ">Structure <select [(ngModel)]="structureId" (ngModelChange)="charger()">
       @for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
-    <span class="espace"></span>
+    @if (courante(); as c) { <app-recherche [liste]="c" [indication]="indications[onglet()]" /> } @else { <span class="espace"></span> }
     @switch (onglet()) {
       @case ('recensements') { @if (auth.peut('OP_RECENSEMENT')) { <button (click)="ouvrirRecensement()">Ouvrir un recensement</button> } }
       @case ('reformes') { @if (auth.peut('OP_REFORME')) { <button (click)="nouvelleReforme()">Proposer une réforme</button> } }
@@ -32,7 +33,7 @@ import { ReferentielStore } from '../core/referentiel.store';
   </div>
   @switch (onglet()) {
     @case ('recensements') {
-      @for (r of recensements(); track r.id) {
+      @for (r of recs.elements(); track r.id) {
         <div class="carte"><div class="ligne"><h3>{{ r.numero }} — {{ r.structureCode }} {{ r.exercice }}</h3>
           <span class="badge {{ r.statut }}">{{ r.statut | lib: statutsOp }}</span>
           @if (r.documentId) { <a [routerLink]="['/documents', r.documentId]">Pièce <span class="badge {{ r.statutDocument }}">{{ r.statutDocument | lib: statuts }}</span></a> }
@@ -47,21 +48,24 @@ import { ReferentielStore } from '../core/referentiel.store';
               <td class="num">{{ l.ecart | qte }}</td><td class="num">{{ l.valeurEcart | fcfa }}</td><td>{{ l.etat | lib: etats }}</td></tr> }</tbody></table></div>
           <p class="sous-titre">Excédent constaté = entrée ; manquant = sortie définitive (certificat), après validation de la pièce.</p></div>
       } @empty { <div class="vide">Aucun recensement</div> }
+      <app-pagination [total]="recs.filtrees().length" [taille]="recs.taille" [(page)]="recs.page" />
     }
     @case ('reformes') {
       <table class="donnees"><thead><tr><th>N°</th><th>Date</th><th>Motif</th><th class="num">Biens</th><th>Statut</th><th>Décision</th><th></th></tr></thead>
-        <tbody>@for (r of reformes(); track r.id) { <tr><td>{{ r.numero }}</td><td>{{ r.dateProposition | dateFr }}</td><td>{{ r.motif }}</td><td class="num">{{ r.lignes.length }}</td>
+        <tbody>@for (r of refs.elements(); track r.id) { <tr><td>{{ r.numero }}</td><td>{{ r.dateProposition | dateFr }}</td><td>{{ r.motif }}</td><td class="num">{{ r.lignes.length }}</td>
           <td><span class="badge {{ r.statut }}">{{ r.statut | lib: statutsOp }}</span></td><td>{{ r.decision | lib: decisions }} {{ r.produitVente | fcfa }}</td>
           <td>@if (r.documentReformeId) { <a [routerLink]="['/documents', r.documentReformeId]">PV</a> }
             @if (!r.decision && auth.peut('OP_REFORME')) { <button class="petit" (click)="form = {decision: 'VENTE', dateExecution: aujourdhui, id: r.id}; modale.set('execution')">Exécuter</button> }</td></tr>
         } @empty { <tr><td colspan="7" class="vide">Aucune réforme</td></tr> }</tbody></table>
+      <app-pagination [total]="refs.filtrees().length" [taille]="refs.taille" [(page)]="refs.page" />
     }
     @case ('certificats') {
       <table class="donnees"><thead><tr><th>N°</th><th>Date</th><th>Objet</th><th>Motif</th><th class="num">Montant</th><th>Statut</th><th></th></tr></thead>
-        <tbody>@for (c of certificats(); track c.id) { <tr><td>{{ c.numero }}</td><td>{{ c.dateCertificat | dateFr }}</td><td>{{ c.objet | lib: objets }}</td><td>{{ c.motif }}</td>
+        <tbody>@for (c of certs.elements(); track c.id) { <tr><td>{{ c.numero }}</td><td>{{ c.dateCertificat | dateFr }}</td><td>{{ c.objet | lib: objets }}</td><td>{{ c.motif }}</td>
           <td class="num">{{ c.montant | fcfa }}</td><td><span class="badge {{ c.statut }}">{{ c.statut | lib: statutsOp }}</span></td>
           <td>@if (c.documentId) { <a [routerLink]="['/documents', c.documentId]">Pièce</a> }</td></tr>
         } @empty { <tr><td colspan="7" class="vide">Aucun certificat</td></tr> }</tbody></table>
+      <app-pagination [total]="certs.filtrees().length" [taille]="certs.taille" [(page)]="certs.page" />
     }
     @case ('immeubles') {
       <div class="ligne" style="margin-bottom:.5rem">
@@ -69,10 +73,11 @@ import { ReferentielStore } from '../core/referentiel.store';
         @if (auth.peut('MODELE_17')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/17', {structureId, format: 'pdf'})">Sommier non bâti (PDF)</button> }
         @if (auth.peut('MODELE_18')) { <button class="secondaire" (click)="api.telecharger('/etats/modeles/18', {structureId, format: 'pdf'})">Bâtiments pris à bail (PDF)</button> }</div>
       <table class="donnees"><thead><tr><th>Référence</th><th>Type</th><th>Désignation</th><th>Localisation</th><th class="num">Valeur / loyer</th><th>État</th><th></th></tr></thead>
-        <tbody>@for (i of immeubles(); track i.id) { <tr><td>{{ i.reference }}</td><td>{{ i.typeImmeuble | lib: typesImm }}</td><td>{{ i.designation }}</td><td>{{ i.localisation }}</td>
+        <tbody>@for (i of imms.elements(); track i.id) { <tr><td>{{ i.reference }}</td><td>{{ i.typeImmeuble | lib: typesImm }}</td><td>{{ i.designation }}</td><td>{{ i.localisation }}</td>
           <td class="num">{{ (i.typeImmeuble === 'BAIL' ? i.loyerMensuel : i.valeur) | fcfa }}</td><td>{{ i.etat | lib: etats }}</td>
           <td>@if (auth.peut('OP_IMMEUBLE')) { <button class="petit secondaire" (click)="editerImmeuble(i)">Modifier</button> }</td></tr>
         } @empty { <tr><td colspan="7" class="vide">Aucun immeuble</td></tr> }</tbody></table>
+      <app-pagination [total]="imms.filtrees().length" [taille]="imms.taille" [(page)]="imms.page" />
     }
   }
   @if (modale(); as m) {
@@ -132,6 +137,14 @@ export class AutresComponent {
   immeubles = signal<Immeuble[]>([]);
   biens = signal<Bien[]>([]);
   modale = signal<string | null>(null);
+  recs = new ListePaginee(this.recensements, r => [r.numero, r.structureCode, r.exercice, STATUTS_OPERATION[r.statut], ...r.lignes.flatMap(l => [l.numeroInventaire, l.designation])], 5);
+  refs = new ListePaginee(this.reformes, r => [r.numero, r.motif, STATUTS_OPERATION[r.statut], DECISIONS_REFORME[r.decision ?? ''], ...r.lignes.flatMap(l => [l.numeroInventaire, l.designation])]);
+  certs = new ListePaginee(this.certificats, c => [c.numero, OBJETS_CERTIFICAT[c.objet], c.motif, STATUTS_OPERATION[c.statut], c.montant]);
+  imms = new ListePaginee(this.immeubles, i => [i.reference, TYPES_IMMEUBLE[i.typeImmeuble], i.designation, i.localisation, i.titreFoncier, i.bailleur]);
+  indications: Record<string, string> = { recensements: 'N°, exercice, statut, n° inventaire, désignation', reformes: 'N°, motif, statut, décision, bien',
+    certificats: 'N°, objet, motif, statut, montant', immeubles: 'Référence, type, désignation, localisation, bailleur' };
+  courante = computed<ListePaginee<unknown> | null>(() =>
+    ({ recensements: this.recs, reformes: this.refs, certificats: this.certs, immeubles: this.imms } as Record<string, ListePaginee<any>>)[this.onglet()] ?? null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: any = {};
   statuts = STATUTS_WORKFLOW; statutsOp = STATUTS_OPERATION; etats = ETATS_BIEN_LIB; decisions = DECISIONS_REFORME; objets = OBJETS_CERTIFICAT;

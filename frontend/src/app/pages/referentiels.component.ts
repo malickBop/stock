@@ -8,11 +8,12 @@ import { FONCTIONS, ROLES, ROLES_COMMISSION } from '../core/libelles';
 import { Commission, Compte, MatriceHabilitations, Seuil, Structure, Utilisateur } from '../core/models';
 import { NotificationService } from '../core/notification.service';
 import { ReferentielStore } from '../core/referentiel.store';
+import { ListePaginee, PaginationComponent, RechercheComponent } from '../core/pagination.component';
 
 @Component({
   selector: 'app-referentiels',
   standalone: true,
-  imports: [FormsModule, RouterLink, FcfaPipe, DateFrPipe, LibellePipe],
+  imports: [FormsModule, RouterLink, FcfaPipe, DateFrPipe, LibellePipe, PaginationComponent, RechercheComponent],
   template: `
   <h1>Référentiels et administration</h1>
   <div class="onglets">
@@ -45,11 +46,13 @@ import { ReferentielStore } from '../core/referentiel.store';
         <label class="champ">Nom <input [(ngModel)]="f.nom"></label><label class="champ">Prénom <input [(ngModel)]="f.prenom"></label>
         <label class="champ">Matricule <input [(ngModel)]="f.matricule"></label><label class="champ">Titre <input [(ngModel)]="f.titre"></label>
         <button (click)="creerActeur()" [disabled]="!f.nom">Ajouter l'acteur</button></div> }
+      <div class="ligne" style="margin-bottom:.5rem"><app-recherche [liste]="acts" indication="Nom, matricule, titre, fonction" /></div>
       <div class="table-defile"><table class="donnees"><thead><tr><th>Acteur</th><th>Matricule</th><th>Fonctions en cours</th><th></th></tr></thead>
-        <tbody>@for (a of ref.acteurs(); track a.id) { <tr><td><strong>{{ a.nomComplet }}</strong><br><small>{{ a.titre }}</small></td><td>{{ a.matricule }}</td>
+        <tbody>@for (a of acts.elements(); track a.id) { <tr><td><strong>{{ a.nomComplet }}</strong><br><small>{{ a.titre }}</small></td><td>{{ a.matricule }}</td>
           <td>@for (fn of a.fonctions; track fn.id) { @if (fn.actif) { <div>{{ fn.fonction | lib: fonctions }} — {{ fn.structureCode }} <small>{{ fn.referenceActe }}</small>
             @if (admin) { <button class="petit secondaire" (click)="finFonction(fn.id)">fin</button> }</div> } }</td>
           <td>@if (admin) { <button class="petit" (click)="n = {acteurId: a.id, fonction: 'COMPTABLE_PRINCIPAL', structureId: ref.structures()[0].id, dateNomination: aujourdhui}">Nommer</button> }</td></tr> }</tbody></table></div>
+      <app-pagination [total]="acts.filtrees().length" [taille]="acts.taille" [(page)]="acts.page" />
       @if (n) { <div class="modale-fond" (click)="n = null"><div class="modale" (click)="$event.stopPropagation()"><h2>Nomination</h2>
         <label class="champ">Fonction <select [(ngModel)]="n.fonction">@for (k of fonctionsK; track k) { <option [value]="k">{{ k | lib: fonctions }}</option> }</select></label>
         <label class="champ">Structure <select [(ngModel)]="n.structureId">@for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
@@ -88,9 +91,11 @@ import { ReferentielStore } from '../core/referentiel.store';
             <button class="secondaire" (click)="cp = null">Annuler</button></div></div>
         } @else { <div class="ligne" style="margin-bottom:.5rem"><span class="espace"></span><button (click)="cp = {groupe: 1, actif: true}">+ Nouveau compte</button></div> }
       }
+      <div class="ligne" style="margin-bottom:.5rem"><app-recherche [liste]="cpts" indication="Numéro, libellé, unité" /></div>
       <div class="table-defile"><table class="donnees"><thead><tr><th>Numéro</th><th>Groupe</th><th>Libellé</th><th>Unité</th>@if (admin) { <th>Actif</th><th></th> }</tr></thead>
-        <tbody>@for (c of (admin ? comptes() : ref.comptes()); track c.id) { <tr><td>{{ c.numeroComplet }}</td><td>{{ c.groupe }}</td><td>{{ c.libelle }}</td><td>{{ c.natureUnite }}</td>
+        <tbody>@for (c of cpts.elements(); track c.id) { <tr><td>{{ c.numeroComplet }}</td><td>{{ c.groupe }}</td><td>{{ c.libelle }}</td><td>{{ c.natureUnite }}</td>
           @if (admin) { <td>{{ c.actif ? 'Oui' : 'Non' }}</td><td><button class="petit" (click)="editerCompte(c)">Modifier</button> <button class="petit danger" (click)="supprimerCompte(c)">Supprimer</button></td> }</tr> }</tbody></table></div>
+      <app-pagination [total]="cpts.filtrees().length" [taille]="cpts.taille" [(page)]="cpts.page" />
     }
     @case ('seuils') {
       <table class="donnees"><thead><tr><th>Seuil</th><th>Service</th><th class="num">Montant</th><th>Référence</th><th></th></tr></thead>
@@ -120,10 +125,12 @@ import { ReferentielStore } from '../core/referentiel.store';
     } } }
     @case ('utilisateurs') { @if (!admin) { <p class="carte">Réservé à l'administrateur fonctionnel.</p> } @else {
       <div class="ligne" style="margin-bottom:.5rem"><span class="espace"></span><button (click)="u = {roles: ['CONSULTATION'], actif: true, structureId: ref.structures()[0].id}">Nouvel utilisateur</button></div>
+      <div class="ligne" style="margin-bottom:.5rem"><app-recherche [liste]="utils" indication="Identifiant, nom, structure, rôle" /></div>
       <table class="donnees"><thead><tr><th>Identifiant</th><th>Nom</th><th>Structure</th><th>Rôles</th><th>Actif</th><th>Dernière connexion</th><th></th></tr></thead>
-        <tbody>@for (x of utilisateurs(); track x.id) { <tr><td>{{ x.login }}</td><td>{{ x.nomComplet }}</td><td>{{ x.structureCode }}</td>
+        <tbody>@for (x of utils.elements(); track x.id) { <tr><td>{{ x.login }}</td><td>{{ x.nomComplet }}</td><td>{{ x.structureCode }}</td>
           <td>@for (r of x.roles; track r) { <span class="badge">{{ r | lib: roles }}</span> }</td><td>{{ x.actif ? 'Oui' : 'Non' }}</td><td>{{ x.derniereConnexion | dateFr: true }}</td>
           <td><button class="petit secondaire" (click)="editer(x)">Modifier</button></td></tr> }</tbody></table>
+      <app-pagination [total]="utils.filtrees().length" [taille]="utils.taille" [(page)]="utils.page" />
       @if (u) { <div class="modale-fond" (click)="u = null"><div class="modale" (click)="$event.stopPropagation()"><h2>{{ u.id ? 'Modifier' : 'Créer' }} un utilisateur</h2>
         <label class="champ">Identifiant <input [(ngModel)]="u.login" [readonly]="!!u.id"></label><label class="champ">Nom complet <input [(ngModel)]="u.nomComplet"></label>
         <label class="champ">Courriel <input [(ngModel)]="u.email"></label>
@@ -160,6 +167,9 @@ export class ReferentielsComponent {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   cp: any = null;
   utilisateurs = signal<Utilisateur[]>([]);
+  acts = new ListePaginee(this.ref.acteurs, a => [a.nomComplet, a.matricule, a.titre, ...a.fonctions.filter(f => f.actif).flatMap(f => [FONCTIONS[f.fonction], f.structureCode])]);
+  cpts = new ListePaginee(() => this.admin ? this.comptes() : this.ref.comptes(), c => [c.numeroComplet, c.libelle, c.natureUnite, 'groupe ' + c.groupe]);
+  utils = new ListePaginee(this.utilisateurs, u => [u.login, u.nomComplet, u.structureCode, u.structureLibelle, ...u.roles.map(r => ROLES[r] ?? r)]);
   rolesCommission = ROLES_COMMISSION;
   nouvelExercice = new Date().getFullYear() + 1;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

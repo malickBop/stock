@@ -13,3 +13,20 @@ describe('tranche (pagination des listes du tableau de bord)', () => {
     expect(tranche([], 2, 10)).toEqual([]);
   });
 });
+
+describe('ListePaginee', () => {
+  it('filtre sans tenir compte des accents ni de la casse, puis pagine', async () => {
+    const { ListePaginee } = await import('./pagination.component');
+    const { signal } = await import('@angular/core');
+    const source = signal(Array.from({ length: 25 }, (_, i) => ({ n: 'OP-' + i, motif: i % 2 ? 'Réforme' : 'Entrée' })));
+    const l = new ListePaginee(source, x => [x.n, x.motif], 10);
+    expect(l.elements().length).toBe(10);
+    l.page.set(3);
+    expect(l.elements().length).toBe(5);
+    l.chercher('REFORME');
+    expect(l.page()).toBe(1);
+    expect(l.filtrees().length).toBe(12);
+    l.chercher('reforme op-1');
+    expect(l.filtrees().map(x => x.n)).toEqual(['OP-1', 'OP-11', 'OP-13', 'OP-15', 'OP-17', 'OP-19']);
+  });
+});
