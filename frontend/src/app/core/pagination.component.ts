@@ -64,7 +64,7 @@ export class ListePaginee<T> {
     </div>
     @if (liste().recherche()) { <small>{{ liste().filtrees().length }} résultat(s)</small> }
   </form>`,
-  styles: [`:host { min-width: 280px; }
+  styles: [`:host { flex: 1 1 380px; min-width: 0; }
     .recherche { display: flex; flex-direction: column; gap: .25rem; }
     .recherche label.champ { min-width: 0; }
     .saisie { display: flex; gap: .4rem; }

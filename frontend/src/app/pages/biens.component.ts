@@ -20,7 +20,7 @@ import { PaginationComponent, tranche } from '../core/pagination.component';
   <div class="carte ligne">
     <label class="champ">Structure <select [(ngModel)]="structureId" (ngModelChange)="charger()"><option [ngValue]="null">Périmètre complet</option>
       @for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
-    <form class="espace recherche-biens" role="search" style="display:flex;flex-direction:column;gap:.25rem;min-width:280px" (submit)="$event.preventDefault(); page.set(1)">
+    <form class="espace recherche-biens" role="search" style="display:flex;flex-direction:column;gap:.25rem;flex:1 1 100%" (submit)="$event.preventDefault(); page.set(1)">
       <label class="champ" for="recherche-biens">Rechercher</label>
       <div style="display:flex;gap:.4rem"><input id="recherche-biens" name="filtre" type="search" [(ngModel)]="filtre" (ngModelChange)="page.set(1)" placeholder="N° inventaire, désignation, compte, détenteur" style="flex:1">
         <button type="submit">Rechercher</button>
