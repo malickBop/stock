@@ -16,18 +16,19 @@ public final class AuthDtos {
     public record LoginRequest(@NotBlank String login, @NotBlank String motDePasse) {
     }
 
-    public record LoginResponse(String token, Instant expiration, UtilisateurDto utilisateur) {
+    public record LoginResponse(String token, Instant expiration, UtilisateurDto utilisateur, int inactiviteMinutes) {
     }
 
     public record ChangementMotDePasse(@NotBlank String ancien, @NotBlank @Size(min = 10) String nouveau) {
     }
 
     public record UtilisateurDto(Long id, String login, String nomComplet, String email, Long structureId, String structureCode,
-                                 String structureLibelle, Long acteurId, Set<Role> roles, boolean actif, Instant derniereConnexion) {
+                                 String structureLibelle, Long acteurId, Set<Role> roles, boolean actif, Instant derniereConnexion,
+                                 boolean motDePasseAChanger) {
         public static UtilisateurDto of(Utilisateur u) {
             return new UtilisateurDto(u.getId(), u.getLogin(), u.getNomComplet(), u.getEmail(), u.getStructure().getId(),
                     u.getStructure().getCode(), u.getStructure().getLibelle(), u.getActeur() == null ? null : u.getActeur().getId(),
-                    Set.copyOf(u.getRoles()), u.isActif(), u.getDerniereConnexion());
+                    Set.copyOf(u.getRoles()), u.isActif(), u.getDerniereConnexion(), u.isMotDePasseAChanger());
         }
     }
 

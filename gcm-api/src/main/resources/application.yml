@@ -27,7 +27,8 @@ server:
 
 gcm:
   jwt-secret: ${GCM_JWT_SECRET:changer-ce-secret-en-production-minimum-32-octets}
-  jwt-validite-minutes: 480
+  jwt-validite-minutes: ${GCM_JWT_VALIDITE_MINUTES:30}
+  inactivite-minutes: ${GCM_INACTIVITE_MINUTES:15}
   stockage-dir: ${GCM_STOCKAGE_DIR:./data/ged}
   retention-annees: 10
   seed: ${GCM_SEED:true}

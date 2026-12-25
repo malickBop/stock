@@ -7,7 +7,7 @@ import { sessionDeTest } from '../../testing/session';
 import { ApercuReprise, Reprise } from '../core/models';
 
 describe('ReprisesComponent', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => sessionStorage.clear());
 
   const reprise: Reprise = {
     id: 7, structureId: 1, structureCode: 'STR-001', nomFichier: 'immo.xlsx', taille: 10, statut: 'ANALYSE', dateImport: '2026-12-14T10:00:00Z',

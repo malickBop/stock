@@ -8,8 +8,9 @@ import { ShellComponent } from './layout/shell.component';
 export const routes: Routes = [
   { path: 'connexion', loadComponent: () => import('./pages/connexion.component').then(m => m.ConnexionComponent) },
   {
-    path: '', component: ShellComponent, canActivate: [authGuard], children: [
+    path: '', component: ShellComponent, canActivate: [authGuard], canActivateChild: [authGuard], children: [
       { path: '', pathMatch: 'full', redirectTo: 'tableau-de-bord' },
+      { path: 'mon-compte', loadComponent: () => import('./pages/mon-compte.component').then(m => m.MonCompteComponent) },
       { path: 'tableau-de-bord', loadComponent: () => import('./pages/tableau-bord.component').then(m => m.TableauBordComponent) },
       { path: 'operations/:module', loadComponent: () => import('./pages/operations.component').then(m => m.OperationsComponent) },
       { path: 'operations/:module/:operation/nouveau', loadComponent: () => import('./pages/mouvement-form.component').then(m => m.MouvementFormComponent) },

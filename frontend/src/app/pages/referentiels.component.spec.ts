@@ -6,7 +6,7 @@ import { ReferentielsComponent } from './referentiels.component';
 import { sessionDeTest } from '../../testing/session';
 
 describe('ReferentielsComponent — utilisateurs', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => sessionStorage.clear());
 
   function texte(roles: string[]) {
     sessionDeTest(roles);
@@ -32,7 +32,7 @@ describe('ReferentielsComponent — utilisateurs', () => {
 });
 
 describe('ReferentielsComponent — commissions', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => sessionStorage.clear());
 
   function texte(roles: string[]) {
     sessionDeTest(roles);
@@ -58,7 +58,7 @@ describe('ReferentielsComponent — commissions', () => {
 });
 
 describe('ReferentielsComponent — habilitations', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => sessionStorage.clear());
 
   it('affiche la matrice à l\'administrateur et enregistre les fonctionnalités décochées', () => {
     sessionDeTest(['ADMIN']);

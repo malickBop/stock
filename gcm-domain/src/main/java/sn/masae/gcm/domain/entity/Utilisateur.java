@@ -34,4 +34,10 @@ public class Utilisateur extends BaseEntity {
     private boolean actif = true;
     @Column(name = "derniere_connexion")
     private Instant derniereConnexion;
+    /** Incrémentée à la déconnexion et au changement de mot de passe : les jetons d'une version antérieure sont refusés. */
+    @Column(name = "version_jeton", nullable = false)
+    private int versionJeton;
+    /** Mot de passe initial ou réinitialisé par l'administrateur, à changer avant toute autre action. */
+    @Column(name = "mot_de_passe_a_changer", nullable = false)
+    private boolean motDePasseAChanger;
 }

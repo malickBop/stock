@@ -12,14 +12,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param seed            import automatique des référentiels au démarrage
  * @param demoPassword    mot de passe initial des comptes de démonstration (vide : aucun compte de démonstration)
  * @param adminPassword   mot de passe initial du compte {@code admin} créé s'il n'existe pas (production)
+ * @param inactiviteMinutes déconnexion automatique de l'écran après ce délai sans activité
  * @param production      active les contrôles bloquants de configuration au démarrage (profil {@code prod})
  */
 @ConfigurationProperties(prefix = "gcm")
 public record GcmProperties(String jwtSecret, Integer jwtValiditeMinutes, String stockageDir, Integer retentionAnnees,
-                            Boolean seed, String demoPassword, Long tailleMaxScanOctets, String adminPassword, Boolean production) {
+                            Boolean seed, String demoPassword, Long tailleMaxScanOctets, String adminPassword, Boolean production,
+                            Integer inactiviteMinutes) {
 
     public GcmProperties {
-        if (jwtValiditeMinutes == null) jwtValiditeMinutes = 480;
+        if (jwtValiditeMinutes == null) jwtValiditeMinutes = 30;
+        if (inactiviteMinutes == null) inactiviteMinutes = 15;
         if (retentionAnnees == null) retentionAnnees = 10;
         if (seed == null) seed = Boolean.TRUE;
         if (production == null) production = Boolean.FALSE;

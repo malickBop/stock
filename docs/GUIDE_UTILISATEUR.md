@@ -4,7 +4,15 @@ Ce que doit faire chaque profil, et les actions à réaliser pour chacun des 26 
 
 ## 1. Connexion et navigation
 
-Connectez-vous avec l'identifiant et le mot de passe fournis par l'administrateur. Le menu de gauche est organisé en modules :
+Connectez-vous avec l'identifiant et le mot de passe fournis par l'administrateur. À la première connexion, et après une réinitialisation par l'administrateur, la page **Mon mot de passe** s'ouvre : choisissez un mot de passe personnel (10 caractères minimum) avant d'accéder aux modules. Le bouton **Mot de passe** de l'en-tête permet de le changer à tout moment ; le changement ferme vos sessions ouvertes sur les autres postes.
+
+**Sécurité de la session** :
+- après **15 minutes sans activité** (souris, clavier, défilement), la plateforme vous déconnecte ; un avertissement s'affiche une minute avant, avec le bouton **Rester connecté** ;
+- écran rabattu ou ordinateur en veille : au retour, si le délai est dépassé, la reconnexion est demandée ;
+- la session est limitée à l'onglet : fermer l'onglet ou le navigateur déconnecte ;
+- **Déconnexion** ferme la session sur tous vos postes.
+
+Le menu de gauche est organisé en modules :
 
 | Groupe | Écrans |
 |---|---|

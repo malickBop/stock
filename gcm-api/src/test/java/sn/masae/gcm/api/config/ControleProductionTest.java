@@ -9,7 +9,7 @@ class ControleProductionTest {
     private static final String SECRET = "x".repeat(64);
 
     private static GcmProperties props(boolean prod, String secret, String demo, String admin) {
-        return new GcmProperties(secret, null, null, null, null, demo, null, admin, prod);
+        return new GcmProperties(secret, null, null, null, null, demo, null, admin, prod, null);
     }
 
     @Test

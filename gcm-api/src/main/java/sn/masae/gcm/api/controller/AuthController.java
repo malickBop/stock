@@ -31,8 +31,18 @@ public class AuthController {
     }
 
     @PostMapping("/auth/mot-de-passe")
-    public void changerMotDePasse(@Valid @RequestBody ChangementMotDePasse r) {
-        auth.changerMotDePasse(r);
+    public LoginResponse changerMotDePasse(@Valid @RequestBody ChangementMotDePasse r) {
+        return auth.changerMotDePasse(r);
+    }
+
+    @PostMapping("/auth/renouveler")
+    public LoginResponse renouveler() {
+        return auth.renouveler();
+    }
+
+    @PostMapping("/auth/deconnexion")
+    public void deconnecter() {
+        auth.deconnecter();
     }
 
     @GetMapping("/admin/utilisateurs")

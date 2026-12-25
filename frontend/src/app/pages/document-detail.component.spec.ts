@@ -19,7 +19,7 @@ const commission = [{ id: 1, structureId: 1, membres: [
   { id: 3, acteurId: 12, nomComplet: 'Personne ressource', roleCommission: 'PERSONNE_RESSOURCE' }] }];
 
 describe('DocumentDetailComponent — signatures', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => sessionStorage.clear());
 
   function afficher(roles: string[], document = pv, acteurId?: number) {
     sessionDeTest(roles, 1, acteurId);

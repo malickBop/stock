@@ -67,16 +67,34 @@ public class AuthService {
             throw new AccessDeniedBusinessException("Identifiant ou mot de passe incorrect");
         }
         protection.succes(login);
+        u.setDerniereConnexion(Instant.now());
+        audit.tracerAs(u.getLogin(), "CONNEXION", "Utilisateur", u.getId(), u.getStructure().getCode(), null);
+        return jeton(u);
+    }
+
+    /** Nouveau jeton de courte durée pour un utilisateur actif : appelé par l'écran tant que l'agent travaille. */
+    @Transactional(readOnly = true)
+    public LoginResponse renouveler() {
+        return jeton(utilisateur(securite.courant().id()));
+    }
+
+    /** Déconnexion : invalide tous les jetons de l'utilisateur, sur tous ses postes. */
+    public void deconnecter() {
+        Utilisateur u = utilisateur(securite.courant().id());
+        u.setVersionJeton(u.getVersionJeton() + 1);
+        audit.tracer("DECONNEXION", "Utilisateur", u.getId(), u.getStructure().getCode(), null);
+    }
+
+    /** Jeton signé portant la version courante de l'utilisateur ({@code ver}), vérifiée à chaque requête. */
+    private LoginResponse jeton(Utilisateur u) {
         Instant now = Instant.now();
         Instant exp = now.plus(props.jwtValiditeMinutes(), ChronoUnit.MINUTES);
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder().issuer("gcm-masae").subject(u.getLogin()).issuedAt(now).expiresAt(exp)
                 .claim("uid", u.getId()).claim("nom", u.getNomComplet()).claim("structureId", u.getStructure().getId())
-                .claim("roles", u.getRoles().stream().map(Enum::name).toList());
+                .claim("roles", u.getRoles().stream().map(Enum::name).toList()).claim("ver", u.getVersionJeton());
         if (u.getActeur() != null) claims.claim("acteurId", u.getActeur().getId());
         String token = jwt.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims.build())).getTokenValue();
-        u.setDerniereConnexion(now);
-        audit.tracerAs(u.getLogin(), "CONNEXION", "Utilisateur", u.getId(), u.getStructure().getCode(), null);
-        return new LoginResponse(token, exp, UtilisateurDto.of(u));
+        return new LoginResponse(token, exp, UtilisateurDto.of(u), props.inactiviteMinutes());
     }
 
     @Transactional(readOnly = true)
@@ -84,13 +102,20 @@ public class AuthService {
         return UtilisateurDto.of(utilisateur(securite.courant().id()));
     }
 
-    public void changerMotDePasse(ChangementMotDePasse r) {
+    /** Change le mot de passe, ferme les autres connexions de l'utilisateur et renvoie un nouveau jeton pour ce poste. */
+    public LoginResponse changerMotDePasse(ChangementMotDePasse r) {
         Utilisateur u = utilisateur(securite.courant().id());
         if (!encoder.matches(r.ancien(), u.getMotDePasse())) {
             throw new BusinessException(ErrorCode.VALIDATION, "Ancien mot de passe incorrect");
         }
+        if (encoder.matches(r.nouveau(), u.getMotDePasse())) {
+            throw new BusinessException(ErrorCode.VALIDATION, "Le nouveau mot de passe doit être différent de l'ancien");
+        }
         u.setMotDePasse(encoder.encode(r.nouveau()));
+        u.setMotDePasseAChanger(false);
+        u.setVersionJeton(u.getVersionJeton() + 1);
         audit.tracer("CHANGEMENT_MOT_DE_PASSE", "Utilisateur", u.getId(), u.getStructure().getCode(), null);
+        return jeton(u);
     }
 
     @Transactional(readOnly = true)
@@ -117,6 +142,8 @@ public class AuthService {
         u.setActif(r.actif() == null || r.actif());
         if (r.motDePasse() != null && !r.motDePasse().isBlank()) {
             u.setMotDePasse(encoder.encode(r.motDePasse()));
+            u.setMotDePasseAChanger(true);
+            u.setVersionJeton(u.getVersionJeton() + 1);
             protection.succes(login);
         } else if (id == null) {
             throw new BusinessException(ErrorCode.VALIDATION, "Mot de passe initial obligatoire");

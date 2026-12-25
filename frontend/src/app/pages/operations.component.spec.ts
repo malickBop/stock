@@ -7,7 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { sessionDeTest } from '../../testing/session';
 
 describe('OperationsComponent — habilitations', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => sessionStorage.clear());
 
   it('ne propose que les saisies actives pour le profil', () => {
     sessionDeTest(['COMPTABLE_PRINCIPAL']);
