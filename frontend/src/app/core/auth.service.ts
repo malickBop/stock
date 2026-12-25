@@ -116,7 +116,8 @@ export class AuthService {
     if (avertissement !== this.avertissement()) this.zone.run(() => this.avertissement.set(avertissement));
     const validite = new Date(s.expiration).getTime() - maintenant;
     if (validite <= 0) { this.zone.run(() => this.deconnecter('session')); return; }
-    if (validite < RENOUVELLEMENT_MS && avertissement === null && !this.renouvellementEnCours) {
+    // Renouvellement seulement si l'agent a agi dans la dernière minute (quelle que soit la durée d'inactivité réglée).
+    if (validite < RENOUVELLEMENT_MS && maintenant - this.derniereActivite < AVERTISSEMENT_MS && !this.renouvellementEnCours) {
       this.renouvellementEnCours = true;
       this.zone.run(() => this.api.post<Session>('/auth/renouveler').subscribe({
         next: n => { this.renouvellementEnCours = false; if (this.session()) this.enregistrer(n); },
