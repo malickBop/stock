@@ -4,6 +4,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import sn.masae.gcm.api.config.GcmProperties;
 import sn.masae.gcm.api.dto.AuthDtos.*;
@@ -74,8 +75,13 @@ public class AuthService {
 
     /** Nouveau jeton de courte durée pour un utilisateur actif : appelé par l'écran tant que l'agent travaille. */
     @Transactional(readOnly = true)
-    public LoginResponse renouveler() {
-        return jeton(utilisateur(securite.courant().id()));
+    public LoginResponse renouveler(Jwt actuel) {
+        Utilisateur u = utilisateur(securite.courant().id());
+        // Une déconnexion validée pendant la requête a incrémenté la version : pas de nouveau jeton.
+        if (!(actuel.getClaim("ver") instanceof Number ver) || ver.intValue() != u.getVersionJeton()) {
+            throw new AccessDeniedBusinessException("Session fermée : reconnectez-vous");
+        }
+        return jeton(u);
     }
 
     /** Déconnexion : invalide tous les jetons de l'utilisateur, sur tous ses postes. */

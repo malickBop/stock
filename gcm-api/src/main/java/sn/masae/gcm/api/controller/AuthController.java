@@ -2,6 +2,8 @@ package sn.masae.gcm.api.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import sn.masae.gcm.api.dto.AuthDtos.*;
 import sn.masae.gcm.api.service.AuthService;
@@ -36,8 +38,8 @@ public class AuthController {
     }
 
     @PostMapping("/auth/renouveler")
-    public LoginResponse renouveler() {
-        return auth.renouveler();
+    public LoginResponse renouveler(@AuthenticationPrincipal Jwt jwt) {
+        return auth.renouveler(jwt);
     }
 
     @PostMapping("/auth/deconnexion")
