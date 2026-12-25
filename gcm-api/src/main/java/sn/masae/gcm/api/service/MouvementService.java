@@ -434,6 +434,7 @@ public class MouvementService implements ImpactHandler {
         for (LigneRequest lr : r.lignes()) {
             m.addLigne(ligne(m, lr));
         }
+        if (m.getTypeMouvement() == TypeMouvement.REPRISE) detenteurReprise(m);
         if (m.getMouvementOrigine() != null) verifierRetour(m);
         m.setNumero(numero(m));
         return m;
@@ -566,10 +567,19 @@ public class MouvementService implements ImpactHandler {
     private static Acteur detenteurFicheInventaire(DocumentReglementaire d, Mouvement m) {
         if ((d.getModele() != 7 && d.getModele() != 8) || estTransfertInterStructures(m)
                 || m.getLignes().stream().noneMatch(MouvementService::premierGroupe)) return null;
-        if (m.getTypeMouvement() != TypeMouvement.REPRISE) return m.getDetenteurDestination();
-        if (m.getDetenteurSource() != null) return m.getDetenteurSource();
-        return m.getLignes().stream().filter(MouvementService::premierGroupe).map(LigneMouvement::getBien)
-                .filter(java.util.Objects::nonNull).map(Bien::getDetenteur).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        return m.getTypeMouvement() == TypeMouvement.REPRISE ? m.getDetenteurSource() : m.getDetenteurDestination();
+    }
+
+    /** Une reprise (bordereau n°7) porte sur les biens d'un seul détenteur, déduit des biens repris s'il n'est pas indiqué. */
+    private static void detenteurReprise(Mouvement m) {
+        Set<Acteur> detenteurs = new LinkedHashSet<>();
+        if (m.getDetenteurSource() != null) detenteurs.add(m.getDetenteurSource());
+        m.getLignes().stream().map(LigneMouvement::getBien).filter(Objects::nonNull).map(Bien::getDetenteur).filter(Objects::nonNull)
+                .forEach(detenteurs::add);
+        if (detenteurs.stream().map(Acteur::getId).distinct().count() > 1) {
+            throw new BusinessException(ErrorCode.VALIDATION, "Une reprise ne concerne qu'un détenteur : saisir un bordereau par détenteur");
+        }
+        if (m.getDetenteurSource() == null && !detenteurs.isEmpty()) m.setDetenteurSource(detenteurs.iterator().next());
     }
 
     private static boolean premierGroupe(LigneMouvement l) {
