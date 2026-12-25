@@ -1,7 +1,7 @@
 /** Types des objets échangés avec l'API (mêmes noms de champs que les DTO Java). */
 export interface Utilisateur {
   id: number; login: string; nomComplet: string; email?: string; structureId: number; structureCode: string; structureLibelle: string;
-  acteurId?: number; roles: string[]; actif: boolean; derniereConnexion?: string;
+  acteurId?: number; roles: string[]; actif: boolean; derniereConnexion?: string; motDePasseAChanger?: boolean;
 }
 export interface Structure {
   id: number; code: string; libelle: string; sigle?: string; typeStructure: string; typeService: string; parentId?: number; parentCode?: string;

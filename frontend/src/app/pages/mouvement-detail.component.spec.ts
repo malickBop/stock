@@ -11,7 +11,7 @@ const reception = {
 };
 
 describe('MouvementDetailComponent — réception de transfert', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => sessionStorage.clear());
 
   function afficher(roles: string[], structureId: number, mouvement = reception) {
     sessionDeTest(roles, structureId);

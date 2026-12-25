@@ -426,6 +426,44 @@ class ParcoursCompletIntegrationTest {
                 .andExpect(status().is4xxClientError());
     }
 
+    /**
+     * Sécurité des sessions : mot de passe initial à changer avant toute action, renouvellement du jeton,
+     * invalidation de toutes les connexions à la déconnexion et au changement de mot de passe.
+     */
+    @Test
+    void motDePasseInitialRenouvellementEtInvalidationDesJetons() throws Exception {
+        String admin = token("admin");
+        JsonNode cree = send(post("/api/admin/utilisateurs"), admin,
+                "{\"login\":\"test.session\",\"nomComplet\":\"Test session\",\"structureId\":1,\"roles\":[\"CONSULTATION\"],\"actif\":true,\"motDePasse\":\"Masae@2026\"}");
+        String initial = token("test.session");
+        assertThat(lire("/api/auth/moi", initial).path("motDePasseAChanger").asBoolean()).isTrue();
+        mvc.perform(get("/api/referentiels/structures").header("Authorization", initial)).andExpect(status().isForbidden());
+
+        JsonNode change = send(post("/api/auth/mot-de-passe"), initial, "{\"ancien\":\"Masae@2026\",\"nouveau\":\"Nouveau@2026!\"}");
+        String courant = "Bearer " + change.path("token").asText();
+        assertThat(change.path("utilisateur").path("motDePasseAChanger").asBoolean()).isFalse();
+        assertThat(change.path("inactiviteMinutes").asInt()).isEqualTo(15);
+        mvc.perform(get("/api/auth/moi").header("Authorization", initial)).andExpect(status().isUnauthorized());
+        assertThat(lire("/api/referentiels/structures", courant)).isNotEmpty();
+
+        String renouvele = "Bearer " + send(post("/api/auth/renouveler"), courant, null).path("token").asText();
+        assertThat(lire("/api/referentiels/structures", renouvele)).isNotEmpty();
+
+        String autrePoste = "Bearer " + json.readTree(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"login\":\"test.session\",\"motDePasse\":\"Nouveau@2026!\"}")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).path("token").asText();
+        mvc.perform(post("/api/auth/deconnexion").header("Authorization", renouvele)).andExpect(status().isOk());
+        mvc.perform(get("/api/auth/moi").header("Authorization", renouvele)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/moi").header("Authorization", autrePoste)).andExpect(status().isUnauthorized());
+
+        send(put("/api/admin/utilisateurs/" + cree.path("id").asLong()), admin,
+                "{\"login\":\"test.session\",\"nomComplet\":\"Test session\",\"structureId\":1,\"roles\":[\"CONSULTATION\"],\"actif\":true,\"motDePasse\":\"Reinit@2026!\"}");
+        boolean aChanger = json.readTree(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"login\":\"test.session\",\"motDePasse\":\"Reinit@2026!\"}")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).path("utilisateur").path("motDePasseAChanger").asBoolean();
+        assertThat(aChanger).isTrue();
+    }
+
     /** Réception sous le seuil : signature du comptable puis validation de l'ordonnateur délégué, sans commission ni CBM/CRF. */
     @Test
     @Order(120)

@@ -27,11 +27,18 @@ interface Groupe { titre: string; entrees: Entree[]; }
         <strong>{{ u.nomComplet }}</strong>
         <small>{{ u.roles[0] | lib: roles }} · {{ u.structureCode }}</small>
       </div>
+      <a class="bouton-lien secondaire petit" routerLink="/mon-compte">Mot de passe</a>
       <button class="secondaire petit" (click)="auth.deconnecter()">Déconnexion</button>
     }
   </header>
+  @if (auth.avertissement(); as secondes) {
+    <div class="inactivite" role="alertdialog" aria-live="assertive">
+      <strong>Sans activité, vous serez déconnecté dans {{ secondes }} s.</strong>
+      <button class="petit" (click)="auth.resterConnecte()">Rester connecté</button>
+    </div>
+  }
   <div class="corps">
-    <nav [class.ouvert]="ouvert()">
+    <nav [class.ouvert]="ouvert()" [hidden]="auth.utilisateur()?.motDePasseAChanger">
       @for (g of groupes; track g.titre) {
         <div class="groupe">{{ g.titre }}</div>
         @for (e of g.entrees; track e.lien) {
@@ -57,6 +64,9 @@ interface Groupe { titre: string; entrees: Entree[]; }
       border-bottom: 3px solid var(--or); }
     .marque { display: flex; align-items: center; gap: .75rem; } .marque small, .profil small { display: block; font-size: .72rem; opacity: .85; }
     .profil { text-align: right; } .menu { display: none; }
+    .bouton-lien { display: inline-flex; align-items: center; text-decoration: none; padding: .3rem .6rem; border-radius: var(--rayon); background: #fff; color: var(--vert-800); font-size: .8rem; }
+    .inactivite { position: fixed; top: 4.5rem; left: 50%; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 1rem;
+      background: #fff3e0; color: var(--gris-900); border: 2px solid var(--orange); border-radius: var(--rayon); padding: .75rem 1rem; box-shadow: var(--ombre); }
     .corps { display: flex; flex: 1; }
     nav { width: 250px; background: #fff; border-right: 1px solid var(--gris-300); padding: .5rem 0; flex-shrink: 0; overflow-y: auto; height: calc(100vh - 56px); position: sticky; top: 56px; }
     nav .groupe { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gris-600); padding: .8rem 1rem .3rem; font-weight: 700; }
@@ -109,5 +119,8 @@ export class ShellComponent {
     return (!e.roles || this.auth.a(...e.roles)) && (!habs.length || habs.some(h => this.auth.peut(h)));
   }
 
-  constructor() { inject(ReferentielStore).charger(); }
+  constructor() {
+    // Référentiels chargés après le changement du mot de passe initial (refusés par le serveur avant).
+    if (!this.auth.utilisateur()?.motDePasseAChanger) inject(ReferentielStore).charger();
+  }
 }

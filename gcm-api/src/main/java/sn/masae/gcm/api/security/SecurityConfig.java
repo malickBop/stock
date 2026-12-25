@@ -2,7 +2,15 @@ package sn.masae.gcm.api.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import sn.masae.gcm.domain.entity.Utilisateur;
 import sn.masae.gcm.domain.repository.UtilisateurRepository;
 import org.springframework.context.annotation.Configuration;
@@ -26,6 +34,8 @@ import sn.masae.gcm.api.config.GcmProperties;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Sécurité : API sans état, jetons JWT HS256 portant les rôles (ROLE_*) et la structure de rattachement.
@@ -33,6 +43,8 @@ import java.nio.charset.StandardCharsets;
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    static final String MOT_DE_PASSE_A_CHANGER = "MOT_DE_PASSE_A_CHANGER";
 
     private final SecretKey key;
 
@@ -55,18 +67,33 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/interop/**").hasRole("INTEROP")
-                        .requestMatchers("/api/**").authenticated()
+                        .requestMatchers("/api/auth/moi", "/api/auth/mot-de-passe", "/api/auth/renouveler", "/api/auth/deconnexion").authenticated()
+                        .requestMatchers("/api/**").access((auth, ctx) -> new AuthorizationDecision(sansMotDePasseAChanger(auth.get())))
                         .anyRequest().permitAll())
                 .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint))
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwt -> {
-                            if (utilisateurs.findByLogin(jwt.getSubject()).filter(Utilisateur::isActif).isEmpty()) {
-                                throw new DisabledException("Compte désactivé ou inexistant");
+                            Utilisateur u = utilisateurs.findByLogin(jwt.getSubject()).filter(Utilisateur::isActif)
+                                    .orElseThrow(() -> new DisabledException("Compte désactivé ou inexistant"));
+                            // Jeton émis avant une déconnexion ou un changement de mot de passe : refusé.
+                            Object ver = jwt.getClaim("ver");
+                            if (!(ver instanceof Number n) || n.intValue() != u.getVersionJeton()) {
+                                throw new CredentialsExpiredException("Session fermée : reconnectez-vous");
                             }
-                            return roles.convert(jwt);
+                            AbstractAuthenticationToken a = roles.convert(jwt);
+                            if (!u.isMotDePasseAChanger()) return a;
+                            List<GrantedAuthority> droits = new ArrayList<>(a.getAuthorities());
+                            droits.add(new SimpleGrantedAuthority(MOT_DE_PASSE_A_CHANGER));
+                            return new JwtAuthenticationToken(jwt, droits, a.getName());
                         }))
                         .authenticationEntryPoint(entryPoint))
                 .addFilterBefore(apiKeyFilter, BearerTokenAuthenticationFilter.class);
         return http.build();
+    }
+
+    /** Tant que le mot de passe initial n'est pas changé, seules les routes de compte ({@code /api/auth/...}) sont ouvertes. */
+    private static boolean sansMotDePasseAChanger(Authentication a) {
+        return a != null && a.isAuthenticated() && !(a instanceof AnonymousAuthenticationToken)
+                && a.getAuthorities().stream().noneMatch(d -> MOT_DE_PASSE_A_CHANGER.equals(d.getAuthority()));
     }
 
     @Bean
