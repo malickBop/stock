@@ -72,7 +72,10 @@ export class AuthService {
     return this.api.post<Session>('/auth/mot-de-passe', { ancien, nouveau }).pipe(tap(s => this.enregistrer(s)));
   }
 
-  /** Déconnecte ce poste et invalide côté serveur tous les jetons de l'utilisateur (autres postes compris). */
+  /**
+   * Déconnecte cet onglet. Une déconnexion demandée par l'agent invalide aussi côté serveur tous ses jetons (autres postes compris) ;
+   * une déconnexion automatique (inactivité, session expirée) ne ferme que cet onglet, pour ne pas couper un autre onglet actif.
+   */
   deconnecter(raison?: RaisonDeconnexion): void {
     const s = this.session();
     sessionStorage.removeItem(CLE);
@@ -80,7 +83,7 @@ export class AuthService {
     this.session.set(null);
     this.habilitations.set(null);
     this.avertissement.set(null);
-    if (s) this.http.post('/api/auth/deconnexion', {}, { headers: { Authorization: `Bearer ${s.token}` } }).subscribe({ error: () => undefined });
+    if (s && !raison) this.http.post('/api/auth/deconnexion', {}, { headers: { Authorization: `Bearer ${s.token}` } }).subscribe({ error: () => undefined });
     this.router.navigate(['/connexion'], raison ? { queryParams: { raison } } : undefined);
   }
 

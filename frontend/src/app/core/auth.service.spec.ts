@@ -57,7 +57,7 @@ describe('AuthService', () => {
     req.flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(auth.connecte()).toBeFalse();
     expect(nav).toHaveBeenCalledWith(['/connexion'], { queryParams: { raison: 'session' } });
-    ctrl.expectOne('/api/auth/deconnexion').flush({}, { status: 401, statusText: 'Unauthorized' });
+    ctrl.expectNone('/api/auth/deconnexion');
   });
 
   it('ferme la session côté serveur à la déconnexion', () => {
@@ -90,7 +90,7 @@ describe('AuthService', () => {
     a.activite();
     expect(auth.connecte()).toBeFalse();
     expect(nav).toHaveBeenCalledWith(['/connexion'], { queryParams: { raison: 'inactivite' } });
-    ctrl.expectOne('/api/auth/deconnexion');
+    ctrl.expectNone('/api/auth/deconnexion');
   });
 
   it('renouvelle le jeton proche de son expiration quand l\'agent est actif', () => {

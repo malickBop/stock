@@ -10,7 +10,7 @@ Connectez-vous avec l'identifiant et le mot de passe fournis par l'administrateu
 - après **15 minutes sans activité** (souris, clavier, défilement), la plateforme vous déconnecte ; un avertissement s'affiche une minute avant, avec le bouton **Rester connecté** ;
 - écran rabattu ou ordinateur en veille : au retour, si le délai est dépassé, la reconnexion est demandée ;
 - la session est limitée à l'onglet : fermer l'onglet ou le navigateur déconnecte ;
-- **Déconnexion** ferme la session sur tous vos postes.
+- **Déconnexion** ferme la session sur tous vos postes ; une déconnexion automatique pour inactivité ne ferme que l'onglet concerné.
 
 Le menu de gauche est organisé en modules :
 
