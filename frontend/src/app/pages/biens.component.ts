@@ -20,7 +20,11 @@ import { PaginationComponent, tranche } from '../core/pagination.component';
   <div class="carte ligne">
     <label class="champ">Structure <select [(ngModel)]="structureId" (ngModelChange)="charger()"><option [ngValue]="null">Périmètre complet</option>
       @for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
-    <label class="champ espace">Recherche <input type="search" [(ngModel)]="filtre" (ngModelChange)="page.set(1)" placeholder="N° inventaire, désignation, compte, détenteur"></label>
+    <form class="espace recherche-biens" role="search" style="display:flex;flex-direction:column;gap:.25rem;min-width:280px" (submit)="$event.preventDefault(); page.set(1)">
+      <label class="champ" for="recherche-biens">Rechercher</label>
+      <div style="display:flex;gap:.4rem"><input id="recherche-biens" name="filtre" type="search" [(ngModel)]="filtre" (ngModelChange)="page.set(1)" placeholder="N° inventaire, désignation, compte, détenteur" style="flex:1">
+        <button type="submit">Rechercher</button>
+        @if (filtre) { <button type="button" class="secondaire" (click)="filtre = ''; page.set(1)">Effacer</button> }</div></form>
     <label class="champ"><span><input type="checkbox" [(ngModel)]="sousSeuil" (ngModelChange)="page.set(1)"> Sous le seuil d'alerte</span></label>
     <button class="secondaire" (click)="api.telecharger('/exports/biens', {structureId, format: 'xlsx'})">Excel</button>
     <button class="secondaire" (click)="api.telecharger('/exports/biens', {structureId, format: 'csv'})">CSV</button>

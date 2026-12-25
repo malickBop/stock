@@ -50,14 +50,31 @@ export class ListePaginee<T> {
   chercher(texte: string) { this.recherche.set(texte); this.page.set(1); }
 }
 
-/** Zone « Rechercher » d'une liste paginée. */
+/** Zone « Rechercher » d'une liste paginée : filtre pendant la saisie, bouton « Rechercher » (ou Entrée) et « Effacer ». */
 @Component({
   selector: 'app-recherche',
   standalone: true,
-  template: `<label class="champ espace">Rechercher <input type="search" [value]="liste().recherche()" [placeholder]="indication()"
-    (input)="liste().chercher($any($event.target).value)"></label>`
+  host: { class: 'espace' },
+  template: `<form class="recherche" role="search" (submit)="$event.preventDefault(); liste().chercher(champ.value)">
+    <label class="champ" [attr.for]="id">Rechercher</label>
+    <div class="saisie">
+      <input #champ [id]="id" type="search" [value]="liste().recherche()" [placeholder]="indication()" (input)="liste().chercher(champ.value)">
+      <button type="submit" title="Rechercher"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> Rechercher</button>
+      @if (liste().recherche()) { <button type="button" class="secondaire" (click)="champ.value = ''; liste().chercher('')">Effacer</button> }
+    </div>
+    @if (liste().recherche()) { <small>{{ liste().filtrees().length }} résultat(s)</small> }
+  </form>`,
+  styles: [`:host { min-width: 280px; }
+    .recherche { display: flex; flex-direction: column; gap: .25rem; }
+    .recherche label.champ { min-width: 0; }
+    .saisie { display: flex; gap: .4rem; }
+    .saisie input { flex: 1; min-width: 160px; }
+    .saisie button { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+    small { color: var(--gris-600); font-size: .75rem; }`]
 })
 export class RechercheComponent {
+  private static compteur = 0;
+  readonly id = 'recherche-' + ++RechercheComponent.compteur;
   liste = input.required<ListePaginee<any>>();
   indication = input('N°, libellé, structure…');
 }
