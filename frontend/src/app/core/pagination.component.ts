@@ -6,9 +6,9 @@ import { Component, computed, input, model, signal } from '@angular/core';
   standalone: true,
   template: `@if (pages() > 1) {
     <div class="pagination">
-      <button class="secondaire petit" [disabled]="page() <= 1" (click)="page.set(page() - 1)">‹ Précédent</button>
-      <span>Page {{ page() }} / {{ pages() }} · {{ total() }} élément(s)</span>
-      <button class="secondaire petit" [disabled]="page() >= pages()" (click)="page.set(page() + 1)">Suivant ›</button>
+      <button class="secondaire petit" [disabled]="courante() <= 1" (click)="page.set(courante() - 1)">‹ Précédent</button>
+      <span>Page {{ courante() }} / {{ pages() }} · {{ total() }} élément(s)</span>
+      <button class="secondaire petit" [disabled]="courante() >= pages()" (click)="page.set(courante() + 1)">Suivant ›</button>
     </div>
   }`,
   styles: [`.pagination { display: flex; gap: .75rem; align-items: center; justify-content: flex-end; margin-top: .5rem; font-size: .8rem; }`]
@@ -18,6 +18,8 @@ export class PaginationComponent {
   taille = input(10);
   page = model(1);
   pages = computed(() => Math.max(1, Math.ceil(this.total() / this.taille())));
+  /** Page affichée, ramenée dans les bornes comme dans `tranche` quand la liste a raccourci. */
+  courante = computed(() => Math.min(Math.max(1, this.page()), this.pages()));
 }
 
 /** Tranche de la page demandée, la page étant ramenée dans les bornes si la liste a raccourci. */
