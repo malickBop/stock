@@ -23,7 +23,7 @@ import { ListePaginee, PaginationComponent, RechercheComponent } from '../core/p
   <div class="carte ligne">
     <label class="champ">Structure <select [(ngModel)]="structureId" (ngModelChange)="charger()">
       @for (s of ref.structures(); track s.id) { <option [ngValue]="s.id">{{ s.code }} — {{ s.sigle || s.libelle }}</option> }</select></label>
-    @if (courante(); as c) { <app-recherche [liste]="c" indication="N°, motif, bien, statut…" /> } @else { <span class="espace"></span> }
+    @if (courante(); as c) { <app-recherche [liste]="c" [indication]="indications[onglet()]" /> } @else { <span class="espace"></span> }
     @switch (onglet()) {
       @case ('recensements') { @if (auth.peut('OP_RECENSEMENT')) { <button (click)="ouvrirRecensement()">Ouvrir un recensement</button> } }
       @case ('reformes') { @if (auth.peut('OP_REFORME')) { <button (click)="nouvelleReforme()">Proposer une réforme</button> } }
@@ -141,6 +141,8 @@ export class AutresComponent {
   refs = new ListePaginee(this.reformes, r => [r.numero, r.motif, STATUTS_OPERATION[r.statut], DECISIONS_REFORME[r.decision ?? ''], ...r.lignes.flatMap(l => [l.numeroInventaire, l.designation])]);
   certs = new ListePaginee(this.certificats, c => [c.numero, OBJETS_CERTIFICAT[c.objet], c.motif, STATUTS_OPERATION[c.statut], c.montant]);
   imms = new ListePaginee(this.immeubles, i => [i.reference, TYPES_IMMEUBLE[i.typeImmeuble], i.designation, i.localisation, i.titreFoncier, i.bailleur]);
+  indications: Record<string, string> = { recensements: 'N°, exercice, statut, n° inventaire, désignation', reformes: 'N°, motif, statut, décision, bien',
+    certificats: 'N°, objet, motif, statut, montant', immeubles: 'Référence, type, désignation, localisation, bailleur' };
   courante = computed<ListePaginee<unknown> | null>(() =>
     ({ recensements: this.recs, reformes: this.refs, certificats: this.certs, immeubles: this.imms } as Record<string, ListePaginee<any>>)[this.onglet()] ?? null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
